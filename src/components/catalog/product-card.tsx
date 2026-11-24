@@ -1,21 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Gem, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, FileCheck2, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
+import { isNextOptimizedImageUrl } from "@/lib/homepage";
 import type { ProductListItem } from "@/types/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export interface ProductCardProps {
   product: ProductListItem;
-  priority?: boolean;
+  preload?: boolean;
   className?: string;
 }
 
 export function ProductCard({
   product,
-  priority = false,
+  preload = false,
   className,
 }: ProductCardProps) {
   const {
@@ -44,61 +45,80 @@ export function ProductCard({
       ? primaryMedia.thumbnailUrl
       : primaryMedia?.mediaUrl;
   const imageAlt = primaryMedia?.altText?.trim() || name;
+  const imageLoadProps = preload
+    ? { preload: true as const }
+    : { loading: "lazy" as const };
 
   return (
-    <article
-      className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-200 hover:border-foreground/20",
-        className
-      )}
-    >
-      {/* Product Media */}
-      <Link
-        href={`/products/${slug}`}
-        aria-label={`View ${name}`}
-        className="relative block aspect-[4/4] w-full overflow-hidden border-b border-border/60 bg-white p-3 sm:p-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/40"
-      >
-        {imageUrl ? (
-          <div className="relative h-full w-full">
-            <Image
-              src={imageUrl}
-              alt={imageAlt}
-              fill
-              priority={priority}
-              loading={priority ? "eager" : "lazy"}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-              className={cn(
-                "object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]",
-                isOutOfStock && "opacity-75 grayscale-[20%]"
-              )}
-            />
-          </div>
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface-subtle p-6 text-muted-foreground">
-            <Gem aria-hidden="true" className="size-8 text-accent/70" />
-            <span className="text-xs font-medium">{category.name}</span>
-          </div>
-        )}
-      </Link>
+    <article className={cn("group relative flex flex-col", className)}>
+      {/* Studio Portrait Frame */}
+      <div className="relative overflow-hidden rounded-xl border border-border/85 bg-surface-warm/70 transition-colors duration-200 group-hover:border-foreground/20">
+        <Link
+          href={`/products/${slug}`}
+          aria-label={`View ${name}`}
+          className="relative block aspect-square w-full overflow-hidden p-3 sm:p-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/40"
+        >
+          {imageUrl ? (
+            <div className="relative h-full w-full overflow-hidden rounded-lg bg-white">
+              <Image
+                src={imageUrl}
+                alt={imageAlt}
+                fill
+                {...imageLoadProps}
+                unoptimized={!isNextOptimizedImageUrl(imageUrl)}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className={cn(
+                  "object-contain transition-transform duration-700 ease-out group-hover:scale-[1.04]",
+                  isOutOfStock && "opacity-75 grayscale-[20%]"
+                )}
+              />
+            </div>
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface-subtle/80 p-6 text-muted-foreground">
+              <Gem aria-hidden="true" className="size-8 text-accent/70" />
+              <span className="text-xs font-medium">{category.name}</span>
+            </div>
+          )}
+        </Link>
 
-      {/* Product Body */}
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        {isOutOfStock || hasSale || hasCertificate ? (
-          <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            {isOutOfStock ? (
-              <Badge variant="default">Out of Stock</Badge>
-            ) : hasSale ? (
-              <Badge variant="accent">Save {pricing.discountPercent}%</Badge>
-            ) : null}
-
-            {hasCertificate && !isOutOfStock ? (
-              <Badge variant="success">
-                <ShieldCheck aria-hidden="true" />
-                Certified
-              </Badge>
-            ) : null}
+        {/* Top-Corner Floating Status & Certification Seals (max 2) */}
+        {isOutOfStock ? (
+          <div className="pointer-events-none absolute left-3 top-3 z-10">
+            <Badge
+              variant="default"
+              className="bg-primary/90 text-primary-foreground backdrop-blur-xs"
+            >
+              Out of Stock
+            </Badge>
+          </div>
+        ) : hasSale ? (
+          <div className="pointer-events-none absolute left-3 top-3 z-10">
+            <Badge
+              variant="default"
+              className="bg-accent text-accent-foreground"
+            >
+              -{pricing.discountPercent}%
+            </Badge>
           </div>
         ) : null}
+
+        {hasCertificate && !isOutOfStock ? (
+          <div className="pointer-events-none absolute right-3 top-3 z-10">
+            <Badge
+              variant="outline"
+              className="border-border/80 bg-card/92 text-primary backdrop-blur-xs"
+            >
+              <FileCheck2 aria-hidden="true" className="text-accent" />
+              <span>
+                <span className="hidden sm:inline">With </span>Certificate
+              </span>
+            </Badge>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Aligned Editorial Metadata Body */}
+      <div className="flex flex-1 flex-col pt-3.5 sm:pt-4">
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <Link
             href={`/categories/${category.slug}`}
@@ -113,7 +133,7 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 font-heading text-xl font-semibold leading-snug text-foreground">
+        <h3 className="mt-1 line-clamp-2 font-heading text-lg font-medium leading-snug text-foreground sm:text-[1.35rem]">
           <Link
             href={`/products/${slug}`}
             className="transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"
@@ -128,15 +148,14 @@ export function ProductCard({
           </p>
         ) : null}
 
-        {/* Price & Action Footer */}
-        <div className="mt-auto pt-4">
+        <div className="mt-auto pt-3">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
             {hasPriceRange ? (
-              <span className="text-base font-semibold text-foreground sm:text-lg">
+              <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
                 From {formatInr(pricing.minPrice)}
               </span>
             ) : (
-              <span className="text-base font-semibold text-foreground sm:text-lg">
+              <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
                 {formatInr(pricing.effectivePrice)}
               </span>
             )}
@@ -148,7 +167,7 @@ export function ProductCard({
             ) : null}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/80 pt-3">
+          <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
               {isOutOfStock
                 ? "Currently unavailable"
@@ -160,10 +179,10 @@ export function ProductCard({
             <Link
               href={`/products/${slug}`}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:min-h-9",
+                "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:min-h-9",
                 isOutOfStock
                   ? "text-muted-foreground hover:text-foreground"
-                  : "text-primary hover:bg-secondary hover:text-accent"
+                  : "text-primary hover:bg-secondary/80 hover:text-accent"
               )}
             >
               <span>
@@ -184,12 +203,9 @@ export function ProductCard({
 
 export function ProductCardSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
-    >
-      <Skeleton className="aspect-[4/5] w-full rounded-none" />
-      <div className="space-y-3 p-4 sm:p-5">
+    <div aria-hidden="true" className="flex flex-col">
+      <Skeleton className="aspect-square w-full rounded-xl" />
+      <div className="space-y-2.5 pt-3.5 sm:pt-4">
         <Skeleton className="h-3 w-20" />
         <Skeleton className="h-6 w-4/5" />
         <Skeleton className="h-3.5 w-3/4" />

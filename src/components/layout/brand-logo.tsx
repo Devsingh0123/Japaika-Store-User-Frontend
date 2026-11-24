@@ -6,7 +6,7 @@ import { siteConfig } from "@/lib/site";
 export interface BrandLogoProps {
   className?: string;
   size?: "sm" | "md" | "lg";
-  priority?: boolean;
+  preload?: boolean;
 }
 
 const sizeMap = {
@@ -36,9 +36,12 @@ const sizeMap = {
 export function BrandLogo({
   className,
   size = "md",
-  priority = false,
+  preload = false,
 }: BrandLogoProps) {
   const dimensions = sizeMap[size];
+  const imageLoadProps = preload
+    ? { preload: true as const }
+    : { loading: "eager" as const };
 
   return (
     <Link
@@ -55,8 +58,7 @@ export function BrandLogo({
         aria-hidden="true"
         width={dimensions.emblemPx}
         height={dimensions.emblemPx}
-        priority={priority}
-        loading={priority ? undefined : "eager"}
+        {...imageLoadProps}
         className={cn(
           dimensions.emblemClass,
           "shrink-0 object-contain transition-transform duration-200 group-hover:scale-[1.03]"
@@ -68,8 +70,7 @@ export function BrandLogo({
         aria-hidden="true"
         width={dimensions.wordmarkWidth}
         height={dimensions.wordmarkHeight}
-        priority={priority}
-        loading={priority ? undefined : "eager"}
+        {...imageLoadProps}
         className={cn(dimensions.wordmarkClass, "shrink-0 object-contain")}
       />
     </Link>

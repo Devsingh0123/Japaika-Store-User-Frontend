@@ -4,6 +4,11 @@ import { serverEnv } from "@/lib/env.server";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 import type { ApiSuccessResponse } from "@/types/api";
 import type {
+  BannerItem,
+  BannersListData,
+  BannersQueryParams,
+} from "@/types/banner";
+import type {
   CategoriesListData,
   CategoryItem,
   PaginatedProductsData,
@@ -20,6 +25,11 @@ export interface StorefrontCategoriesResult {
 export interface StorefrontProductsResult {
   items: ProductListItem[];
   pagination: PaginationMeta;
+  isUnavailable: boolean;
+}
+
+export interface StorefrontBannersResult {
+  items: BannerItem[];
   isUnavailable: boolean;
 }
 
@@ -178,5 +188,69 @@ export const getFeaturedHomepageProducts = cache(async () =>
 );
 
 export const getNewestHomepageProducts = cache(async () =>
-  getStorefrontProducts({ sort: "newest", limit: 8 })
+  getStorefrontProducts({ sort: "newest", limit: 12 })
+);
+
+function buildBannersQueryString(params: BannersQueryParams): string {
+  const searchParams = new URLSearchParams();
+
+  if (params.placement) {
+    searchParams.set("placement", params.placement);
+  }
+  if (params.limit !== undefined) {
+    searchParams.set("limit", String(params.limit));
+  }
+
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
+
+/**
+ * Server Component helper for fetching active, in-schedule homepage banners (`GET /api/v1/banners`).
+ * Uses `cache: "no-store"` so banner toggles and schedules reflect immediately on the storefront.
+ */
+export async function getStorefrontBanners(
+  params: BannersQueryParams = {}
+): Promise<StorefrontBannersResult> {
+  const queryString = buildBannersQueryString(params);
+
+  try {
+    const response = await fetch(
+      `${serverEnv.apiUrl}${API_ENDPOINTS.banners}${queryString}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+
+    if (!response.ok) {
+      return { items: [], isUnavailable: true };
+    }
+
+    const payload =
+      (await response.json()) as Partial<ApiSuccessResponse<BannersListData>>;
+
+    if (!payload?.success || !Array.isArray(payload.data?.items)) {
+      return { items: [], isUnavailable: true };
+    }
+
+    return {
+      items: payload.data.items,
+      isUnavailable: false,
+    };
+  } catch {
+    return { items: [], isUnavailable: true };
+  }
+}
+
+export const getHomepageHeroBanners = cache(async () =>
+  getStorefrontBanners({ placement: "homepage_hero", limit: 6 })
+);
+
+export const getHomepagePromoBanners = cache(async () =>
+  getStorefrontBanners({ placement: "homepage_promo", limit: 4 })
 );

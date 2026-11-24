@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/lib/site";
 import { HomepageJsonLd } from "@/components/seo/homepage-jsonld";
 import { HeroSection, HeroSkeleton } from "@/components/home/hero-section";
-import { ValuePillars } from "@/components/home/value-pillars";
 import {
   CategoryShowcase,
   CategoryShowcaseSkeleton,
@@ -12,8 +11,9 @@ import {
   FeaturedProductsSection,
   ProductGridSkeleton,
 } from "@/components/home/featured-products";
-import { AuthenticitySection } from "@/components/home/authenticity-section";
+import { PromoBannerSection } from "@/components/home/promo-banner-section";
 import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
+import { AuthenticitySection } from "@/components/home/authenticity-section";
 
 export const metadata: Metadata = {
   title: `${siteConfig.name} — ${siteConfig.tagline}`,
@@ -32,8 +32,6 @@ export default function HomePage() {
         <HeroSection />
       </Suspense>
 
-      <ValuePillars />
-
       <Suspense fallback={<CategoryShowcaseSkeleton />}>
         <CategoryShowcase />
       </Suspense>
@@ -42,11 +40,15 @@ export default function HomePage() {
         <FeaturedProductsSection />
       </Suspense>
 
-      <AuthenticitySection />
+      <Suspense fallback={null}>
+        <PromoBannerSection />
+      </Suspense>
 
       <Suspense fallback={null}>
         <NewArrivalsSection />
       </Suspense>
+
+      <AuthenticitySection />
     </>
   );
 }

@@ -19,4 +19,5 @@ export const API_ENDPOINTS = {
     products: "/products",
     productBySlug: (slug: string) => `/products/${encodeURIComponent(slug)}`,
   },
+  banners: "/banners",
 } as const;

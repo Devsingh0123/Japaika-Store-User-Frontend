@@ -128,7 +128,7 @@ export function HeaderClient({
 
             {/* Official Japaika Brand Logo */}
             <div className="flex shrink-0 items-center">
-              <BrandLogo size="md" priority />
+              <BrandLogo size="md" preload />
             </div>
 
             {/* Desktop Center Navigation */}
@@ -144,7 +144,7 @@ export function HeaderClient({
                   href="/products"
                   aria-current={pathname === "/products" ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary",
+                    "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                     pathname === "/products"
                       ? "text-accent"
                       : "text-foreground/90"
@@ -166,7 +166,7 @@ export function HeaderClient({
                           href={`/categories/${category.slug}`}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
-                            "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary",
+                            "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                             isActive ? "text-accent" : "text-foreground/90"
                           )}
                         >
@@ -188,7 +188,7 @@ export function HeaderClient({
                             aria-current={isActive ? "page" : undefined}
                             onClick={() => setOpenDropdownId(null)}
                             className={cn(
-                              "inline-flex h-10 items-center rounded-l-md pl-3 pr-1 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary",
+                              "inline-flex h-10 items-center rounded-l-md pl-3 pr-1 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                               isActive ? "text-accent" : "text-foreground/90"
                             )}
                           >
@@ -257,18 +257,10 @@ export function HeaderClient({
                   })
                 ) : (
                   <Link
-                    href="/authenticity"
-                    aria-current={
-                      pathname === "/authenticity" ? "page" : undefined
-                    }
-                    className={cn(
-                      "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary",
-                      pathname === "/authenticity"
-                        ? "text-accent"
-                        : "text-foreground/90"
-                    )}
+                    href="/#japaika-standard"
+                    className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                   >
-                    Authenticity &amp; Certification
+                    Our Standards
                   </Link>
                 )}
               </nav>

@@ -13,11 +13,11 @@ export interface SocialLinkItem {
 export const siteConfig = {
   name: "Japaika",
   fullName: "Japaika Store",
-  tagline: "Authentic Gemstones, Rudraksha & Sacred Craft",
+  tagline: "Curated Gemstones, Rudraksha & Sacred Craft",
   description:
-    "Discover lab-certified natural gemstones, authentic Rudraksha, Yantras, bracelets, and traditional ritual essentials—presented with transparent origin details and ethical guidance.",
+    "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, Yantras, and traditional spiritual essentials—presented with clear product details, transparent GST-inclusive pricing, and ethical guidance.",
   announcement:
-    "Lab-Certified Natural Gemstones & Sacred Craft — Insured Delivery Across India",
+    "Curated Gemstones, Rudraksha & Spiritual Essentials — Transparent GST-Inclusive Pricing",
   ethicalDisclaimer:
     "Traditional spiritual and astrological significance is shared for cultural and personal guidance only and does not represent medical, legal, or guaranteed outcome claims.",
   supportEmail: "care@japaika.com",
@@ -26,53 +26,14 @@ export const siteConfig = {
     emblem: "/japaikaLogo.svg",
     wordmark: "/japaikaName.svg",
   },
-  socialLinks: [
-    {
-      name: "Instagram",
-      ariaLabel: "Follow Japaika on Instagram",
-      href: "https://instagram.com",
-      iconSrc: "/brandLogos/instagram.svg",
-    },
-    {
-      name: "Facebook",
-      ariaLabel: "Follow Japaika on Facebook",
-      href: "https://facebook.com",
-      iconSrc: "/brandLogos/facebook.svg",
-    },
-    {
-      name: "WhatsApp",
-      ariaLabel: "Connect with Japaika on WhatsApp",
-      href: "https://whatsapp.com",
-      iconSrc: "/brandLogos/whatsapp.svg",
-    },
-    {
-      name: "X",
-      ariaLabel: "Follow Japaika on X",
-      href: "https://x.com",
-      iconSrc: "/brandLogos/x.svg",
-    },
-    {
-      name: "LinkedIn",
-      ariaLabel: "Follow Japaika on LinkedIn",
-      href: "https://linkedin.com",
-      iconSrc: "/brandLogos/linkedin-badge.svg",
-    },
-  ] satisfies SocialLinkItem[],
-  trustPillars: [
-    "Independent Lab Certification",
-    "Transparent Origin & Weight",
-    "Insured Tamper-Proof Dispatch",
-  ],
+  socialLinks: [] as SocialLinkItem[],
   footerCareLinks: [
-    { label: "Authenticity & Certification", href: "/authenticity" },
-    { label: "Shipping & Delivery", href: "/shipping-policy" },
-    { label: "Returns & Refunds", href: "/return-policy" },
-    { label: "Track Your Order", href: "/orders" },
-    { label: "Contact Support", href: "/contact" },
+    { label: "The Japaika Standard", href: "/#japaika-standard" },
+    { label: "Browse Collections", href: "/#collections" },
+    { label: "Featured Collection", href: "/#featured-collection" },
+    { label: "Email Support", href: "mailto:care@japaika.com" },
   ] satisfies NavLinkItem[],
   footerLegalLinks: [
-    { label: "Privacy Policy", href: "/privacy-policy" },
-    { label: "Terms of Use", href: "/terms" },
-    { label: "Ethical Disclaimer", href: "/disclaimer" },
+    { label: "Ethical Disclaimer", href: "/#ethical-disclaimer" },
   ] satisfies NavLinkItem[],
 } as const;

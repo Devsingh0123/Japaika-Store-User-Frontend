@@ -1,0 +1,147 @@
+import type { ProductListItem } from "@/types/catalog";
+
+export interface SafeCtaHref {
+  href: string;
+  isExternal: boolean;
+}
+
+export interface HomepageProductSets {
+  primaryProducts: ProductListItem[];
+  isUsingNewestFallback: boolean;
+  newArrivals: ProductListItem[];
+  spotlightProduct: ProductListItem | null;
+}
+
+/**
+ * Validates CTA URLs from dynamic banners so only safe relative storefront paths
+ * (`/...`, excluding protocol-relative `//`) or explicit `http(s)://` URLs are rendered.
+ */
+export function resolveSafeCtaHref(
+  url: string | null | undefined
+): SafeCtaHref | null {
+  if (!url || typeof url !== "string") {
+    return null;
+  }
+
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return { href: trimmed, isExternal: false };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return { href: trimmed, isExternal: true };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Checks whether an image source is eligible for Next.js Image Optimization
+ * per `next.config.ts` (`/` local assets or `https://res.cloudinary.com/...`).
+ * Non-Cloudinary external URLs safely fall back to `unoptimized`.
+ */
+export function isNextOptimizedImageUrl(
+  url: string | null | undefined
+): boolean {
+  if (!url || typeof url !== "string") {
+    return false;
+  }
+
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return false;
+  }
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return true;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === "https:" && parsed.hostname === "res.cloudinary.com"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Derives non-overlapping Featured/Curated and New Arrivals product lists.
+ * Falls back cleanly to newest items when no products are marked featured,
+ * and ensures small catalogs never duplicate identical cards across sections.
+ */
+export function selectHomepageProductSets(
+  featured: ProductListItem[],
+  newest: ProductListItem[]
+): HomepageProductSets {
+  if (featured.length > 0) {
+    const primaryProducts = featured.slice(0, 8);
+    const primaryIds = new Set(primaryProducts.map((item) => item.id));
+    const newArrivals = newest
+      .filter((item) => !primaryIds.has(item.id))
+      .slice(0, 10);
+
+    return {
+      primaryProducts,
+      isUsingNewestFallback: false,
+      newArrivals,
+      spotlightProduct: primaryProducts[0] ?? null,
+    };
+  }
+
+  const primaryProducts = newest.slice(0, 8);
+  return {
+    primaryProducts,
+    isUsingNewestFallback: true,
+    newArrivals: [],
+    spotlightProduct: primaryProducts[0] ?? null,
+  };
+}
+
+const BASE_MARQUEE_MESSAGES = [
+  "Japaika Atelier",
+  "Curated Gemstones",
+  "Rudraksha & Malas",
+  "Sacred Bracelets",
+  "Traditional Yantras",
+  "Spiritual Essentials",
+  "Ritual Craft & Heritage",
+  "Transparent GST Pricing",
+] as const;
+
+/**
+ * Builds factual, BR-09-compliant marquee phrases combining core Japaika
+ * collection pillars with any distinct live storefront categories.
+ */
+export function buildMarqueeItems(categoryNames: string[] = []): string[] {
+  const items: string[] = [...BASE_MARQUEE_MESSAGES];
+
+  for (const rawName of categoryNames) {
+    if (typeof rawName !== "string") {
+      continue;
+    }
+    const trimmed = rawName.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const normalized = trimmed.toLowerCase();
+    const alreadyCovered = items.some((existing) =>
+      existing.toLowerCase().includes(normalized)
+    );
+    if (!alreadyCovered) {
+      items.push(trimmed);
+    }
+  }
+
+  return items;
+}

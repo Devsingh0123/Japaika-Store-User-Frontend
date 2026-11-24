@@ -21,7 +21,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 
 const cormorantGaramond = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-cormorant",
   display: "swap",
 });
@@ -34,6 +34,16 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.fullName,
+  icons: {
+    icon: [
+      {
+        url: siteConfig.brandAssets.emblem,
+        type: "image/svg+xml",
+      },
+    ],
+    shortcut: [siteConfig.brandAssets.emblem],
+    apple: ["/japaikaLogo.jpeg"],
+  },
   openGraph: {
     type: "website",
     locale: "en_IN",

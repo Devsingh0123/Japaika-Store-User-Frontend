@@ -1,3 +1,4 @@
+import type { BannersQueryParams } from "@/types/banner";
 import type { ProductsQueryParams } from "@/types/catalog";
 
 /**
@@ -22,5 +23,10 @@ export const queryKeys = {
       [...queryKeys.products.all, "list", params] as const,
     detail: (slug: string) =>
       [...queryKeys.products.all, "detail", slug] as const,
+  },
+  banners: {
+    all: ["banners"] as const,
+    list: (params: BannersQueryParams = {}) =>
+      [...queryKeys.banners.all, "list", params] as const,
   },
 } as const;

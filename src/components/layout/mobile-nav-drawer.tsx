@@ -5,9 +5,9 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ChevronDown,
+  Gem,
   Heart,
   Search,
-  ShieldCheck,
   User,
   X,
 } from "lucide-react";
@@ -241,15 +241,15 @@ export function MobileNavDrawer({
                   Saved Wishlist
                 </Link>
                 <Link
-                  href="/authenticity"
+                  href="/#japaika-standard"
                   onClick={onClose}
                   className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >
-                  <ShieldCheck
+                  <Gem
                     aria-hidden="true"
-                    className="size-4 text-success"
+                    className="size-4 text-accent"
                   />
-                  Authenticity &amp; Certification
+                  The Japaika Standard
                 </Link>
               </div>
 
@@ -257,7 +257,12 @@ export function MobileNavDrawer({
 
               <div className="px-2 text-xs leading-relaxed text-muted-foreground">
                 <p className="font-medium text-foreground">Customer Care</p>
-                <p className="mt-1">{siteConfig.supportEmail}</p>
+                <a
+                  href={`mailto:${siteConfig.supportEmail}`}
+                  className="mt-1 inline-flex min-h-9 items-center font-medium text-foreground underline-offset-4 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {siteConfig.supportEmail}
+                </a>
                 <p className="mt-0.5">{siteConfig.supportHours}</p>
               </div>
             </div>

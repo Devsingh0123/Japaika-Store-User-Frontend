@@ -15,7 +15,10 @@ function Container({
   return (
     <Component
       data-slot="container"
-      className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", className)}
+      className={cn(
+        "mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 xl:px-12",
+        className
+      )}
       {...props}
     >
       {children}

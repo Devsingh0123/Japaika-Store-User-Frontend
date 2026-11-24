@@ -16,6 +16,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-surface-subtle: var(--surface-subtle);
+  --color-surface-warm: var(--surface-warm);
 
   /* Brand & Semantic Colors */
   --color-primary: var(--primary);
@@ -26,6 +27,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-gold: var(--gold);
+  --color-gold-hover: var(--gold-hover);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
 
@@ -65,6 +68,7 @@
   --popover: #ffffff;
   --popover-foreground: #161b22;
   --surface-subtle: #f4f2ec;
+  --surface-warm: #efece4;
 
   /* Primary: Neelam Ink (Deep Sapphire Indigo) */
   --primary: #1a2332;
@@ -79,6 +83,10 @@
   --accent-foreground: #ffffff;
   --accent-soft: #f8f0e3;
   --accent-soft-foreground: #6e3f09;
+
+  /* High-Contrast Warm Gold for Dark Neelam-Ink Surfaces */
+  --gold: #e5b87b;
+  --gold-hover: #ecc690;
 
   /* Muted */
   --muted: #efede6;
@@ -149,4 +157,37 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  .animate-japaika-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@keyframes japaika-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-japaika-marquee {
+  animation: japaika-marquee 40s linear infinite;
+  will-change: transform;
+}
+
+.animate-japaika-marquee:hover,
+.animate-japaika-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

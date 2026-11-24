@@ -1,0 +1,169 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildMarqueeItems,
+  isNextOptimizedImageUrl,
+  resolveSafeCtaHref,
+  selectHomepageProductSets,
+} from "../src/lib/homepage.ts";
+
+function makeProduct(id, isFeatured = false) {
+  return {
+    id,
+    name: `Product ${id}`,
+    slug: `product-${id}`,
+    shortDescription: null,
+    productType: "simple",
+    isFeatured,
+    category: {
+      id: "cat-1",
+      name: "Gemstones",
+      slug: "gemstones",
+      parent: null,
+    },
+    primaryMedia: null,
+    pricing: {
+      price: "10000.00",
+      salePrice: null,
+      effectivePrice: "10000.00",
+      minPrice: "10000.00",
+      maxPrice: "10000.00",
+      discountPercent: 0,
+      gstInclusive: true,
+      gstRate: "3.00",
+    },
+    availability: {
+      inStock: true,
+      isOutOfStock: false,
+      isPurchasable: true,
+      totalStock: 1,
+      variantCount: 1,
+    },
+    hasCertificate: true,
+    publishedAt: "2026-11-23T08:00:00.000Z",
+  };
+}
+
+describe("resolveSafeCtaHref", () => {
+  it("accepts safe relative paths", () => {
+    assert.deepEqual(resolveSafeCtaHref(" /categories/gemstones "), {
+      href: "/categories/gemstones",
+      isExternal: false,
+    });
+  });
+
+  it("accepts explicit http/https URLs", () => {
+    assert.deepEqual(resolveSafeCtaHref("https://japaika.com/guide"), {
+      href: "https://japaika.com/guide",
+      isExternal: true,
+    });
+    assert.deepEqual(resolveSafeCtaHref("http://localhost:3000/products"), {
+      href: "http://localhost:3000/products",
+      isExternal: true,
+    });
+  });
+
+  it("rejects protocol-relative, javascript:, data:, and empty URLs", () => {
+    assert.equal(resolveSafeCtaHref(null), null);
+    assert.equal(resolveSafeCtaHref("   "), null);
+    assert.equal(resolveSafeCtaHref("//evil.example/steal"), null);
+    assert.equal(resolveSafeCtaHref("javascript:alert(1)"), null);
+    assert.equal(resolveSafeCtaHref("data:text/html,<script>"), null);
+    assert.equal(resolveSafeCtaHref("categories/gemstones"), null);
+  });
+});
+
+describe("isNextOptimizedImageUrl", () => {
+  it("allows local paths and Cloudinary HTTPS URLs", () => {
+    assert.equal(isNextOptimizedImageUrl("/japaikaLogo.svg"), true);
+    assert.equal(
+      isNextOptimizedImageUrl(
+        "https://res.cloudinary.com/demo/image/upload/v1/japaika-ecom/banners/hero.webp"
+      ),
+      true
+    );
+  });
+
+  it("returns false for non-Cloudinary external URLs, http Cloudinary, protocol-relative, or empty", () => {
+    assert.equal(isNextOptimizedImageUrl("https://images.unsplash.com/photo-1"), false);
+    assert.equal(
+      isNextOptimizedImageUrl("http://res.cloudinary.com/demo/image/upload/v1/a.webp"),
+      false
+    );
+    assert.equal(isNextOptimizedImageUrl("//res.cloudinary.com/demo/a.webp"), false);
+    assert.equal(isNextOptimizedImageUrl(""), false);
+    assert.equal(isNextOptimizedImageUrl(null), false);
+  });
+});
+
+describe("selectHomepageProductSets", () => {
+  it("handles completely empty catalogs", () => {
+    const result = selectHomepageProductSets([], []);
+    assert.deepEqual(result.primaryProducts, []);
+    assert.equal(result.isUsingNewestFallback, true);
+    assert.deepEqual(result.newArrivals, []);
+    assert.equal(result.spotlightProduct, null);
+  });
+
+  it("falls back to newest items when no products are featured without duplicating into newArrivals", () => {
+    const newest = [makeProduct("p1"), makeProduct("p2")];
+    const result = selectHomepageProductSets([], newest);
+    assert.equal(result.isUsingNewestFallback, true);
+    assert.deepEqual(
+      result.primaryProducts.map((p) => p.id),
+      ["p1", "p2"]
+    );
+    assert.deepEqual(result.newArrivals, []);
+    assert.equal(result.spotlightProduct?.id, "p1");
+  });
+
+  it("deduplicates featured products out of new arrivals on small and large catalogs", () => {
+    const featured = Array.from({ length: 4 }, (_, i) =>
+      makeProduct(`f${i + 1}`, true)
+    );
+    const newest = [
+      makeProduct("f1", true),
+      makeProduct("n1"),
+      makeProduct("f3", true),
+      ...Array.from({ length: 12 }, (_, i) => makeProduct(`n${i + 2}`)),
+    ];
+
+    const result = selectHomepageProductSets(featured, newest);
+    assert.equal(result.isUsingNewestFallback, false);
+    assert.equal(result.primaryProducts.length, 4);
+    assert.equal(result.spotlightProduct?.id, "f1");
+    assert.equal(result.newArrivals.length, 10);
+    assert.ok(!result.newArrivals.some((p) => p.id === "f1" || p.id === "f3"));
+    assert.equal(result.newArrivals[0]?.id, "n1");
+  });
+});
+
+describe("buildMarqueeItems", () => {
+  it("returns the curated factual Japaika marquee items without unverified claims", () => {
+    const items = buildMarqueeItems();
+    assert.equal(items.length, 8);
+    assert.equal(items[0], "Japaika Atelier");
+    assert.ok(items.includes("Transparent GST Pricing"));
+    for (const item of items) {
+      assert.equal(/certif|authent|lab|insur/i.test(item), false);
+    }
+  });
+
+  it("avoids duplicating categories already represented in base phrases", () => {
+    const items = buildMarqueeItems(["Bracelets", "Rudraksha", "Gemstones"]);
+    assert.equal(items.length, 8);
+  });
+
+  it("appends distinct trimmed live categories once without duplicates", () => {
+    const items = buildMarqueeItems([
+      "Bracelets",
+      "Puja Kits",
+      "  Sphatik  ",
+      "sphatik",
+      "   ",
+    ]);
+    assert.equal(items.length, 10);
+    assert.equal(items[8], "Puja Kits");
+    assert.equal(items[9], "Sphatik");
+  });
+});
