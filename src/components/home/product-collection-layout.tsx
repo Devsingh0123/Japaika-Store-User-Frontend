@@ -1,12 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, FileCheck2, Gem } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
-import { isNextOptimizedImageUrl } from "@/lib/homepage";
+import {
+  getProductCardViewModel,
+  isNextOptimizedImageUrl,
+} from "@/lib/homepage";
 import type { ProductListItem } from "@/types/catalog";
-import { Badge } from "@/components/ui/badge";
-import { ProductCard } from "@/components/catalog/product-card";
+import {
+  ProductCard,
+  ProductCardBadges,
+} from "@/components/catalog/product-card";
 import { ProductShelf } from "@/components/home/product-shelf";
 
 export interface ProductCollectionLayoutProps {
@@ -23,32 +28,19 @@ function HorizontalProductDuetCard({
   product: ProductListItem;
   preload?: boolean;
 }) {
+  const { name, slug, shortDescription, productType, category, pricing, availability } =
+    product;
   const {
-    name,
-    slug,
-    shortDescription,
-    productType,
-    category,
-    primaryMedia,
-    pricing,
-    availability,
-    hasCertificate,
-  } = product;
+    isOutOfStock,
+    hasSale,
+    hasPriceRange,
+    imageUrl,
+    imageAlt,
+    showCertificateBadge,
+    statusNote,
+    actionLabel,
+  } = getProductCardViewModel(product);
 
-  const isOutOfStock = availability.isOutOfStock || !availability.isPurchasable;
-  const hasSale =
-    pricing.salePrice !== null &&
-    Number(pricing.salePrice) < Number(pricing.price) &&
-    pricing.discountPercent > 0;
-  const hasPriceRange =
-    productType === "variant" &&
-    Number(pricing.minPrice) < Number(pricing.maxPrice);
-
-  const imageUrl =
-    primaryMedia?.mediaType === "video"
-      ? primaryMedia.thumbnailUrl
-      : primaryMedia?.mediaUrl;
-  const imageAlt = primaryMedia?.altText?.trim() || name;
   const imageLoadProps = preload
     ? { preload: true as const }
     : { loading: "lazy" as const };
@@ -82,34 +74,12 @@ function HorizontalProductDuetCard({
           </div>
         )}
 
-        {isOutOfStock ? (
-          <div className="pointer-events-none absolute left-3 top-3">
-            <Badge
-              variant="default"
-              className="bg-primary/90 text-primary-foreground"
-            >
-              Out of Stock
-            </Badge>
-          </div>
-        ) : hasSale ? (
-          <div className="pointer-events-none absolute left-3 top-3">
-            <Badge variant="default" className="bg-accent text-accent-foreground">
-              -{pricing.discountPercent}%
-            </Badge>
-          </div>
-        ) : null}
-
-        {hasCertificate && !isOutOfStock ? (
-          <div className="pointer-events-none absolute right-3 top-3">
-            <Badge
-              variant="outline"
-              className="border-border/80 bg-card/92 text-primary backdrop-blur-xs"
-            >
-              <FileCheck2 aria-hidden="true" className="text-accent" />
-              With Certificate
-            </Badge>
-          </div>
-        ) : null}
+        <ProductCardBadges
+          isOutOfStock={isOutOfStock}
+          hasSale={hasSale}
+          discountPercent={pricing.discountPercent}
+          showCertificateBadge={showCertificateBadge}
+        />
       </Link>
 
       <div className="flex flex-1 flex-col justify-center p-5 sm:p-6 xl:p-7">
@@ -157,24 +127,12 @@ function HorizontalProductDuetCard({
           </div>
 
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
-            <span className="text-xs text-muted-foreground">
-              {isOutOfStock
-                ? "Currently unavailable"
-                : pricing.gstInclusive
-                  ? "Inclusive of GST"
-                  : "Ready to dispatch"}
-            </span>
+            <span className="text-xs text-muted-foreground">{statusNote}</span>
             <Link
               href={`/products/${slug}`}
               className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary transition-colors hover:bg-secondary/80 hover:text-accent sm:min-h-9"
             >
-              <span>
-                {isOutOfStock
-                  ? "View Details"
-                  : productType === "variant"
-                    ? "Select Option"
-                    : "Explore Piece"}
-              </span>
+              <span>{actionLabel}</span>
               <ArrowUpRight aria-hidden="true" className="size-3.5" />
             </Link>
           </div>
@@ -191,32 +149,19 @@ function SingleProductSpotlight({
   product: ProductListItem;
   preload?: boolean;
 }) {
+  const { name, slug, shortDescription, productType, category, pricing, availability } =
+    product;
   const {
-    name,
-    slug,
-    shortDescription,
-    productType,
-    category,
-    primaryMedia,
-    pricing,
-    availability,
-    hasCertificate,
-  } = product;
+    isOutOfStock,
+    hasSale,
+    hasPriceRange,
+    imageUrl,
+    imageAlt,
+    showCertificateBadge,
+    statusNote,
+    actionLabel,
+  } = getProductCardViewModel(product);
 
-  const isOutOfStock = availability.isOutOfStock || !availability.isPurchasable;
-  const hasSale =
-    pricing.salePrice !== null &&
-    Number(pricing.salePrice) < Number(pricing.price) &&
-    pricing.discountPercent > 0;
-  const hasPriceRange =
-    productType === "variant" &&
-    Number(pricing.minPrice) < Number(pricing.maxPrice);
-
-  const imageUrl =
-    primaryMedia?.mediaType === "video"
-      ? primaryMedia.thumbnailUrl
-      : primaryMedia?.mediaUrl;
-  const imageAlt = primaryMedia?.altText?.trim() || name;
   const imageLoadProps = preload
     ? { preload: true as const }
     : { loading: "lazy" as const };
@@ -251,37 +196,14 @@ function SingleProductSpotlight({
             </div>
           )}
 
-          {isOutOfStock ? (
-            <div className="pointer-events-none absolute left-4 top-4">
-              <Badge
-                variant="default"
-                className="bg-primary/90 text-primary-foreground"
-              >
-                Out of Stock
-              </Badge>
-            </div>
-          ) : hasSale ? (
-            <div className="pointer-events-none absolute left-4 top-4">
-              <Badge
-                variant="default"
-                className="bg-accent text-accent-foreground"
-              >
-                Save {pricing.discountPercent}%
-              </Badge>
-            </div>
-          ) : null}
-
-          {hasCertificate && !isOutOfStock ? (
-            <div className="pointer-events-none absolute right-4 top-4">
-              <Badge
-                variant="outline"
-                className="border-border/80 bg-card/92 text-primary backdrop-blur-xs"
-              >
-                <FileCheck2 aria-hidden="true" className="text-accent" />
-                With Certificate
-              </Badge>
-            </div>
-          ) : null}
+          <ProductCardBadges
+            isOutOfStock={isOutOfStock}
+            hasSale={hasSale}
+            discountPercent={pricing.discountPercent}
+            showCertificateBadge={showCertificateBadge}
+            discountPrefix="Save "
+            inset="md"
+          />
         </Link>
 
         <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-span-6 lg:p-12">
@@ -325,13 +247,7 @@ function SingleProductSpotlight({
                 {formatInr(pricing.price)}
               </span>
             ) : null}
-            <span className="text-xs text-muted-foreground">
-              {isOutOfStock
-                ? "Currently out of stock"
-                : pricing.gstInclusive
-                  ? "Inclusive of GST"
-                  : "Ready to dispatch"}
-            </span>
+            <span className="text-xs text-muted-foreground">{statusNote}</span>
           </div>
 
           <div className="mt-7">
@@ -339,13 +255,7 @@ function SingleProductSpotlight({
               href={`/products/${slug}`}
               className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-7 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
             >
-              <span>
-                {isOutOfStock
-                  ? "View Details"
-                  : productType === "variant"
-                    ? "Select Option"
-                    : "Explore Piece"}
-              </span>
+              <span>{actionLabel}</span>
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </div>

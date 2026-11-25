@@ -1,0 +1,508 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Check, Info, Mail, Share2, Sparkles } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatInr } from "@/lib/format";
+import { siteConfig } from "@/lib/site";
+import {
+  buildProductInquiryMailto,
+  getOptionValueAvailability,
+  getStockStatusSummary,
+  getVariantPricingSummary,
+  resolveInitialVariant,
+  selectVariantForOptionChange,
+} from "@/lib/product-detail";
+import type { ProductDetail } from "@/types/catalog";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { ProductCertificateTrigger } from "@/components/product/product-certificate-preview";
+
+export interface ProductPurchasePanelProps {
+  product: ProductDetail;
+  initialVariantId?: string | null;
+  canonicalUrl: string;
+}
+
+const TONE_BADGE_CLASSES = {
+  in_stock: "bg-success-soft text-success border-success/20",
+  low_stock: "bg-warning-soft text-warning border-warning/25",
+  out_of_stock: "bg-muted text-muted-foreground border-border",
+} as const;
+
+const TONE_DOT_CLASSES = {
+  in_stock: "bg-success",
+  low_stock: "bg-warning",
+  out_of_stock: "bg-muted-foreground",
+} as const;
+
+export function ProductPurchasePanel({
+  product,
+  initialVariantId,
+  canonicalUrl,
+}: ProductPurchasePanelProps) {
+  const resolvedInitial = useMemo(
+    () => resolveInitialVariant(product, initialVariantId),
+    [product, initialVariantId]
+  );
+
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(
+    resolvedInitial?.id ?? ""
+  );
+  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
+  const [showStickyBar, setShowStickyBar] = useState(false);
+
+  const ctaSectionRef = useRef<HTMLDivElement>(null);
+
+  const selectedVariant = useMemo(() => {
+    return (
+      product.variants.find((v) => v.id === selectedVariantId) ??
+      resolvedInitial ??
+      product.variants[0]
+    );
+  }, [product.variants, selectedVariantId, resolvedInitial]);
+
+  useEffect(() => {
+    const target = ctaSectionRef.current;
+    if (!target) {
+      return;
+    }
+
+    const updateSticky = () => {
+      const rect = target.getBoundingClientRect();
+      setShowStickyBar(rect.bottom < 64);
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(updateSticky, { threshold: 0 })
+        : null;
+
+    observer?.observe(target);
+    window.addEventListener("scroll", updateSticky, { passive: true });
+    window.addEventListener("resize", updateSticky, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", updateSticky);
+      window.removeEventListener("resize", updateSticky);
+    };
+  }, []);
+
+  const syncVariantUrl = (variantId: string) => {
+    if (typeof window === "undefined" || product.variants.length <= 1) {
+      return;
+    }
+    const url = new URL(window.location.href);
+    if (variantId === product.defaultVariantId) {
+      url.searchParams.delete("variant");
+    } else {
+      url.searchParams.set("variant", variantId);
+    }
+    window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+  };
+
+  const handleSelectVariantId = (variantId: string) => {
+    setSelectedVariantId(variantId);
+    syncVariantUrl(variantId);
+  };
+
+  const isMultiVariant =
+    product.productType === "variant" || product.variants.length > 1;
+  const optionNames = useMemo(
+    () => product.variantOptions.map((opt) => opt.name),
+    [product.variantOptions]
+  );
+  const selectedOptions = selectedVariant?.optionValues ?? {};
+
+  const pricing = getVariantPricingSummary(selectedVariant, product.tax);
+  const stock = getStockStatusSummary(selectedVariant);
+  const isOutOfStock = stock.tone === "out_of_stock";
+
+  const formattedEffectivePrice = formatInr(pricing.effectiveNum);
+  const formattedOriginalPrice = formatInr(pricing.priceNum);
+  const formattedSavings = formatInr(pricing.savingsAmount);
+
+  const inquiryHref = buildProductInquiryMailto({
+    email: siteConfig.supportEmail,
+    productName: product.name,
+    variantTitle: selectedVariant.title,
+    sku: selectedVariant.sku,
+    formattedPrice: formattedEffectivePrice,
+    productUrl:
+      isMultiVariant && selectedVariant.id
+        ? `${canonicalUrl}?variant=${encodeURIComponent(selectedVariant.id)}`
+        : canonicalUrl,
+    isOutOfStock,
+  });
+
+  const handleShare = async () => {
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : canonicalUrl;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: product.name,
+          text: product.shortDescription ?? product.name,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fall through to clipboard copy when share dialog is dismissed or unavailable
+      }
+    }
+
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareState("copied");
+        window.setTimeout(() => setShareState("idle"), 2400);
+      } catch {
+        // Ignore clipboard errors cleanly
+      }
+    }
+  };
+
+  const quickHighlights = product.specifications.slice(0, 4);
+
+  return (
+    <>
+      <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        {/* Category & Merchandise Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/categories/${product.category.slug}`}
+            className="text-xs font-semibold tracking-wide text-accent uppercase underline-offset-4 hover:underline"
+          >
+            {product.category.name}
+          </Link>
+
+          {product.isFeatured ? (
+            <Badge variant="accent" className="gap-1">
+              <Sparkles aria-hidden="true" className="size-3" />
+              <span>Featured</span>
+            </Badge>
+          ) : null}
+
+          {product.certificate ? (
+            <ProductCertificateTrigger
+              certificate={product.certificate}
+              productName={product.name}
+              variant="pill"
+            />
+          ) : null}
+        </div>
+
+        {/* Title & Short Description */}
+        <div className="space-y-3">
+          <h1 className="font-heading text-3xl font-normal leading-[1.12] tracking-tight text-foreground sm:text-4xl lg:text-[2.5rem]">
+            {product.name}
+          </h1>
+
+          {product.shortDescription ? (
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {product.shortDescription}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Live Variant Price & Tax Block */}
+        <div className="rounded-xl border border-border/85 bg-surface-subtle/65 p-4 sm:p-5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
+            <span className="text-3xl font-semibold tracking-tight text-foreground sm:text-[2.125rem]">
+              {formattedEffectivePrice}
+            </span>
+
+            {pricing.hasSale ? (
+              <>
+                <span className="text-base text-muted-foreground line-through sm:text-lg">
+                  {formattedOriginalPrice}
+                </span>
+                <Badge variant="accent">
+                  Save {formattedSavings} ({pricing.discountPercent}% off)
+                </Badge>
+              </>
+            ) : null}
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+            <span>{pricing.gstLabel}</span>
+            <span className="font-mono text-[11px] uppercase tracking-wide text-foreground/80">
+              SKU: {selectedVariant.sku}
+            </span>
+          </div>
+        </div>
+
+        {/* Live Availability Indicator */}
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            aria-live="polite"
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
+              TONE_BADGE_CLASSES[stock.tone]
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn("size-2 rounded-full", TONE_DOT_CLASSES[stock.tone])}
+            />
+            <span>{stock.label}</span>
+          </span>
+          <span className="text-xs text-muted-foreground">{stock.detail}</span>
+        </div>
+
+        {/* Multi-Variant Selection */}
+        {isMultiVariant ? (
+          product.variantOptions.length > 0 ? (
+            <div className="space-y-4">
+              {product.variantOptions.map((option) => {
+                const activeOptionValue = selectedOptions[option.name];
+
+                return (
+                  <fieldset key={option.name} className="space-y-2.5">
+                    <legend className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                      {option.name}:{" "}
+                      <span className="font-medium text-muted-foreground normal-case">
+                        {activeOptionValue || "Select"}
+                      </span>
+                    </legend>
+
+                    <div className="flex flex-wrap gap-2">
+                      {option.values.map((value) => {
+                        const isSelected = activeOptionValue === value;
+                        const status = getOptionValueAvailability(
+                          product.variants,
+                          selectedOptions,
+                          option.name,
+                          value
+                        );
+                        const isDisabled = status === "unavailable";
+                        const inputId = `option-${option.name}-${value}`
+                          .toLowerCase()
+                          .replace(/[^a-z0-9-_]+/g, "-");
+
+                        return (
+                          <label
+                            key={value}
+                            htmlFor={inputId}
+                            className={cn(
+                              "relative inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
+                              isDisabled
+                                ? "cursor-not-allowed border-border/60 bg-muted/50 text-muted-foreground/60 line-through"
+                                : isSelected
+                                  ? "cursor-pointer border-accent bg-accent-soft text-accent-soft-foreground ring-2 ring-accent/25"
+                                  : status === "out_of_stock"
+                                    ? "cursor-pointer border-dashed border-border bg-card text-muted-foreground hover:border-foreground/30"
+                                    : "cursor-pointer border-border bg-card text-foreground hover:border-foreground/35 hover:bg-secondary/60"
+                            )}
+                          >
+                            <input
+                              id={inputId}
+                              type="radio"
+                              name={`variant-option-${option.name}`}
+                              value={value}
+                              checked={isSelected}
+                              disabled={isDisabled}
+                              onChange={() => {
+                                const targetVariant = selectVariantForOptionChange(
+                                  product.variants,
+                                  optionNames,
+                                  selectedOptions,
+                                  option.name,
+                                  value
+                                );
+                                if (targetVariant) {
+                                  handleSelectVariantId(targetVariant.id);
+                                }
+                              }}
+                              className="sr-only"
+                            />
+                            <span>{value}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                );
+              })}
+            </div>
+          ) : (
+            <fieldset className="space-y-2.5">
+              <legend className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                Select Option:{" "}
+                <span className="font-medium text-muted-foreground normal-case">
+                  {selectedVariant.title || selectedVariant.sku}
+                </span>
+              </legend>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {product.variants.map((variant) => {
+                  const isSelected = variant.id === selectedVariant.id;
+                  const inputId = `variant-choice-${variant.id}`;
+                  const label = variant.title?.trim() || variant.sku;
+
+                  return (
+                    <label
+                      key={variant.id}
+                      htmlFor={inputId}
+                      className={cn(
+                        "flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm transition-colors",
+                        isSelected
+                          ? "border-accent bg-accent-soft text-accent-soft-foreground ring-2 ring-accent/25"
+                          : !variant.inStock
+                            ? "border-dashed border-border bg-card text-muted-foreground hover:border-foreground/30"
+                            : "border-border bg-card text-foreground hover:border-foreground/35"
+                      )}
+                    >
+                      <input
+                        id={inputId}
+                        type="radio"
+                        name="variant-choice"
+                        value={variant.id}
+                        checked={isSelected}
+                        onChange={() => handleSelectVariantId(variant.id)}
+                        className="sr-only"
+                      />
+                      <span className="truncate font-medium">{label}</span>
+                      <span className="shrink-0 text-xs tabular-nums">
+                        {formatInr(variant.effectivePrice)}
+                        {!variant.inStock ? " · OOS" : ""}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )
+        ) : null}
+
+        {/* Honest Purchase & Inquiry Block (Cart/Checkout API pending next phase) */}
+        <div ref={ctaSectionRef} className="space-y-3 pt-1">
+          <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+            <Info
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-accent"
+            />
+            <p>
+              Online cart &amp; checkout are scheduled for the next storefront
+              milestone. Reach our team directly for ordering guidance or stock
+              inquiries.
+            </p>
+          </div>
+
+          <a
+            href={inquiryHref}
+            className={cn(
+              buttonVariants({
+                variant: isOutOfStock ? "outline" : "default",
+                size: "lg",
+              }),
+              "h-12 w-full gap-2 text-sm font-semibold"
+            )}
+          >
+            <Mail aria-hidden="true" className="size-4" />
+            <span>
+              {isOutOfStock
+                ? "Inquire About Restock"
+                : "Inquire About This Piece"}
+            </span>
+          </a>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={handleShare}
+              className="min-h-11 flex-1 gap-2 sm:flex-initial"
+            >
+              {shareState === "copied" ? (
+                <>
+                  <Check aria-hidden="true" className="size-4 text-success" />
+                  <span>Link Copied</span>
+                </>
+              ) : (
+                <>
+                  <Share2 aria-hidden="true" className="size-4" />
+                  <span>Share Piece</span>
+                </>
+              )}
+            </Button>
+
+            {product.certificate ? (
+              <ProductCertificateTrigger
+                certificate={product.certificate}
+                productName={product.name}
+                variant="button"
+                className="min-h-11 flex-1 sm:flex-initial"
+              />
+            ) : null}
+
+            <span className="sr-only" aria-live="polite">
+              {shareState === "copied" ? "Product link copied to clipboard" : ""}
+            </span>
+          </div>
+        </div>
+
+        {/* Key Highlights Snapshot */}
+        {quickHighlights.length > 0 ? (
+          <>
+            <Separator />
+            <div className="space-y-3">
+              <p className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                At a Glance
+              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+                {quickHighlights.map((spec) => (
+                  <div
+                    key={spec.key}
+                    className="rounded-lg border border-border/75 bg-card px-3 py-2.5"
+                  >
+                    <dt className="truncate text-[11px] font-medium text-muted-foreground">
+                      {spec.key}
+                    </dt>
+                    <dd className="mt-0.5 truncate text-sm font-medium text-foreground">
+                      {spec.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      {/* Mobile Sticky Bottom Inquiry Bar */}
+      {showStickyBar ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(26,35,50,0.16)] backdrop-blur-md md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-base font-semibold text-foreground tabular-nums">
+                {formattedEffectivePrice}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {stock.label}
+              </p>
+            </div>
+            <a
+              href={inquiryHref}
+              className={cn(
+                buttonVariants({
+                  variant: isOutOfStock ? "outline" : "default",
+                  size: "lg",
+                }),
+                "min-h-11 shrink-0 gap-2 px-5"
+              )}
+            >
+              <Mail aria-hidden="true" className="size-4" />
+              <span>{isOutOfStock ? "Restock" : "Inquire"}</span>
+            </a>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

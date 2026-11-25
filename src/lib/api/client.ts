@@ -1,86 +1,178 @@
-import axios, { type InternalAxiosRequestConfig } from "axios";
 import { publicEnv } from "@/lib/env";
-import { API_ENDPOINTS } from "@/lib/api/endpoints";
-import { ApiClientError, normalizeApiError } from "@/lib/api/errors";
-import type { ApiSuccessResponse } from "@/types/api";
+import type { ApiErrorDetail, ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 import type { AuthSessionData, CustomerUser } from "@/types/auth";
 
-interface RetryableRequestConfig extends InternalAxiosRequestConfig {
-  _retry?: boolean;
-  _skipAuthRefresh?: boolean;
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: ApiErrorDetail[];
+  readonly isNetworkError: boolean;
+
+  constructor(params: {
+    status: number;
+    code: string;
+    message: string;
+    details?: ApiErrorDetail[];
+    isNetworkError?: boolean;
+  }) {
+    super(params.message);
+    this.name = "ApiClientError";
+    this.status = params.status;
+    this.code = params.code;
+    this.details = params.details ?? [];
+    this.isNetworkError = Boolean(params.isNetworkError);
+  }
 }
 
-type SessionExpiredHandler = (error: ApiClientError) => void;
-type SessionRefreshedHandler = (user: CustomerUser) => void;
+export function isApiClientError(error: unknown): error is ApiClientError {
+  return error instanceof ApiClientError;
+}
 
-const AUTH_NO_REFRESH_PATHS: readonly string[] = [
-  API_ENDPOINTS.auth.requestOtp,
-  API_ENDPOINTS.auth.verifyOtp,
-  API_ENDPOINTS.auth.refresh,
-  API_ENDPOINTS.auth.logout,
-];
+export function buildQueryString(params: object): string {
+  const searchParams = new URLSearchParams();
 
-let onSessionExpired: SessionExpiredHandler | null = null;
-let onSessionRefreshed: SessionRefreshedHandler | null = null;
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+    searchParams.set(
+      key,
+      typeof value === "boolean" ? (value ? "true" : "false") : String(value)
+    );
+  }
+
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
+
+export interface ApiRequestOptions {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  params?: object;
+  headers?: HeadersInit;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  skipAuthRefresh?: boolean;
+}
+
+const DEFAULT_TIMEOUT_MS = 15_000;
+const AUTH_NO_REFRESH_PATHS = new Set([
+  "/auth/request-otp",
+  "/auth/verify-otp",
+  "/auth/refresh",
+  "/auth/logout",
+]);
+
 let activeRefreshPromise: Promise<CustomerUser> | null = null;
 
-export function registerAuthCallbacks(callbacks: {
-  onSessionExpired?: SessionExpiredHandler;
-  onSessionRefreshed?: SessionRefreshedHandler;
-}): () => void {
-  onSessionExpired = callbacks.onSessionExpired ?? null;
-  onSessionRefreshed = callbacks.onSessionRefreshed ?? null;
-
-  return () => {
-    onSessionExpired = null;
-    onSessionRefreshed = null;
-  };
-}
-
-function shouldSkipRefresh(config: RetryableRequestConfig): boolean {
-  if (config._retry || config._skipAuthRefresh) {
+function shouldSkipRefresh(
+  path: string,
+  hasRetried: boolean,
+  skipAuthRefresh?: boolean
+): boolean {
+  if (hasRetried || skipAuthRefresh) {
     return true;
   }
 
-  const requestUrl = config.url ?? "";
-  return AUTH_NO_REFRESH_PATHS.some((path) => requestUrl.includes(path));
+  const normalizedPath = path.split("?")[0];
+  return AUTH_NO_REFRESH_PATHS.has(normalizedPath);
 }
 
-/**
- * Shared Axios instance configured for user-backend HttpOnly cookie auth.
- * - `withCredentials: true` ensures `japaika_user_access` and `japaika_user_refresh` cookies are sent.
- * - Single-flight refresh queue ensures concurrent 401s invoke POST /api/v1/auth/refresh only once,
- *   preventing refresh-token family revocation (`401 REFRESH_TOKEN_REUSE_DETECTED`).
- * - HTTP 403 responses are never retried via refresh and never auto-logout users globally.
- */
-export const apiClient = axios.create({
-  baseURL: publicEnv.apiUrl,
-  withCredentials: true,
-  timeout: 15_000,
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-});
+async function parseErrorResponse(response: Response): Promise<ApiClientError> {
+  try {
+    const payload = (await response.json()) as
+      | Partial<ApiErrorResponse>
+      | undefined;
+
+    if (payload?.error?.code || payload?.error?.message) {
+      return new ApiClientError({
+        status: response.status,
+        code: payload.error.code ?? "API_ERROR",
+        message:
+          payload.error.message ??
+          "Something went wrong while communicating with the server.",
+        details: Array.isArray(payload.error.details)
+          ? payload.error.details
+          : [],
+      });
+    }
+  } catch {
+    // Non-JSON error response falls through to generic HTTP error.
+  }
+
+  return new ApiClientError({
+    status: response.status,
+    code: `HTTP_${response.status}`,
+    message: "An unexpected error occurred. Please try again.",
+  });
+}
+
+function normalizeFetchException(error: unknown): ApiClientError {
+  if (error instanceof ApiClientError) {
+    return error;
+  }
+
+  if (
+    error instanceof Error &&
+    (error.name === "AbortError" || error.name === "TimeoutError")
+  ) {
+    return new ApiClientError({
+      status: 0,
+      code: "REQUEST_TIMEOUT",
+      message: "The request timed out. Please try again.",
+      isNetworkError: true,
+    });
+  }
+
+  return new ApiClientError({
+    status: 0,
+    code: "NETWORK_ERROR",
+    message: "Unable to reach the store service. Please check your connection.",
+    isNetworkError: true,
+  });
+}
+
+async function executeJsonFetch(
+  url: string,
+  options: ApiRequestOptions
+): Promise<Response> {
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+
+  let serializedBody: string | undefined;
+  if (options.body !== undefined) {
+    if (!headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+    serializedBody = JSON.stringify(options.body);
+  }
+
+  return fetch(url, {
+    method: options.method ?? "GET",
+    credentials: "include",
+    headers,
+    body: serializedBody,
+    signal:
+      options.signal ??
+      AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+  });
+}
 
 async function runSingleFlightRefresh(): Promise<CustomerUser> {
   if (!activeRefreshPromise) {
-    activeRefreshPromise = axios
-      .post<ApiSuccessResponse<AuthSessionData>>(
-        `${publicEnv.apiUrl}${API_ENDPOINTS.auth.refresh}`,
-        undefined,
-        {
-          withCredentials: true,
-          timeout: 15_000,
-          headers: {
-            Accept: "application/json",
-          },
+    activeRefreshPromise = executeJsonFetch(`${publicEnv.apiUrl}/auth/refresh`, {
+      method: "POST",
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw await parseErrorResponse(response);
         }
-      )
-      .then((response) => {
-        const user = response.data.data.user;
-        onSessionRefreshed?.(user);
-        return user;
+        const payload =
+          (await response.json()) as ApiSuccessResponse<AuthSessionData>;
+        return payload.data.user;
+      })
+      .catch((error) => {
+        throw normalizeFetchException(error);
       })
       .finally(() => {
         activeRefreshPromise = null;
@@ -90,31 +182,37 @@ async function runSingleFlightRefresh(): Promise<CustomerUser> {
   return activeRefreshPromise;
 }
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  async (error: unknown) => {
-    if (!axios.isAxiosError(error) || !error.config) {
-      return Promise.reject(normalizeApiError(error));
-    }
+/**
+ * Centralized user-backend fetch wrapper with HttpOnly cookies and single-flight 401 refresh.
+ * HTTP 403 responses (e.g. ACCOUNT_SUSPENDED) pass straight through without triggering refresh.
+ */
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+  hasRetried = false
+): Promise<T> {
+  const query = options.params ? buildQueryString(options.params) : "";
+  const url = `${publicEnv.apiUrl}${path}${query}`;
 
-    const originalRequest = error.config as RetryableRequestConfig;
-    const status = error.response?.status;
-
-    // Only attempt session recovery on HTTP 401 authentication failures.
-    // HTTP 403 (authorization / ACCOUNT_SUSPENDED) passes through without refresh loops.
-    if (status === 401 && !shouldSkipRefresh(originalRequest)) {
-      originalRequest._retry = true;
-
-      try {
-        await runSingleFlightRefresh();
-        return apiClient.request(originalRequest);
-      } catch (refreshError) {
-        const normalizedRefreshError = normalizeApiError(refreshError);
-        onSessionExpired?.(normalizedRefreshError);
-        return Promise.reject(normalizedRefreshError);
-      }
-    }
-
-    return Promise.reject(normalizeApiError(error));
+  let response: Response;
+  try {
+    response = await executeJsonFetch(url, options);
+  } catch (error) {
+    throw normalizeFetchException(error);
   }
-);
+
+  if (
+    response.status === 401 &&
+    !shouldSkipRefresh(path, hasRetried, options.skipAuthRefresh)
+  ) {
+    await runSingleFlightRefresh();
+    return apiRequest<T>(path, options, true);
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  const payload = (await response.json()) as ApiSuccessResponse<T>;
+  return payload.data;
+}

@@ -1,12 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
 import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  CheckCircle2,
   ChevronDown,
   Heart,
+  LogOut,
   Menu,
   Search,
   ShoppingBag,
@@ -15,14 +23,12 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBadgeCount } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  closeMobileMenu,
-  closeSearch,
-  openMobileMenu,
-  toggleSearch,
-} from "@/store/slices/ui.slice";
+  buildLoginHref,
+  getCustomerInitials,
+} from "@/lib/auth-helpers";
 import type { CategoryItem } from "@/types/catalog";
+import { useAuth } from "@/components/auth/auth-context";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,21 +41,36 @@ export interface HeaderClientProps {
 }
 
 const MAX_DESKTOP_CATEGORIES = 6;
+const subscribeNoop = () => () => {};
 
 export function HeaderClient({
   categories,
   cartCount = 0,
 }: HeaderClientProps) {
+  const isHydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
   const pathname = usePathname();
-  const dispatch = useAppDispatch();
-  const mobileMenuOpen = useAppSelector((state) => state.ui.mobileMenuOpen);
-  const searchOpen = useAppSelector((state) => state.ui.searchOpen);
-
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { user, status: authStatus, signOut } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navContainerRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+
+  const searchQueryString = searchParams.toString();
+  const currentPathWithQuery = searchQueryString
+    ? `${pathname}?${searchQueryString}`
+    : pathname;
+  const loginHref = buildLoginHref(currentPathWithQuery);
 
   const desktopCategories = categories.slice(0, MAX_DESKTOP_CATEGORIES);
   const formattedCartCount = formatBadgeCount(cartCount);
@@ -58,9 +79,37 @@ export function HeaderClient({
       ? `Shopping cart with ${cartCount} ${cartCount === 1 ? "item" : "items"}`
       : "Shopping cart";
 
+  const openMobileMenu = useCallback(() => {
+    setMobileMenuOpen(true);
+    setSearchOpen(false);
+  }, []);
+
   const handleCloseMobileMenu = useCallback(() => {
-    dispatch(closeMobileMenu());
-  }, [dispatch]);
+    setMobileMenuOpen(false);
+  }, []);
+
+  const toggleSearch = useCallback(() => {
+    setSearchOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setMobileMenuOpen(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSearchSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const query = String(formData.get("q") ?? "").trim();
+      setSearchOpen(false);
+      router.push(
+        query ? `/search?q=${encodeURIComponent(query)}` : "/search"
+      );
+    },
+    [router]
+  );
 
   useEffect(() => {
     const handleScroll = () => {
@@ -81,16 +130,21 @@ export function HeaderClient({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenDropdownId(null);
-        dispatch(closeSearch());
+        setSearchOpen(false);
+        setAccountMenuOpen(false);
       }
     }
 
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
       if (
         navContainerRef.current &&
-        !navContainerRef.current.contains(event.target as Node)
+        !navContainerRef.current.contains(target)
       ) {
         setOpenDropdownId(null);
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
+        setAccountMenuOpen(false);
       }
     }
 
@@ -100,7 +154,16 @@ export function HeaderClient({
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [dispatch]);
+  }, []);
+
+  const handleHeaderSignOut = useCallback(async () => {
+    setAccountMenuOpen(false);
+    await signOut();
+    if (pathname.startsWith("/account")) {
+      router.replace("/login?loggedOut=1");
+    }
+    router.refresh();
+  }, [signOut, pathname, router]);
 
   return (
     <>
@@ -118,7 +181,7 @@ export function HeaderClient({
                 type="button"
                 variant="ghost"
                 size="icon-touch"
-                onClick={() => dispatch(openMobileMenu())}
+                onClick={openMobileMenu}
                 aria-label="Open navigation menu"
                 aria-expanded={mobileMenuOpen}
               >
@@ -156,7 +219,11 @@ export function HeaderClient({
                 {desktopCategories.length > 0 ? (
                   desktopCategories.map((category) => {
                     const hasSubcategories = category.subcategories.length > 0;
-                    const isActive = pathname === `/categories/${category.slug}`;
+                    const isActive =
+                      pathname === `/categories/${category.slug}` ||
+                      category.subcategories.some(
+                        (sub) => pathname === `/categories/${sub.slug}`
+                      );
                     const isDropdownOpen = openDropdownId === category.id;
 
                     if (!hasSubcategories) {
@@ -216,42 +283,36 @@ export function HeaderClient({
                           </button>
                         </div>
 
-                        <AnimatePresence>
-                          {isDropdownOpen ? (
-                            <motion.div
-                              id={`desktop-menu-${category.id}`}
-                              initial={{ opacity: 0, y: 6 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0, y: 4 }}
-                              transition={{ duration: 0.16 }}
-                              className="absolute left-0 top-full z-50 min-w-56 pt-1.5"
-                            >
-                              <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
-                                <Link
-                                  href={`/categories/${category.slug}`}
-                                  onClick={() => setOpenDropdownId(null)}
-                                  className="block rounded-lg px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
-                                >
-                                  Explore All {category.name}
-                                </Link>
-                                <div className="my-1 h-px bg-border" />
-                                <ul className="space-y-0.5">
-                                  {category.subcategories.map((sub) => (
-                                    <li key={sub.id}>
-                                      <Link
-                                        href={`/categories/${sub.slug}`}
-                                        onClick={() => setOpenDropdownId(null)}
-                                        className="block rounded-lg px-3 py-2 text-sm text-foreground/90 transition-colors hover:bg-secondary hover:text-primary"
-                                      >
-                                        {sub.name}
-                                      </Link>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            </motion.div>
-                          ) : null}
-                        </AnimatePresence>
+                        {isDropdownOpen ? (
+                          <div
+                            id={`desktop-menu-${category.id}`}
+                            className="animate-in fade-in-0 slide-in-from-top-1 duration-150 absolute left-0 top-full z-50 min-w-56 pt-1.5"
+                          >
+                            <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
+                              <Link
+                                href={`/categories/${category.slug}`}
+                                onClick={() => setOpenDropdownId(null)}
+                                className="block rounded-lg px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
+                              >
+                                Explore All {category.name}
+                              </Link>
+                              <div className="my-1 h-px bg-border" />
+                              <ul className="space-y-0.5">
+                                {category.subcategories.map((sub) => (
+                                  <li key={sub.id}>
+                                    <Link
+                                      href={`/categories/${sub.slug}`}
+                                      onClick={() => setOpenDropdownId(null)}
+                                      className="block rounded-lg px-3 py-2 text-sm text-foreground/90 transition-colors hover:bg-secondary hover:text-primary"
+                                    >
+                                      {sub.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     );
                   })
@@ -272,7 +333,7 @@ export function HeaderClient({
                 type="button"
                 variant="ghost"
                 size="icon-touch"
-                onClick={() => dispatch(toggleSearch())}
+                onClick={toggleSearch}
                 aria-label={searchOpen ? "Close search" : "Search catalog"}
                 aria-expanded={searchOpen}
                 aria-controls="header-search-panel"
@@ -292,14 +353,97 @@ export function HeaderClient({
                 <Heart aria-hidden="true" className="size-5" />
               </Link>
 
-              <Link
-                href="/login"
-                aria-label="Sign in to your account"
-                className="hidden h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:inline-flex"
-              >
-                <User aria-hidden="true" className="size-4" />
-                <span>Sign In</span>
-              </Link>
+              {isHydrated && authStatus === "authenticated" && user ? (
+                <div ref={accountMenuRef} className="relative hidden lg:block">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((prev) => !prev)}
+                    aria-expanded={accountMenuOpen}
+                    aria-controls="header-account-menu"
+                    aria-label={`Account menu (${user.email})`}
+                    title={user.email}
+                    className={cn(
+                      "inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
+                      (pathname === "/account" || accountMenuOpen) &&
+                        "bg-secondary/70"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex size-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold tracking-wide text-accent-soft-foreground transition-shadow",
+                        (pathname === "/account" || accountMenuOpen) &&
+                          "ring-2 ring-accent/45"
+                      )}
+                    >
+                      {getCustomerInitials(user)}
+                    </span>
+                  </button>
+
+                  {accountMenuOpen ? (
+                    <div
+                      id="header-account-menu"
+                      className="animate-in fade-in-0 slide-in-from-top-1 duration-150 absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-border bg-popover p-2 shadow-lg"
+                    >
+                      <div className="border-b border-border/80 px-3 py-2.5">
+                        {user.fullName?.trim() ? (
+                          <>
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {user.fullName.trim()}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {user.email}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {user.email}
+                          </p>
+                        )}
+                        {user.isEmailVerified ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                            <CheckCircle2
+                              aria-hidden="true"
+                              className="size-3"
+                            />
+                            <span>Verified Email</span>
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="pt-1.5 space-y-0.5">
+                        <Link
+                          href="/account"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
+                        >
+                          <User aria-hidden="true" className="size-4" />
+                          <span>My Account</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void handleHeaderSignOut()}
+                          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-destructive"
+                        >
+                          <LogOut aria-hidden="true" className="size-4" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <Link
+                  href={loginHref}
+                  aria-label="Sign in to your account"
+                  className={cn(
+                    "hidden h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:inline-flex",
+                    pathname === "/login" && "text-accent"
+                  )}
+                >
+                  <User aria-hidden="true" className="size-4" />
+                  <span>Sign In</span>
+                </Link>
+              )}
 
               <Link
                 href="/cart"
@@ -324,54 +468,50 @@ export function HeaderClient({
         </Container>
 
         {/* Expandable GET Search Panel */}
-        <AnimatePresence initial={false}>
-          {searchOpen ? (
-            <motion.div
-              id="header-search-panel"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden border-t border-border bg-card"
-            >
-              <Container className="py-3.5">
-                <form
-                  method="get"
-                  action="/search"
-                  role="search"
-                  className="mx-auto flex max-w-2xl items-center gap-2"
-                >
-                  <label htmlFor="header-search-input" className="sr-only">
-                    Search products
-                  </label>
-                  <div className="relative flex-1">
-                    <Search
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                      ref={searchInputRef}
-                      id="header-search-input"
-                      name="q"
-                      type="search"
-                      placeholder="Search Yellow Sapphire, Rudraksha, Yantras, or SKU..."
-                      className="pl-10"
-                    />
-                  </div>
-                  <Button type="submit" size="lg">
-                    Search
-                  </Button>
-                </form>
-              </Container>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {searchOpen ? (
+          <div
+            id="header-search-panel"
+            className="animate-in fade-in-0 slide-in-from-top-1 duration-150 border-t border-border bg-card"
+          >
+            <Container className="py-3.5">
+              <form
+                method="get"
+                action="/search"
+                role="search"
+                onSubmit={handleSearchSubmit}
+                className="mx-auto flex max-w-2xl items-center gap-2"
+              >
+                <label htmlFor="header-search-input" className="sr-only">
+                  Search products
+                </label>
+                <div className="relative flex-1">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    ref={searchInputRef}
+                    id="header-search-input"
+                    name="q"
+                    type="search"
+                    placeholder="Search Yellow Sapphire, Rudraksha, Yantras, or SKU..."
+                    className="pl-10"
+                  />
+                </div>
+                <Button type="submit" size="lg">
+                  Search
+                </Button>
+              </form>
+            </Container>
+          </div>
+        ) : null}
       </header>
 
       <MobileNavDrawer
         isOpen={mobileMenuOpen}
         onClose={handleCloseMobileMenu}
         categories={categories}
+        loginHref={loginHref}
       />
     </>
   );

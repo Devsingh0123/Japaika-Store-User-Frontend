@@ -138,7 +138,7 @@ export interface ProductShippingInfo {
 export interface ProductVariantItem {
   id: string;
   sku: string;
-  title: string;
+  title: string | null;
   optionValues: Record<string, string> | null;
   price: string;
   salePrice: string | null;

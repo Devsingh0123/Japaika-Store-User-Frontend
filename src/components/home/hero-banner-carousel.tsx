@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ChevronLeft,
@@ -24,7 +23,7 @@ const AUTOPLAY_INTERVAL_MS = 6500;
 const SWIPE_THRESHOLD_PX = 48;
 
 export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -36,6 +35,14 @@ export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
   const safeIndex = count > 0 ? activeIndex % count : 0;
   const currentBanner = banners[safeIndex];
   const hasMultiple = count > 1;
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
 
   const goToSlide = useCallback(
     (nextIndex: number, announceChange = true) => {
@@ -75,7 +82,6 @@ export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
 
   const cta = resolveSafeCtaHref(currentBanner.ctaUrl);
   const ctaLabel = currentBanner.ctaLabel?.trim() || "Explore Collection";
-  const bannerAlt = currentBanner.altText?.trim() || currentBanner.title;
 
   return (
     <section
@@ -124,31 +130,29 @@ export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
 
       {/* Full-Bleed Art-Directed Banner Media */}
       <div className="relative min-h-[500px] sm:min-h-[540px] lg:min-h-[600px]">
-        <AnimatePresence initial={false} mode="sync">
-          <motion.div
-            key={currentBanner.id}
-            initial={
-              prefersReducedMotion
-                ? { opacity: 1 }
-                : { opacity: 0, scale: 1.03 }
-            }
-            animate={{ opacity: 1, scale: 1 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0.01 : 0.65,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="absolute inset-0"
-          >
-            <ResponsiveBannerImage
-              imageUrl={currentBanner.imageUrl}
-              mobileImageUrl={currentBanner.mobileImageUrl}
-              alt={bannerAlt}
-              sizes="100vw"
-              isLcp={safeIndex === 0}
-            />
-          </motion.div>
-        </AnimatePresence>
+        {banners.map((banner, index) => {
+          const isActive = index === safeIndex;
+          const bannerAlt = banner.altText?.trim() || banner.title;
+
+          return (
+            <div
+              key={banner.id}
+              aria-hidden={!isActive || undefined}
+              className={cn(
+                "absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
+                isActive ? "opacity-100" : "pointer-events-none opacity-0"
+              )}
+            >
+              <ResponsiveBannerImage
+                imageUrl={banner.imageUrl}
+                mobileImageUrl={banner.mobileImageUrl}
+                alt={bannerAlt}
+                sizes="100vw"
+                isLcp={index === 0}
+              />
+            </div>
+          );
+        })}
 
         {/* Directional Neelam Ink Scrim for High-Contrast Editorial Readability */}
         <div

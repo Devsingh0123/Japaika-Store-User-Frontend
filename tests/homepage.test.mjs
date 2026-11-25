@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildMarqueeItems,
+  getProductCardViewModel,
   isNextOptimizedImageUrl,
   resolveSafeCtaHref,
   selectHomepageProductSets,
@@ -165,5 +166,118 @@ describe("buildMarqueeItems", () => {
     assert.equal(items.length, 10);
     assert.equal(items[8], "Puja Kits");
     assert.equal(items[9], "Sphatik");
+  });
+});
+
+describe("getProductCardViewModel", () => {
+  it("computes image, sale, GST status, and certificate visibility cleanly for in-stock simple items", () => {
+    const product = {
+      ...makeProduct("s1"),
+      primaryMedia: {
+        id: "m1",
+        mediaType: "image",
+        mediaUrl: "https://res.cloudinary.com/demo/image/upload/v1/stone.webp",
+        thumbnailUrl: null,
+        mimeType: "image/webp",
+        durationSeconds: null,
+        altText: "  Blue Sapphire  ",
+        isPrimary: true,
+        sortOrder: 0,
+      },
+      pricing: {
+        price: "3499.00",
+        salePrice: "2499.00",
+        effectivePrice: "2499.00",
+        minPrice: "2499.00",
+        maxPrice: "2499.00",
+        discountPercent: 29,
+        gstInclusive: true,
+        gstRate: "3.00",
+      },
+    };
+
+    const vm = getProductCardViewModel(product);
+    assert.equal(vm.isOutOfStock, false);
+    assert.equal(vm.hasSale, true);
+    assert.equal(vm.hasPriceRange, false);
+    assert.equal(
+      vm.imageUrl,
+      "https://res.cloudinary.com/demo/image/upload/v1/stone.webp"
+    );
+    assert.equal(vm.imageAlt, "Blue Sapphire");
+    assert.equal(vm.showCertificateBadge, true);
+    assert.equal(vm.statusNote, "Inclusive of GST");
+    assert.equal(vm.actionLabel, "Explore Piece");
+  });
+
+  it("hides certificate badge when out of stock and uses video thumbnail for video primary media", () => {
+    const product = {
+      ...makeProduct("v1"),
+      productType: "variant",
+      primaryMedia: {
+        id: "m2",
+        mediaType: "video",
+        mediaUrl: "https://res.cloudinary.com/demo/video/upload/v1/mala.mp4",
+        thumbnailUrl:
+          "https://res.cloudinary.com/demo/image/upload/v1/mala-thumb.jpg",
+        mimeType: "video/mp4",
+        durationSeconds: 10,
+        altText: null,
+        isPrimary: true,
+        sortOrder: 0,
+      },
+      pricing: {
+        price: "999.00",
+        salePrice: null,
+        effectivePrice: "999.00",
+        minPrice: "999.00",
+        maxPrice: "1499.00",
+        discountPercent: 0,
+        gstInclusive: true,
+        gstRate: "5.00",
+      },
+      availability: {
+        inStock: false,
+        isOutOfStock: true,
+        isPurchasable: false,
+        totalStock: 0,
+        variantCount: 2,
+      },
+    };
+
+    const vm = getProductCardViewModel(product);
+    assert.equal(vm.isOutOfStock, true);
+    assert.equal(vm.hasSale, false);
+    assert.equal(vm.hasPriceRange, true);
+    assert.equal(
+      vm.imageUrl,
+      "https://res.cloudinary.com/demo/image/upload/v1/mala-thumb.jpg"
+    );
+    assert.equal(vm.imageAlt, "Product v1");
+    assert.equal(vm.showCertificateBadge, false);
+    assert.equal(vm.statusNote, "Currently unavailable");
+    assert.equal(vm.actionLabel, "View Details");
+  });
+
+  it("uses Select Option action for in-stock variant products", () => {
+    const product = {
+      ...makeProduct("var1"),
+      productType: "variant",
+      pricing: {
+        price: "1000.00",
+        salePrice: null,
+        effectivePrice: "1000.00",
+        minPrice: "1000.00",
+        maxPrice: "1500.00",
+        discountPercent: 0,
+        gstInclusive: false,
+        gstRate: "3.00",
+      },
+    };
+
+    const vm = getProductCardViewModel(product);
+    assert.equal(vm.hasPriceRange, true);
+    assert.equal(vm.statusNote, "Ready to dispatch");
+    assert.equal(vm.actionLabel, "Select Option");
   });
 });

@@ -5,6 +5,62 @@ export interface SafeCtaHref {
   isExternal: boolean;
 }
 
+export interface ProductCardViewModel {
+  isOutOfStock: boolean;
+  hasSale: boolean;
+  hasPriceRange: boolean;
+  imageUrl: string | null;
+  imageAlt: string;
+  showCertificateBadge: boolean;
+  statusNote: string;
+  actionLabel: string;
+}
+
+export function getProductCardViewModel(
+  product: ProductListItem
+): ProductCardViewModel {
+  const isOutOfStock =
+    product.availability.isOutOfStock || !product.availability.isPurchasable;
+  const hasSale =
+    product.pricing.salePrice !== null &&
+    Number(product.pricing.salePrice) < Number(product.pricing.price) &&
+    product.pricing.discountPercent > 0;
+  const hasPriceRange =
+    product.productType === "variant" &&
+    Number(product.pricing.minPrice) < Number(product.pricing.maxPrice);
+
+  const rawImageUrl =
+    product.primaryMedia?.mediaType === "video"
+      ? product.primaryMedia.thumbnailUrl
+      : product.primaryMedia?.mediaUrl;
+  const imageUrl = rawImageUrl?.trim() ? rawImageUrl.trim() : null;
+  const imageAlt = product.primaryMedia?.altText?.trim() || product.name;
+  const showCertificateBadge = product.hasCertificate && !isOutOfStock;
+
+  const statusNote = isOutOfStock
+    ? "Currently unavailable"
+    : product.pricing.gstInclusive
+      ? "Inclusive of GST"
+      : "Ready to dispatch";
+
+  const actionLabel = isOutOfStock
+    ? "View Details"
+    : product.productType === "variant"
+      ? "Select Option"
+      : "Explore Piece";
+
+  return {
+    isOutOfStock,
+    hasSale,
+    hasPriceRange,
+    imageUrl,
+    imageAlt,
+    showCertificateBadge,
+    statusNote,
+    actionLabel,
+  };
+}
+
 export interface HomepageProductSets {
   primaryProducts: ProductListItem[];
   isUsingNewestFallback: boolean;

@@ -3,10 +3,101 @@ import Link from "next/link";
 import { ArrowUpRight, FileCheck2, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatInr } from "@/lib/format";
-import { isNextOptimizedImageUrl } from "@/lib/homepage";
+import {
+  getProductCardViewModel,
+  isNextOptimizedImageUrl,
+} from "@/lib/homepage";
 import type { ProductListItem } from "@/types/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const BADGE_WRAPPER_CLASSES = {
+  sm: "inset-x-3 top-3 gap-2",
+  "sm-compact": "inset-x-2.5 top-2.5 gap-1 sm:inset-x-3 sm:top-3 sm:gap-2",
+  md: "inset-x-4 top-4 gap-2",
+} as const;
+
+export interface ProductCardBadgesProps {
+  isOutOfStock: boolean;
+  hasSale: boolean;
+  discountPercent: number;
+  showCertificateBadge: boolean;
+  compactCertificate?: boolean;
+  discountPrefix?: string;
+  inset?: "sm" | "md";
+}
+
+export function ProductCardBadges({
+  isOutOfStock,
+  hasSale,
+  discountPercent,
+  showCertificateBadge,
+  compactCertificate = false,
+  discountPrefix = "-",
+  inset = "sm",
+}: ProductCardBadgesProps) {
+  const hasLeftBadge = isOutOfStock || hasSale;
+  if (!hasLeftBadge && !showCertificateBadge) {
+    return null;
+  }
+
+  const wrapperClasses =
+    inset === "sm" && compactCertificate
+      ? BADGE_WRAPPER_CLASSES["sm-compact"]
+      : BADGE_WRAPPER_CLASSES[inset];
+  const compactBadgeSizing = compactCertificate
+    ? "gap-1 px-1.5 py-0.5 text-[10px] [&_svg]:size-3 sm:gap-1.5 sm:px-2.5 sm:text-xs sm:[&_svg]:size-3.5"
+    : undefined;
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute z-10 flex flex-wrap items-start",
+        wrapperClasses,
+        hasLeftBadge ? "justify-between" : "justify-end"
+      )}
+    >
+      {isOutOfStock ? (
+        <Badge
+          variant="default"
+          className={cn(
+            "bg-primary/90 text-primary-foreground backdrop-blur-xs",
+            compactBadgeSizing
+          )}
+        >
+          Out of Stock
+        </Badge>
+      ) : hasSale ? (
+        <Badge
+          variant="default"
+          className={cn("bg-accent text-accent-foreground", compactBadgeSizing)}
+        >
+          {discountPrefix}
+          {discountPercent}%
+        </Badge>
+      ) : null}
+
+      {showCertificateBadge ? (
+        <Badge
+          variant="outline"
+          className={cn(
+            "border-border/80 bg-card/92 text-primary backdrop-blur-xs",
+            compactBadgeSizing
+          )}
+        >
+          <FileCheck2 aria-hidden="true" className="text-accent" />
+          {compactCertificate ? (
+            <span>
+              <span className="hidden sm:inline">With </span>Certificate
+            </span>
+          ) : (
+            "With Certificate"
+          )}
+        </Badge>
+      ) : null}
+    </div>
+  );
+}
 
 export interface ProductCardProps {
   product: ProductListItem;
@@ -19,32 +110,18 @@ export function ProductCard({
   preload = false,
   className,
 }: ProductCardProps) {
+  const { name, slug, shortDescription, productType, category, pricing, availability } =
+    product;
   const {
-    name,
-    slug,
-    shortDescription,
-    productType,
-    category,
-    primaryMedia,
-    pricing,
-    availability,
-    hasCertificate,
-  } = product;
+    isOutOfStock,
+    hasSale,
+    hasPriceRange,
+    imageUrl,
+    imageAlt,
+    showCertificateBadge,
+    statusNote,
+  } = getProductCardViewModel(product);
 
-  const isOutOfStock = availability.isOutOfStock || !availability.isPurchasable;
-  const hasSale =
-    pricing.salePrice !== null &&
-    Number(pricing.salePrice) < Number(pricing.price) &&
-    pricing.discountPercent > 0;
-  const hasPriceRange =
-    productType === "variant" &&
-    Number(pricing.minPrice) < Number(pricing.maxPrice);
-
-  const imageUrl =
-    primaryMedia?.mediaType === "video"
-      ? primaryMedia.thumbnailUrl
-      : primaryMedia?.mediaUrl;
-  const imageAlt = primaryMedia?.altText?.trim() || name;
   const imageLoadProps = preload
     ? { preload: true as const }
     : { loading: "lazy" as const };
@@ -81,40 +158,13 @@ export function ProductCard({
           )}
         </Link>
 
-        {/* Top-Corner Floating Status & Certification Seals (max 2) */}
-        {isOutOfStock ? (
-          <div className="pointer-events-none absolute left-3 top-3 z-10">
-            <Badge
-              variant="default"
-              className="bg-primary/90 text-primary-foreground backdrop-blur-xs"
-            >
-              Out of Stock
-            </Badge>
-          </div>
-        ) : hasSale ? (
-          <div className="pointer-events-none absolute left-3 top-3 z-10">
-            <Badge
-              variant="default"
-              className="bg-accent text-accent-foreground"
-            >
-              -{pricing.discountPercent}%
-            </Badge>
-          </div>
-        ) : null}
-
-        {hasCertificate && !isOutOfStock ? (
-          <div className="pointer-events-none absolute right-3 top-3 z-10">
-            <Badge
-              variant="outline"
-              className="border-border/80 bg-card/92 text-primary backdrop-blur-xs"
-            >
-              <FileCheck2 aria-hidden="true" className="text-accent" />
-              <span>
-                <span className="hidden sm:inline">With </span>Certificate
-              </span>
-            </Badge>
-          </div>
-        ) : null}
+        <ProductCardBadges
+          isOutOfStock={isOutOfStock}
+          hasSale={hasSale}
+          discountPercent={pricing.discountPercent}
+          showCertificateBadge={showCertificateBadge}
+          compactCertificate
+        />
       </div>
 
       {/* Aligned Editorial Metadata Body */}
@@ -150,15 +200,11 @@ export function ProductCard({
 
         <div className="mt-auto pt-3">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
-            {hasPriceRange ? (
-              <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
-                From {formatInr(pricing.minPrice)}
-              </span>
-            ) : (
-              <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
-                {formatInr(pricing.effectivePrice)}
-              </span>
-            )}
+            <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
+              {hasPriceRange
+                ? `From ${formatInr(pricing.minPrice)}`
+                : formatInr(pricing.effectivePrice)}
+            </span>
 
             {hasSale && !hasPriceRange ? (
               <span className="text-xs text-muted-foreground line-through sm:text-sm">
@@ -169,11 +215,7 @@ export function ProductCard({
 
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-[11px] text-muted-foreground">
-              {isOutOfStock
-                ? "Currently unavailable"
-                : pricing.gstInclusive
-                  ? "Inclusive of GST"
-                  : "Ready to dispatch"}
+              {statusNote}
             </span>
 
             <Link

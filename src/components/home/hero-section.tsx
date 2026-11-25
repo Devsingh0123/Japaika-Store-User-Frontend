@@ -10,6 +10,7 @@ import {
 import { formatInr } from "@/lib/format";
 import {
   buildMarqueeItems,
+  getProductCardViewModel,
   isNextOptimizedImageUrl,
   selectHomepageProductSets,
 } from "@/lib/homepage";
@@ -39,17 +40,9 @@ export async function HeroSection() {
     categoriesResult.categories.map((category) => category.name)
   );
 
-  const spotlightImage =
-    spotlightProduct?.primaryMedia?.mediaType === "video"
-      ? spotlightProduct.primaryMedia.thumbnailUrl
-      : spotlightProduct?.primaryMedia?.mediaUrl;
-
-  const spotlightHasSale =
-    spotlightProduct !== null &&
-    spotlightProduct.pricing.salePrice !== null &&
-    Number(spotlightProduct.pricing.salePrice) <
-      Number(spotlightProduct.pricing.price) &&
-    spotlightProduct.pricing.discountPercent > 0;
+  const spotlightViewModel = spotlightProduct
+    ? getProductCardViewModel(spotlightProduct)
+    : null;
 
   return (
     <div className="bg-background">
@@ -118,25 +111,24 @@ export async function HeroSection() {
 
               {/* Right Sculptural Museum Plinth Showcase */}
               <div className="lg:col-span-5">
-                {spotlightProduct ? (
+                {spotlightProduct && spotlightViewModel ? (
                   <div className="group relative overflow-hidden rounded-2xl border border-border/90 bg-card shadow-[0_24px_60px_-32px_rgba(26,35,50,0.18)]">
                     <Link
                       href={`/products/${spotlightProduct.slug}`}
                       aria-label={`View featured piece: ${spotlightProduct.name}`}
                       className="relative block aspect-[4/3.8] w-full overflow-hidden bg-surface-warm/60 p-6 sm:p-8"
                     >
-                      {spotlightImage ? (
+                      {spotlightViewModel.imageUrl ? (
                         <div className="relative h-full w-full">
                           <Image
-                            src={spotlightImage}
-                            alt={
-                              spotlightProduct.primaryMedia?.altText?.trim() ||
-                              spotlightProduct.name
-                            }
+                            src={spotlightViewModel.imageUrl}
+                            alt={spotlightViewModel.imageAlt}
                             fill
                             preload
                             unoptimized={
-                              !isNextOptimizedImageUrl(spotlightImage)
+                              !isNextOptimizedImageUrl(
+                                spotlightViewModel.imageUrl
+                              )
                             }
                             sizes="(max-width: 1024px) 100vw, 42vw"
                             className="object-contain transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -156,11 +148,7 @@ export async function HeroSection() {
                         </div>
                       )}
 
-                      {spotlightProduct.hasCertificate &&
-                      !(
-                        spotlightProduct.availability.isOutOfStock ||
-                        !spotlightProduct.availability.isPurchasable
-                      ) ? (
+                      {spotlightViewModel.showCertificateBadge ? (
                         <div className="pointer-events-none absolute right-4 top-4">
                           <Badge
                             variant="outline"
@@ -193,7 +181,7 @@ export async function HeroSection() {
                           <span className="text-lg font-semibold text-foreground">
                             {formatInr(spotlightProduct.pricing.effectivePrice)}
                           </span>
-                          {spotlightHasSale ? (
+                          {spotlightViewModel.hasSale ? (
                             <>
                               <span className="text-xs text-muted-foreground line-through">
                                 {formatInr(spotlightProduct.pricing.price)}

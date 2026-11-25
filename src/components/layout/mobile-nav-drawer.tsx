@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
 import {
+  CheckCircle2,
   ChevronDown,
   Gem,
   Heart,
+  LogOut,
   Search,
   User,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCustomerInitials } from "@/lib/auth-helpers";
 import { siteConfig } from "@/lib/site";
 import type { CategoryItem } from "@/types/catalog";
+import { useAuth } from "@/components/auth/auth-context";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,13 +27,18 @@ export interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   categories: CategoryItem[];
+  loginHref?: string;
 }
 
 export function MobileNavDrawer({
   isOpen,
   onClose,
   categories,
+  loginHref = "/login",
 }: MobileNavDrawerProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, status: authStatus, signOut } = useAuth();
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(
     null
   );
@@ -63,30 +72,41 @@ export function MobileNavDrawer({
     );
   };
 
-  return (
-    <AnimatePresence>
-      {isOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            aria-hidden="true"
-            onClick={onClose}
-            className="fixed inset-0 bg-primary/40 backdrop-blur-[1px]"
-          />
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const query = String(formData.get("q") ?? "").trim();
+    onClose();
+    router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+  };
 
-          <motion.aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation menu"
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-background shadow-xl"
-          >
+  const handleDrawerSignOut = async () => {
+    await signOut();
+    onClose();
+    if (pathname.startsWith("/account")) {
+      router.replace("/login?loggedOut=1");
+    }
+    router.refresh();
+  };
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 lg:hidden">
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="animate-in fade-in-0 duration-200 fixed inset-0 bg-primary/40 backdrop-blur-[1px]"
+      />
+
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation menu"
+        className="animate-in slide-in-from-left duration-200 fixed inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-background shadow-xl"
+      >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <BrandLogo size="sm" />
               <Button
@@ -106,7 +126,7 @@ export function MobileNavDrawer({
                 method="get"
                 action="/search"
                 role="search"
-                onSubmit={onClose}
+                onSubmit={handleSearchSubmit}
                 className="mb-5"
               >
                 <label htmlFor="mobile-drawer-search" className="sr-only">
@@ -127,19 +147,69 @@ export function MobileNavDrawer({
                 </div>
               </form>
 
-              <Link
-                href="/login"
-                onClick={onClose}
-                className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-secondary/60"
-              >
-                <span className="flex items-center gap-2.5">
-                  <User aria-hidden="true" className="size-4 shrink-0 text-accent" />
-                  Sign In / Register
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  Email OTP
-                </span>
-              </Link>
+              {authStatus === "authenticated" && user ? (
+                <div className="mb-5 space-y-2.5 rounded-xl border border-border bg-card p-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-foreground">
+                      {getCustomerInitials(user)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      {user.fullName?.trim() ? (
+                        <>
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {user.fullName.trim()}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {user.email}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                    {user.isEmailVerified ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium text-success">
+                        <CheckCircle2 aria-hidden="true" className="size-3" />
+                        <span>Verified</span>
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <Link
+                      href="/account"
+                      onClick={onClose}
+                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
+                    >
+                      <User aria-hidden="true" className="size-3.5" />
+                      <span>My Account</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleDrawerSignOut()}
+                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive-soft hover:text-destructive"
+                    >
+                      <LogOut aria-hidden="true" className="size-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  href={loginHref}
+                  onClick={onClose}
+                  className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-secondary/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <User aria-hidden="true" className="size-4 shrink-0 text-accent" />
+                    Sign In
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    Email OTP
+                  </span>
+                </Link>
+              )}
 
               <nav aria-label="Store categories" className="space-y-1">
                 <p className="px-2 pb-1.5 text-xs font-semibold text-muted-foreground">
@@ -199,31 +269,23 @@ export function MobileNavDrawer({
                         </button>
                       </div>
 
-                      <AnimatePresence initial={false}>
-                        {isExpanded ? (
-                          <motion.div
-                            id={`mobile-subcat-${category.id}`}
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="overflow-hidden"
-                          >
-                            <div className="ml-4 space-y-0.5 border-l border-border py-1 pl-3">
-                              {category.subcategories.map((sub) => (
-                                <Link
-                                  key={sub.id}
-                                  href={`/categories/${sub.slug}`}
-                                  onClick={onClose}
-                                  className="flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
-                                >
-                                  {sub.name}
-                                </Link>
-                              ))}
-                            </div>
-                          </motion.div>
-                        ) : null}
-                      </AnimatePresence>
+                      {isExpanded ? (
+                        <div
+                          id={`mobile-subcat-${category.id}`}
+                          className="ml-4 space-y-0.5 border-l border-border py-1 pl-3"
+                        >
+                          {category.subcategories.map((sub) => (
+                            <Link
+                              key={sub.id}
+                              href={`/categories/${sub.slug}`}
+                              onClick={onClose}
+                              className="flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+                            >
+                              {sub.name}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -263,12 +325,10 @@ export function MobileNavDrawer({
                 >
                   {siteConfig.supportEmail}
                 </a>
-                <p className="mt-0.5">{siteConfig.supportHours}</p>
-              </div>
-            </div>
-          </motion.aside>
+          <p className="mt-0.5">{siteConfig.supportHours}</p>
         </div>
-      ) : null}
-    </AnimatePresence>
+      </div>
+    </aside>
+  </div>
   );
 }

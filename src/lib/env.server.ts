@@ -1,13 +1,5 @@
 import "server-only";
-import { publicEnv } from "@/lib/env";
-
-function normalizeBaseUrl(url: string | undefined, fallback: string): string {
-  const candidate = url?.trim();
-  if (!candidate) {
-    return fallback;
-  }
-  return candidate.replace(/\/+$/, "");
-}
+import { normalizeBaseUrl, publicEnv } from "@/lib/env";
 
 /**
  * Server-only configuration. Importing this module inside a Client Component

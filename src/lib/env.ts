@@ -1,7 +1,10 @@
 const DEFAULT_PUBLIC_API_URL = "http://localhost:5000/api/v1";
 const DEFAULT_SITE_URL = "http://localhost:3000";
 
-function normalizeBaseUrl(url: string | undefined, fallback: string): string {
+export function normalizeBaseUrl(
+  url: string | undefined,
+  fallback: string
+): string {
   const candidate = url?.trim();
   if (!candidate) {
     return fallback;
