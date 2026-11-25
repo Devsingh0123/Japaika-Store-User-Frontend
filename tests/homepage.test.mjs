@@ -1,12 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
+import "./register-ts.mjs";
+
+const {
   buildMarqueeItems,
   getProductCardViewModel,
   isNextOptimizedImageUrl,
   resolveSafeCtaHref,
   selectHomepageProductSets,
-} from "../src/lib/homepage.ts";
+} = await import("../src/lib/homepage.ts");
 
 function makeProduct(id, isFeatured = false) {
   return {
@@ -144,7 +146,8 @@ describe("buildMarqueeItems", () => {
     const items = buildMarqueeItems();
     assert.equal(items.length, 8);
     assert.equal(items[0], "Japaika Atelier");
-    assert.ok(items.includes("Transparent GST Pricing"));
+    assert.ok(items.includes("Transparent USD Pricing"));
+    assert.ok(buildMarqueeItems([], "IN").includes("Transparent GST Pricing"));
     for (const item of items) {
       assert.equal(/certif|authent|lab|insur/i.test(item), false);
     }

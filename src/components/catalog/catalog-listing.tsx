@@ -15,6 +15,12 @@ import {
   type RawSearchParams,
 } from "@/lib/catalog-query";
 import { isNextOptimizedImageUrl } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  getMarketPricingCopy,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import type { CategoryDetail } from "@/types/catalog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,6 +41,7 @@ import { CatalogPagination } from "@/components/catalog/catalog-pagination";
 export interface CatalogListingProps {
   mode: "shop" | "category" | "search";
   basePath: string;
+  country?: MarketCountry;
   rawSearchParams: RawSearchParams;
   category?: CategoryDetail;
 }
@@ -42,6 +49,7 @@ export interface CatalogListingProps {
 export async function CatalogListing({
   mode,
   basePath,
+  country = DEFAULT_COUNTRY,
   rawSearchParams,
   category,
 }: CatalogListingProps) {
@@ -51,11 +59,14 @@ export async function CatalogListing({
   });
 
   const [categoriesResult, productsResult] = await Promise.all([
-    getStorefrontCategories(),
-    getStorefrontProducts(toProductsApiParams(state, CATALOG_PAGE_SIZE)),
+    getStorefrontCategories(country),
+    getStorefrontProducts(
+      toProductsApiParams(state, CATALOG_PAGE_SIZE, country)
+    ),
   ]);
 
   const categories = categoriesResult.categories;
+  const pricingCopy = getMarketPricingCopy(country);
   const excludeSearchFromCount = mode === "search";
   const activeFilterCount = countActiveFilters(state, {
     lockedCategorySlug,
@@ -65,6 +76,7 @@ export async function CatalogListing({
     basePath,
     lockedCategorySlug,
     excludeSearch: excludeSearchFromCount,
+    country,
   });
 
   const clearAllHref =
@@ -72,24 +84,28 @@ export async function CatalogListing({
       ? buildCatalogHref(basePath, { page: 1, q: state.q, sort: state.sort })
       : basePath;
 
+  const homeHref = localizePath("/", country);
+  const shopHref = localizePath("/products", country);
+  const searchHref = localizePath("/search", country);
+
   const breadcrumbItems: BreadcrumbItem[] =
     mode === "category" && category
       ? [
-          { label: "Home", href: "/" },
-          { label: "Shop", href: "/products" },
+          { label: "Home", href: homeHref },
+          { label: "Shop", href: shopHref },
           ...(category.parent
             ? [
                 {
                   label: category.parent.name,
-                  href: `/categories/${category.parent.slug}`,
+                  href: localizePath(`/categories/${category.parent.slug}`, country),
                 },
               ]
             : []),
           { label: category.name },
         ]
       : mode === "search"
-        ? [{ label: "Home", href: "/" }, { label: "Search" }]
-        : [{ label: "Home", href: "/" }, { label: "Shop All" }];
+        ? [{ label: "Home", href: homeHref }, { label: "Search" }]
+        : [{ label: "Home", href: homeHref }, { label: "Shop All" }];
 
   return (
     <div className="bg-background">
@@ -126,7 +142,7 @@ export async function CatalogListing({
                     {category.subcategories.map((sub) => (
                       <Link
                         key={sub.id}
-                        href={`/categories/${sub.slug}`}
+                        href={localizePath(`/categories/${sub.slug}`, country)}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent-soft-foreground"
                       >
                         <span>{sub.name}</span>
@@ -176,7 +192,7 @@ export async function CatalogListing({
 
               <form
                 method="get"
-                action="/search"
+                action={searchHref}
                 role="search"
                 className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
               >
@@ -199,7 +215,7 @@ export async function CatalogListing({
                   />
                   {state.q ? (
                     <Link
-                      href="/search"
+                      href={searchHref}
                       aria-label="Clear search query"
                       className="absolute right-2.5 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
                     >
@@ -220,15 +236,14 @@ export async function CatalogListing({
                     Shop Collection
                   </h1>
                   <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    Explore gemstones, Rudraksha, bracelets, and traditional
-                    spiritual essentials—priced transparently inclusive of GST.
+                    {pricingCopy.catalogSubtitle}
                   </p>
                 </div>
 
                 {/* Inline Shop Search (preserves active filters via hidden inputs) */}
                 <form
                   method="get"
-                  action="/products"
+                  action={shopHref}
                   role="search"
                   className="flex w-full max-w-md items-center gap-2"
                 >
@@ -300,7 +315,7 @@ export async function CatalogListing({
               {categories.length > 0 ? (
                 <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
                   <Link
-                    href="/products"
+                    href={shopHref}
                     className={cn(
                       "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors",
                       !state.category
@@ -315,7 +330,7 @@ export async function CatalogListing({
                     return (
                       <Link
                         key={cat.id}
-                        href={`/categories/${cat.slug}`}
+                        href={localizePath(`/categories/${cat.slug}`, country)}
                         className={cn(
                           "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
                           isSelected
@@ -349,6 +364,7 @@ export async function CatalogListing({
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-10">
           <CatalogFiltersSidebar
             basePath={basePath}
+            country={country}
             state={state}
             categories={categories}
             lockedCategory={category}
@@ -359,6 +375,7 @@ export async function CatalogListing({
           <div className="min-w-0 flex-1">
             <CatalogToolbar
               basePath={basePath}
+              country={country}
               state={state}
               categories={categories}
               lockedCategory={category}
@@ -423,7 +440,7 @@ export async function CatalogListing({
                         ) : null}
 
                         <Link
-                          href="/products"
+                          href={shopHref}
                           className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary/70"
                         >
                           Browse All Products
@@ -435,7 +452,7 @@ export async function CatalogListing({
                           {categories.slice(0, 6).map((cat) => (
                             <Link
                               key={cat.id}
-                              href={`/categories/${cat.slug}`}
+                              href={localizePath(`/categories/${cat.slug}`, country)}
                               className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface-subtle px-3.5 text-xs font-medium text-foreground/85 transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent-soft-foreground"
                             >
                               {cat.name}

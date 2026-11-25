@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
+import "./register-ts.mjs";
+
+const {
   buildCatalogHref,
   countActiveFilters,
   getActiveFilterChips,
@@ -8,7 +10,7 @@ import {
   hasNonPaginationFilters,
   parseCatalogSearchParams,
   toProductsApiParams,
-} from "../src/lib/catalog-query.ts";
+} = await import("../src/lib/catalog-query.ts");
 
 const sampleCategories = [
   {
@@ -134,6 +136,7 @@ describe("buildCatalogHref & toProductsApiParams", () => {
 
     const apiParams = toProductsApiParams(state, 12);
     assert.deepEqual(apiParams, {
+      country: "US",
       page: 3,
       limit: 12,
       q: undefined,
@@ -146,6 +149,8 @@ describe("buildCatalogHref & toProductsApiParams", () => {
       maxPrice: undefined,
       sort: "featured",
     });
+
+    assert.equal(toProductsApiParams(state, 12, "IN").country, "IN");
   });
 });
 
@@ -166,7 +171,8 @@ describe("getActiveFilterChips & hasNonPaginationFilters", () => {
     assert.equal(hasNonPaginationFilters(state), true);
 
     const chips = getActiveFilterChips(state, sampleCategories, {
-      basePath: "/products",
+      basePath: "/in/products",
+      country: "IN",
     });
 
     assert.equal(chips.length, 4);
@@ -176,8 +182,15 @@ describe("getActiveFilterChips & hasNonPaginationFilters", () => {
     assert.equal(chips[3]?.label, "In Stock Only");
     assert.equal(
       chips[3]?.removeHref,
-      "/products?q=Pukhraj&category=yellow-sapphire&maxPrice=1000"
+      "/in/products?q=Pukhraj&category=yellow-sapphire&maxPrice=1000"
     );
+
+    const usChips = getActiveFilterChips(
+      parseCatalogSearchParams({ minPrice: "25", maxPrice: "75" }),
+      sampleCategories,
+      { basePath: "/us/products" }
+    );
+    assert.equal(usChips[0]?.label, "$25 – $75");
   });
 });
 

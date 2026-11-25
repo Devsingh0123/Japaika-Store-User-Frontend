@@ -197,7 +197,7 @@ export function getVariantPricingSummary(
   variant: Pick<
     ProductVariantItem,
     "price" | "salePrice" | "effectivePrice" | "discountPercent"
-  >,
+  > & { currency?: ProductVariantItem["currency"] },
   tax: Pick<ProductTaxInfo, "gstInclusive" | "gstRate">
 ): VariantPricingSummary {
   const priceNum = Number(variant.price) || 0;
@@ -219,6 +219,8 @@ export function getVariantPricingSummary(
     gstLabel = hasExplicitRate
       ? `Inclusive of ${formatCleanPercent(gstRateNum)}% GST`
       : "Inclusive of GST";
+  } else if (variant.currency === "USD") {
+    gstLabel = "Priced in USD";
   } else {
     gstLabel = hasExplicitRate
       ? `Plus ${formatCleanPercent(gstRateNum)}% GST`

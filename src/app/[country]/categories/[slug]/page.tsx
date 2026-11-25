@@ -8,6 +8,11 @@ import {
   parseCatalogSearchParams,
   type RawSearchParams,
 } from "@/lib/catalog-query";
+import {
+  getMarketConfig,
+  localizePath,
+  parseCountryParam,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { StatusBanner } from "@/components/ui/status-banner";
@@ -17,7 +22,7 @@ import {
 } from "@/components/catalog/catalog-listing";
 
 interface CategoryPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ country: string; slug: string }>;
   searchParams: Promise<RawSearchParams>;
 }
 
@@ -25,8 +30,15 @@ export async function generateMetadata({
   params,
   searchParams,
 }: CategoryPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const { category } = await getStorefrontCategoryBySlug(slug);
+  const [{ country: rawCountry, slug }, resolvedSearchParams] =
+    await Promise.all([params, searchParams]);
+  const country = parseCountryParam(rawCountry);
+
+  if (!country) {
+    return { title: "Collection Not Found" };
+  }
+
+  const { category } = await getStorefrontCategoryBySlug(slug, country);
 
   if (!category) {
     return {
@@ -34,7 +46,8 @@ export async function generateMetadata({
     };
   }
 
-  const state = parseCatalogSearchParams(await searchParams, {
+  const market = getMarketConfig(country);
+  const state = parseCatalogSearchParams(resolvedSearchParams, {
     lockedCategorySlug: category.slug,
   });
   const rawSeoTitle = category.seo.title?.trim();
@@ -50,18 +63,24 @@ export async function generateMetadata({
   const isFiltered = hasNonPaginationFilters(state, {
     lockedCategorySlug: category.slug,
   });
-  const canonical =
-    !isFiltered && state.page > 1
-      ? `/categories/${category.slug}?page=${state.page}`
-      : `/categories/${category.slug}`;
+  const pageSuffix = !isFiltered && state.page > 1 ? `?page=${state.page}` : "";
+  const canonical = `${localizePath(`/categories/${category.slug}`, country)}${pageSuffix}`;
 
   return {
     title,
     description,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      languages: {
+        "en-IN": `/in/categories/${category.slug}${pageSuffix}`,
+        "en-US": `/us/categories/${category.slug}${pageSuffix}`,
+      },
+    },
     openGraph: {
       title,
       description,
+      locale: market.ogLocale,
+      url: canonical,
       ...(category.imageUrl ? { images: [category.imageUrl] } : {}),
     },
   };
@@ -71,12 +90,16 @@ export default async function CategoryPage({
   params,
   searchParams,
 }: CategoryPageProps) {
-  const [{ slug }, resolvedSearchParams] = await Promise.all([
-    params,
-    searchParams,
-  ]);
+  const [{ country: rawCountry, slug }, resolvedSearchParams] =
+    await Promise.all([params, searchParams]);
+  const country = parseCountryParam(rawCountry);
+
+  if (!country) {
+    notFound();
+  }
+
   const { category, isNotFound, isUnavailable } =
-    await getStorefrontCategoryBySlug(slug);
+    await getStorefrontCategoryBySlug(slug, country);
 
   if (isNotFound) {
     notFound();
@@ -90,7 +113,10 @@ export default async function CategoryPage({
           title="Collection is temporarily unavailable"
         >
           We could not load this collection right now. You can{" "}
-          <Link href="/products" className="font-semibold underline">
+          <Link
+            href={localizePath("/products", country)}
+            className="font-semibold underline"
+          >
             browse all products
           </Link>{" "}
           or refresh in a moment.
@@ -103,7 +129,8 @@ export default async function CategoryPage({
     <Suspense fallback={<CatalogPageSkeleton />}>
       <CatalogListing
         mode="category"
-        basePath={`/categories/${category.slug}`}
+        basePath={localizePath(`/categories/${category.slug}`, country)}
+        country={country}
         category={category}
         rawSearchParams={resolvedSearchParams}
       />

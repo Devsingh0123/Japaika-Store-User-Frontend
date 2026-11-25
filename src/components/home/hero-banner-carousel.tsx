@@ -11,18 +11,27 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resolveSafeCtaHref } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import type { BannerItem } from "@/types/banner";
 import { Container } from "@/components/ui/container";
 import { ResponsiveBannerImage } from "@/components/home/responsive-banner-image";
 
 export interface HeroBannerCarouselProps {
   banners: BannerItem[];
+  country?: MarketCountry;
 }
 
 const AUTOPLAY_INTERVAL_MS = 6500;
 const SWIPE_THRESHOLD_PX = 48;
 
-export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
+export function HeroBannerCarousel({
+  banners,
+  country = DEFAULT_COUNTRY,
+}: HeroBannerCarouselProps) {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -80,7 +89,15 @@ export function HeroBannerCarousel({ banners }: HeroBannerCarouselProps) {
     return null;
   }
 
-  const cta = resolveSafeCtaHref(currentBanner.ctaUrl);
+  const rawCta = resolveSafeCtaHref(currentBanner.ctaUrl);
+  const cta = rawCta
+    ? {
+        ...rawCta,
+        href: rawCta.isExternal
+          ? rawCta.href
+          : localizePath(rawCta.href, country),
+      }
+    : null;
   const ctaLabel = currentBanner.ctaLabel?.trim() || "Explore Collection";
 
   return (

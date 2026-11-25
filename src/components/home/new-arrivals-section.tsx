@@ -5,6 +5,11 @@ import {
   getNewestHomepageProducts,
 } from "@/lib/api/server-catalog";
 import { selectHomepageProductSets } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { Container } from "@/components/ui/container";
 import { ProductCollectionLayout } from "@/components/home/product-collection-layout";
 
@@ -13,10 +18,14 @@ import { ProductCollectionLayout } from "@/components/home/product-collection-la
  * Automatically stays quiet when no distinct new arrivals exist so small catalogs
  * never display duplicate product rows back-to-back.
  */
-export async function NewArrivalsSection() {
+export async function NewArrivalsSection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
   const [featuredResult, newestResult] = await Promise.all([
-    getFeaturedHomepageProducts(),
-    getNewestHomepageProducts(),
+    getFeaturedHomepageProducts(country),
+    getNewestHomepageProducts(country),
   ]);
 
   const { newArrivals } = selectHomepageProductSets(
@@ -50,7 +59,7 @@ export async function NewArrivalsSection() {
           </div>
 
           <Link
-            href="/products?sort=newest"
+            href={localizePath("/products?sort=newest", country)}
             className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary transition-colors hover:text-accent sm:min-h-0 sm:self-auto"
           >
             <span>Shop All New Arrivals</span>

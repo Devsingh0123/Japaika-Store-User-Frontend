@@ -1,12 +1,19 @@
 import { getStorefrontCategories } from "@/lib/api/server-catalog";
+import { DEFAULT_COUNTRY, type MarketCountry } from "@/lib/market";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeaderClient } from "@/components/layout/header-client";
 
-export async function SiteHeader() {
-  const { categories } = await getStorefrontCategories();
+export interface SiteHeaderProps {
+  country?: MarketCountry;
+}
 
-  return <HeaderClient categories={categories} />;
+export async function SiteHeader({
+  country = DEFAULT_COUNTRY,
+}: SiteHeaderProps) {
+  const { categories } = await getStorefrontCategories(country);
+
+  return <HeaderClient categories={categories} country={country} />;
 }
 
 export function HeaderSkeleton() {

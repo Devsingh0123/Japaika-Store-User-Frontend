@@ -137,6 +137,12 @@ describe("pricing, GST, and stock summaries", () => {
     assert.equal(withThreePercentGst.hasSale, false);
     assert.equal(withThreePercentGst.savingsAmount, 0);
     assert.equal(withThreePercentGst.gstLabel, "Inclusive of 3% GST");
+
+    const usdVariant = getVariantPricingSummary(
+      { ...sampleVariants[0], currency: "USD" },
+      { gstInclusive: false, gstRate: "3.00" }
+    );
+    assert.equal(usdVariant.gstLabel, "Priced in USD");
   });
 
   it("maps low-stock, in-stock, and out-of-stock states accurately", () => {

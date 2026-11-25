@@ -7,31 +7,39 @@ import {
   Gem,
   Scale,
 } from "lucide-react";
+import {
+  DEFAULT_COUNTRY,
+  getMarketPricingCopy,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 
-const standardLedger = [
-  {
-    icon: FileText,
-    title: "Clear Product Details",
-    detail:
-      "Key specifications, materials, and any accompanying product documentation are displayed directly on each listing.",
-  },
-  {
-    icon: Scale,
-    title: "Transparent GST-Inclusive Pricing",
-    detail:
-      "All prices are shown clearly in INR inclusive of GST, alongside live stock availability for every item.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Ethical, Respectful Guidance",
-    detail:
-      "Traditional significance and care notes are shared for cultural context without medical, financial, or guaranteed outcome claims.",
-  },
-] as const;
-
-export function AuthenticitySection() {
+export function AuthenticitySection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
+  const pricingCopy = getMarketPricingCopy(country);
+  const standardLedger = [
+    {
+      icon: FileText,
+      title: "Clear Product Details",
+      detail:
+        "Key specifications, materials, and any accompanying product documentation are displayed directly on each listing.",
+    },
+    {
+      icon: Scale,
+      title: pricingCopy.standardTitle,
+      detail: pricingCopy.standardDetail,
+    },
+    {
+      icon: CheckCircle2,
+      title: "Ethical, Respectful Guidance",
+      detail:
+        "Traditional significance and care notes are shared for cultural context without medical, financial, or guaranteed outcome claims.",
+    },
+  ] as const;
   return (
     <section
       id="japaika-standard"
@@ -72,7 +80,7 @@ export function AuthenticitySection() {
             <p className="max-w-lg text-sm leading-relaxed text-primary-foreground/80 sm:text-base">
               Choosing a gemstone, Rudraksha, or sacred piece should be clear
               and unhurried. Japaika presents every listing with product details,
-              clear photography, transparent GST-inclusive pricing, and
+              clear photography, {pricingCopy.standardManifestoPhrase}, and
               respectful cultural context—never exaggerated promises.
             </p>
 

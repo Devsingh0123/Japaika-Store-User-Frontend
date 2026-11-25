@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
+import "./register-ts.mjs";
+
+const {
   buildLoginHref,
   formatCountdown,
   getCustomerInitials,
@@ -9,7 +11,7 @@ import {
   resolveSafeRedirectPath,
   sanitizeOtpInput,
   validateEmailInput,
-} from "../src/lib/auth-helpers.ts";
+} = await import("../src/lib/auth-helpers.ts");
 
 describe("email and OTP sanitization & validation", () => {
   it("normalizes and validates customer email addresses", () => {
@@ -45,21 +47,24 @@ describe("resolveSafeRedirectPath & buildLoginHref", () => {
     assert.equal(resolveSafeRedirectPath("/\\evil.com"), "/account");
     assert.equal(resolveSafeRedirectPath("javascript:alert(1)"), "/account");
     assert.equal(resolveSafeRedirectPath("/login?next=/products"), "/account");
+    assert.equal(resolveSafeRedirectPath("/in/login?next=/in/products"), "/account");
+    assert.equal(resolveSafeRedirectPath("/us/login"), "/account");
     assert.equal(resolveSafeRedirectPath("/login/verify"), "/account");
     assert.equal(resolveSafeRedirectPath(null), "/account");
   });
 
-  it("constructs unified /login URLs while preserving intended paths and omitting root/login paths", () => {
+  it("constructs unified market-prefixed /<country>/login URLs while preserving intended paths", () => {
     assert.equal(
-      buildLoginHref("/products/7-mukhi-rudraksha-bracelet"),
-      "/login?next=%2Fproducts%2F7-mukhi-rudraksha-bracelet"
+      buildLoginHref("/in/products/7-mukhi-rudraksha-bracelet", "IN"),
+      "/in/login?next=%2Fin%2Fproducts%2F7-mukhi-rudraksha-bracelet"
     );
     assert.equal(
-      buildLoginHref("/categories/gemstones?sort=price_asc"),
-      "/login?next=%2Fcategories%2Fgemstones%3Fsort%3Dprice_asc"
+      buildLoginHref("/us/categories/gemstones?sort=price_asc", "US"),
+      "/us/login?next=%2Fus%2Fcategories%2Fgemstones%3Fsort%3Dprice_asc"
     );
-    assert.equal(buildLoginHref("/"), "/login");
-    assert.equal(buildLoginHref("/login"), "/login");
+    assert.equal(buildLoginHref("/in", "IN"), "/in/login");
+    assert.equal(buildLoginHref("/us", "US"), "/us/login");
+    assert.equal(buildLoginHref("/in/login", "IN"), "/in/login");
   });
 });
 

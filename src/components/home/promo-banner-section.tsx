@@ -2,6 +2,11 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getHomepagePromoBanners } from "@/lib/api/server-catalog";
 import { resolveSafeCtaHref } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { cn } from "@/lib/utils";
 import type { BannerItem } from "@/types/banner";
 import { Container } from "@/components/ui/container";
@@ -10,11 +15,21 @@ import { ResponsiveBannerImage } from "@/components/home/responsive-banner-image
 function PromoBannerCard({
   banner,
   single,
+  country,
 }: {
   banner: BannerItem;
   single: boolean;
+  country: MarketCountry;
 }) {
-  const cta = resolveSafeCtaHref(banner.ctaUrl);
+  const rawCta = resolveSafeCtaHref(banner.ctaUrl);
+  const cta = rawCta
+    ? {
+        ...rawCta,
+        href: rawCta.isExternal
+          ? rawCta.href
+          : localizePath(rawCta.href, country),
+      }
+    : null;
   const ctaLabel = banner.ctaLabel?.trim() || "Explore Now";
   const bannerAlt = banner.altText?.trim() || banner.title;
 
@@ -111,7 +126,11 @@ function PromoBannerCard({
   );
 }
 
-export async function PromoBannerSection() {
+export async function PromoBannerSection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
   const { items, isUnavailable } = await getHomepagePromoBanners();
 
   if (isUnavailable || items.length === 0) {
@@ -128,7 +147,7 @@ export async function PromoBannerSection() {
     >
       <Container>
         {isSingle ? (
-          <PromoBannerCard banner={visibleBanners[0]} single />
+          <PromoBannerCard banner={visibleBanners[0]} single country={country} />
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {visibleBanners.map((banner) => (
@@ -136,6 +155,7 @@ export async function PromoBannerSection() {
                 key={banner.id}
                 banner={banner}
                 single={false}
+                country={country}
               />
             ))}
           </div>

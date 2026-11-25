@@ -15,10 +15,17 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getCustomerInitials } from "@/lib/auth-helpers";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  stripCountryPrefix,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import type { CategoryItem } from "@/types/catalog";
 import { useAuth } from "@/components/auth/auth-context";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { CountrySelector } from "@/components/layout/country-selector";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -27,6 +34,7 @@ export interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   categories: CategoryItem[];
+  country?: MarketCountry;
   loginHref?: string;
 }
 
@@ -34,11 +42,14 @@ export function MobileNavDrawer({
   isOpen,
   onClose,
   categories,
-  loginHref = "/login",
+  country = DEFAULT_COUNTRY,
+  loginHref,
 }: MobileNavDrawerProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, status: authStatus, signOut } = useAuth();
+  const resolvedLoginHref = loginHref ?? localizePath("/login", country);
+  const searchBasePath = localizePath("/search", country);
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(
     null
   );
@@ -77,14 +88,16 @@ export function MobileNavDrawer({
     const formData = new FormData(event.currentTarget);
     const query = String(formData.get("q") ?? "").trim();
     onClose();
-    router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+    router.push(
+      query ? `${searchBasePath}?q=${encodeURIComponent(query)}` : searchBasePath
+    );
   };
 
   const handleDrawerSignOut = async () => {
     await signOut();
     onClose();
-    if (pathname.startsWith("/account")) {
-      router.replace("/login?loggedOut=1");
+    if (stripCountryPrefix(pathname).startsWith("/account")) {
+      router.replace(localizePath("/login?loggedOut=1", country));
     }
     router.refresh();
   };
@@ -108,7 +121,7 @@ export function MobileNavDrawer({
         className="animate-in slide-in-from-left duration-200 fixed inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-background shadow-xl"
       >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <BrandLogo size="sm" />
+              <BrandLogo size="sm" href={localizePath("/", country)} />
               <Button
                 ref={closeButtonRef}
                 type="button"
@@ -124,7 +137,7 @@ export function MobileNavDrawer({
             <div className="flex-1 overflow-y-auto px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
               <form
                 method="get"
-                action="/search"
+                action={searchBasePath}
                 role="search"
                 onSubmit={handleSearchSubmit}
                 className="mb-5"
@@ -178,7 +191,7 @@ export function MobileNavDrawer({
                   </div>
                   <div className="flex items-center gap-2 pt-1">
                     <Link
-                      href="/account"
+                      href={localizePath("/account", country)}
                       onClick={onClose}
                       className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
                     >
@@ -197,7 +210,7 @@ export function MobileNavDrawer({
                 </div>
               ) : (
                 <Link
-                  href={loginHref}
+                  href={resolvedLoginHref}
                   onClick={onClose}
                   className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-secondary/60"
                 >
@@ -211,13 +224,19 @@ export function MobileNavDrawer({
                 </Link>
               )}
 
+              <CountrySelector
+                country={country}
+                variant="drawer"
+                onSelect={onClose}
+              />
+
               <nav aria-label="Store categories" className="space-y-1">
                 <p className="px-2 pb-1.5 text-xs font-semibold text-muted-foreground">
                   Browse Store
                 </p>
 
                 <Link
-                  href="/products"
+                  href={localizePath("/products", country)}
                   onClick={onClose}
                   className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >
@@ -232,7 +251,7 @@ export function MobileNavDrawer({
                     return (
                       <Link
                         key={category.id}
-                        href={`/categories/${category.slug}`}
+                        href={localizePath(`/categories/${category.slug}`, country)}
                         onClick={onClose}
                         className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                       >
@@ -245,7 +264,7 @@ export function MobileNavDrawer({
                     <div key={category.id} className="rounded-lg">
                       <div className="flex items-center justify-between">
                         <Link
-                          href={`/categories/${category.slug}`}
+                          href={localizePath(`/categories/${category.slug}`, country)}
                           onClick={onClose}
                           className="flex min-h-11 flex-1 items-center rounded-l-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                         >
@@ -277,7 +296,7 @@ export function MobileNavDrawer({
                           {category.subcategories.map((sub) => (
                             <Link
                               key={sub.id}
-                              href={`/categories/${sub.slug}`}
+                              href={localizePath(`/categories/${sub.slug}`, country)}
                               onClick={onClose}
                               className="flex min-h-11 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
                             >
@@ -295,7 +314,7 @@ export function MobileNavDrawer({
 
               <div className="space-y-1">
                 <Link
-                  href="/wishlist"
+                  href={localizePath("/wishlist", country)}
                   onClick={onClose}
                   className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >
@@ -303,7 +322,7 @@ export function MobileNavDrawer({
                   Saved Wishlist
                 </Link>
                 <Link
-                  href="/#japaika-standard"
+                  href={localizePath("/#japaika-standard", country)}
                   onClick={onClose}
                   className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >

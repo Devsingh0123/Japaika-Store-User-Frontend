@@ -15,9 +15,9 @@ export const siteConfig = {
   fullName: "Japaika Store",
   tagline: "Curated Gemstones, Rudraksha & Sacred Craft",
   description:
-    "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, Yantras, and traditional spiritual essentials—presented with clear product details, transparent GST-inclusive pricing, and ethical guidance.",
+    "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, Yantras, and traditional spiritual essentials—presented with clear product details, transparent pricing, and ethical guidance.",
   announcement:
-    "Curated Gemstones, Rudraksha & Spiritual Essentials — Transparent GST-Inclusive Pricing",
+    "Curated Gemstones, Rudraksha & Spiritual Essentials — Transparent Regional Pricing",
   ethicalDisclaimer:
     "Traditional spiritual and astrological significance is shared for cultural and personal guidance only and does not represent medical, legal, or guaranteed outcome claims.",
   supportEmail: "care@japaika.com",

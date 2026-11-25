@@ -1,4 +1,9 @@
-import type { ProductListItem } from "@/types/catalog";
+import type { ProductListItem } from "../types/catalog";
+import {
+  DEFAULT_COUNTRY,
+  getMarketPricingCopy,
+  type MarketCountry,
+} from "./market";
 
 export interface SafeCtaHref {
   href: string;
@@ -172,15 +177,20 @@ const BASE_MARQUEE_MESSAGES = [
   "Traditional Yantras",
   "Spiritual Essentials",
   "Ritual Craft & Heritage",
-  "Transparent GST Pricing",
 ] as const;
 
 /**
  * Builds factual, BR-09-compliant marquee phrases combining core Japaika
  * collection pillars with any distinct live storefront categories.
  */
-export function buildMarqueeItems(categoryNames: string[] = []): string[] {
-  const items: string[] = [...BASE_MARQUEE_MESSAGES];
+export function buildMarqueeItems(
+  categoryNames: string[] = [],
+  country: MarketCountry = DEFAULT_COUNTRY
+): string[] {
+  const items: string[] = [
+    ...BASE_MARQUEE_MESSAGES,
+    getMarketPricingCopy(country).marqueePricingItem,
+  ];
 
   for (const rawName of categoryNames) {
     if (typeof rawName !== "string") {

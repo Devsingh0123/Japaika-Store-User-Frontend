@@ -1,15 +1,8 @@
-import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import { publicEnv } from "@/lib/env";
 import { siteConfig } from "@/lib/site";
-import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { AuthProvider } from "@/components/auth/auth-context";
-import {
-  HeaderSkeleton,
-  SiteHeader,
-} from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -46,7 +39,6 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_IN",
     siteName: siteConfig.fullName,
     title: `${siteConfig.name} — ${siteConfig.tagline}`,
     description: siteConfig.description,
@@ -83,20 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to main content
           </a>
-
-          <AnnouncementBar />
-
-          <Suspense fallback={<HeaderSkeleton />}>
-            <SiteHeader />
-          </Suspense>
-
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-
-          <Suspense fallback={null}>
-            <SiteFooter />
-          </Suspense>
+          {children}
         </AuthProvider>
       </body>
     </html>

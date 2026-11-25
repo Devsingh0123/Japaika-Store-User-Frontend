@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { buildQueryString } from "@/lib/api/client";
 import { serverEnv } from "@/lib/env.server";
+import { DEFAULT_COUNTRY, type MarketCountry } from "@/lib/market";
 import type { ApiSuccessResponse } from "@/types/api";
 import type {
   BannerItem,
@@ -85,10 +86,17 @@ async function fetchStorefrontJson<T>(
 }
 
 export const getStorefrontCategories = cache(
-  async (): Promise<StorefrontCategoriesResult> => {
+  async (
+    country: MarketCountry = DEFAULT_COUNTRY
+  ): Promise<StorefrontCategoriesResult> => {
     const data = await fetchStorefrontJson<CategoriesListData>(
-      "/categories?includeEmpty=true",
-      { next: { revalidate: 300, tags: ["categories"] } },
+      `/categories?includeEmpty=true&country=${country}`,
+      {
+        next: {
+          revalidate: 300,
+          tags: ["categories", `categories:${country}`],
+        },
+      },
       2500
     );
 
@@ -136,7 +144,10 @@ async function fetchDetailBySlug<T>(
 }
 
 export const getStorefrontCategoryBySlug = cache(
-  async (slug: string): Promise<StorefrontCategoryDetailResult> => {
+  async (
+    slug: string,
+    country: MarketCountry = DEFAULT_COUNTRY
+  ): Promise<StorefrontCategoryDetailResult> => {
     const trimmedSlug = slug.trim();
     if (
       !trimmedSlug ||
@@ -147,8 +158,13 @@ export const getStorefrontCategoryBySlug = cache(
     }
 
     const result = await fetchDetailBySlug<CategoryDetailData>(
-      `/categories/${encodeURIComponent(trimmedSlug.toLowerCase())}`,
-      { next: { revalidate: 300, tags: ["categories"] } },
+      `/categories/${encodeURIComponent(trimmedSlug.toLowerCase())}?country=${country}`,
+      {
+        next: {
+          revalidate: 300,
+          tags: ["categories", `categories:${country}`],
+        },
+      },
       2500
     );
 
@@ -169,7 +185,10 @@ export const getStorefrontCategoryBySlug = cache(
 );
 
 export const getStorefrontProductBySlug = cache(
-  async (slug: string): Promise<StorefrontProductDetailResult> => {
+  async (
+    slug: string,
+    country: MarketCountry = DEFAULT_COUNTRY
+  ): Promise<StorefrontProductDetailResult> => {
     const trimmedSlug = slug.trim();
     if (
       !trimmedSlug ||
@@ -180,7 +199,7 @@ export const getStorefrontProductBySlug = cache(
     }
 
     const result = await fetchDetailBySlug<ProductDetailData>(
-      `/products/${encodeURIComponent(trimmedSlug.toLowerCase())}`,
+      `/products/${encodeURIComponent(trimmedSlug.toLowerCase())}?country=${country}`,
       { cache: "no-store" },
       3000
     );
@@ -204,7 +223,10 @@ export const getStorefrontProductBySlug = cache(
 export async function getStorefrontProducts(
   params: ProductsQueryParams = {}
 ): Promise<StorefrontProductsResult> {
-  const queryString = buildQueryString(params);
+  const queryString = buildQueryString({
+    country: DEFAULT_COUNTRY,
+    ...params,
+  });
   const data = await fetchStorefrontJson<PaginatedProductsData>(
     `/products${queryString}`,
     { cache: "no-store" }
@@ -221,12 +243,14 @@ export async function getStorefrontProducts(
   };
 }
 
-export const getFeaturedHomepageProducts = cache(async () =>
-  getStorefrontProducts({ featured: true, sort: "featured", limit: 8 })
+export const getFeaturedHomepageProducts = cache(
+  async (country: MarketCountry = DEFAULT_COUNTRY) =>
+    getStorefrontProducts({ country, featured: true, sort: "featured", limit: 8 })
 );
 
-export const getNewestHomepageProducts = cache(async () =>
-  getStorefrontProducts({ sort: "newest", limit: 12 })
+export const getNewestHomepageProducts = cache(
+  async (country: MarketCountry = DEFAULT_COUNTRY) =>
+    getStorefrontProducts({ country, sort: "newest", limit: 12 })
 );
 
 export async function getStorefrontBanners(

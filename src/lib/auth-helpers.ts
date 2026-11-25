@@ -1,5 +1,11 @@
 import type { ApiErrorDetail } from "../types/api";
 import type { CustomerUser } from "../types/auth";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  stripCountryPrefix,
+  type MarketCountry,
+} from "./market";
 
 export const AUTH_SESSION_HINT_KEY = "japaika_session_hint";
 export const OTP_LENGTH = 6;
@@ -77,8 +83,8 @@ export function resolveSafeRedirectPath(
       return fallback;
     }
 
-    const normalizedPath = parsed.pathname.toLowerCase();
-    if (normalizedPath === "/login" || normalizedPath.startsWith("/login/")) {
+    const strippedPath = stripCountryPrefix(parsed.pathname).toLowerCase();
+    if (strippedPath === "/login" || strippedPath.startsWith("/login/")) {
       return fallback;
     }
 
@@ -89,16 +95,21 @@ export function resolveSafeRedirectPath(
 }
 
 /**
- * Builds a `/login` href preserving a safe intended return path.
+ * Builds a market-prefixed `/<country>/login` href preserving a safe intended return path.
  */
-export function buildLoginHref(currentPath?: string | null): string {
+export function buildLoginHref(
+  currentPath?: string | null,
+  country: MarketCountry = DEFAULT_COUNTRY
+): string {
+  const loginBase = localizePath("/login", country);
   const safePath = resolveSafeRedirectPath(currentPath, "");
+  const stripped = safePath ? stripCountryPrefix(safePath.split(/[?#]/)[0] ?? "") : "";
 
-  if (!safePath || safePath === "/") {
-    return "/login";
+  if (!safePath || stripped === "/") {
+    return loginBase;
   }
 
-  return `/login?next=${encodeURIComponent(safePath)}`;
+  return `${loginBase}?next=${encodeURIComponent(safePath)}`;
 }
 
 /**

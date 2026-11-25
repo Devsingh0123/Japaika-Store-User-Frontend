@@ -11,6 +11,7 @@ import {
   type ActiveFilterChip,
   type CatalogQueryState,
 } from "@/lib/catalog-query";
+import { DEFAULT_COUNTRY, type MarketCountry } from "@/lib/market";
 import type {
   CategoryDetail,
   CategoryItem,
@@ -21,6 +22,7 @@ import { CatalogMobileFilters } from "@/components/catalog/catalog-filters";
 
 export interface CatalogToolbarProps {
   basePath: string;
+  country?: MarketCountry;
   state: CatalogQueryState;
   categories: CategoryItem[];
   lockedCategory?: CategoryDetail;
@@ -33,6 +35,7 @@ export interface CatalogToolbarProps {
 
 export function CatalogToolbar({
   basePath,
+  country = DEFAULT_COUNTRY,
   state,
   categories,
   lockedCategory,
@@ -75,6 +78,7 @@ export function CatalogToolbar({
         <div className="flex flex-wrap items-center gap-3">
           <CatalogMobileFilters
             basePath={basePath}
+            country={country}
             state={state}
             categories={categories}
             lockedCategory={lockedCategory}

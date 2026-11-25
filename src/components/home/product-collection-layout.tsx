@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatInr } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import {
   getProductCardViewModel,
   isNextOptimizedImageUrl,
 } from "@/lib/homepage";
+import { localizePath } from "@/lib/market";
 import type { ProductListItem } from "@/types/catalog";
 import {
   ProductCard,
@@ -45,10 +46,13 @@ function HorizontalProductDuetCard({
     ? { preload: true as const }
     : { loading: "lazy" as const };
 
+  const productHref = localizePath(`/products/${slug}`, pricing.country);
+  const categoryHref = localizePath(`/categories/${category.slug}`, pricing.country);
+
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-border/90 bg-card transition-colors duration-200 hover:border-foreground/20 sm:flex-row">
       <Link
-        href={`/products/${slug}`}
+        href={productHref}
         aria-label={`View ${name}`}
         className="relative flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden bg-surface-warm/65 p-5 sm:aspect-square sm:w-56 md:w-64 lg:w-60 xl:w-72"
       >
@@ -85,7 +89,7 @@ function HorizontalProductDuetCard({
       <div className="flex flex-1 flex-col justify-center p-5 sm:p-6 xl:p-7">
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <Link
-            href={`/categories/${category.slug}`}
+            href={categoryHref}
             className="font-medium text-accent transition-colors hover:underline"
           >
             {category.name}
@@ -99,7 +103,7 @@ function HorizontalProductDuetCard({
 
         <h3 className="mt-1.5 line-clamp-2 font-heading text-2xl font-medium leading-snug text-foreground xl:text-[1.65rem]">
           <Link
-            href={`/products/${slug}`}
+            href={productHref}
             className="transition-colors hover:text-accent"
           >
             {name}
@@ -116,12 +120,12 @@ function HorizontalProductDuetCard({
           <div className="flex flex-wrap items-baseline gap-2.5 tabular-nums">
             <span className="text-lg font-semibold text-foreground xl:text-xl">
               {hasPriceRange
-                ? `From ${formatInr(pricing.minPrice)}`
-                : formatInr(pricing.effectivePrice)}
+                ? `From ${formatPrice(pricing.minPrice, pricing.currency)}`
+                : formatPrice(pricing.effectivePrice, pricing.currency)}
             </span>
             {hasSale && !hasPriceRange ? (
               <span className="text-xs text-muted-foreground line-through sm:text-sm">
-                {formatInr(pricing.price)}
+                {formatPrice(pricing.price, pricing.currency)}
               </span>
             ) : null}
           </div>
@@ -129,7 +133,7 @@ function HorizontalProductDuetCard({
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
             <span className="text-xs text-muted-foreground">{statusNote}</span>
             <Link
-              href={`/products/${slug}`}
+              href={productHref}
               className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-primary transition-colors hover:bg-secondary/80 hover:text-accent sm:min-h-9"
             >
               <span>{actionLabel}</span>
@@ -209,7 +213,7 @@ function SingleProductSpotlight({
         <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-span-6 lg:p-12">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Link
-              href={`/categories/${category.slug}`}
+              href={localizePath(`/categories/${category.slug}`, pricing.country)}
               className="font-medium text-accent transition-colors hover:underline"
             >
               {category.name}
@@ -223,7 +227,7 @@ function SingleProductSpotlight({
 
           <h3 className="mt-2 font-heading text-3xl font-medium leading-tight text-foreground sm:text-4xl">
             <Link
-              href={`/products/${slug}`}
+              href={localizePath(`/products/${slug}`, pricing.country)}
               className="transition-colors hover:text-accent"
             >
               {name}
@@ -239,12 +243,12 @@ function SingleProductSpotlight({
           <div className="mt-6 flex flex-wrap items-baseline gap-3 tabular-nums">
             <span className="text-2xl font-semibold text-foreground sm:text-[1.75rem]">
               {hasPriceRange
-                ? `From ${formatInr(pricing.minPrice)}`
-                : formatInr(pricing.effectivePrice)}
+                ? `From ${formatPrice(pricing.minPrice, pricing.currency)}`
+                : formatPrice(pricing.effectivePrice, pricing.currency)}
             </span>
             {hasSale && !hasPriceRange ? (
               <span className="text-sm text-muted-foreground line-through">
-                {formatInr(pricing.price)}
+                {formatPrice(pricing.price, pricing.currency)}
               </span>
             ) : null}
             <span className="text-xs text-muted-foreground">{statusNote}</span>
@@ -252,7 +256,7 @@ function SingleProductSpotlight({
 
           <div className="mt-7">
             <Link
-              href={`/products/${slug}`}
+              href={localizePath(`/products/${slug}`, pricing.country)}
               className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-7 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
             >
               <span>{actionLabel}</span>

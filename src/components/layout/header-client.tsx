@@ -27,16 +27,24 @@ import {
   buildLoginHref,
   getCustomerInitials,
 } from "@/lib/auth-helpers";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  stripCountryPrefix,
+  type MarketCountry,
+} from "@/lib/market";
 import type { CategoryItem } from "@/types/catalog";
 import { useAuth } from "@/components/auth/auth-context";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { CountrySelector } from "@/components/layout/country-selector";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 
 export interface HeaderClientProps {
   categories: CategoryItem[];
+  country?: MarketCountry;
   cartCount?: number;
 }
 
@@ -45,6 +53,7 @@ const subscribeNoop = () => () => {};
 
 export function HeaderClient({
   categories,
+  country = DEFAULT_COUNTRY,
   cartCount = 0,
 }: HeaderClientProps) {
   const isHydrated = useSyncExternalStore(
@@ -66,11 +75,13 @@ export function HeaderClient({
   const navContainerRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
+  const strippedPathname = stripCountryPrefix(pathname);
   const searchQueryString = searchParams.toString();
   const currentPathWithQuery = searchQueryString
     ? `${pathname}?${searchQueryString}`
     : pathname;
-  const loginHref = buildLoginHref(currentPathWithQuery);
+  const loginHref = buildLoginHref(currentPathWithQuery, country);
+  const searchBasePath = localizePath("/search", country);
 
   const desktopCategories = categories.slice(0, MAX_DESKTOP_CATEGORIES);
   const formattedCartCount = formatBadgeCount(cartCount);
@@ -105,10 +116,12 @@ export function HeaderClient({
       const query = String(formData.get("q") ?? "").trim();
       setSearchOpen(false);
       router.push(
-        query ? `/search?q=${encodeURIComponent(query)}` : "/search"
+        query
+          ? `${searchBasePath}?q=${encodeURIComponent(query)}`
+          : searchBasePath
       );
     },
-    [router]
+    [router, searchBasePath]
   );
 
   useEffect(() => {
@@ -159,11 +172,11 @@ export function HeaderClient({
   const handleHeaderSignOut = useCallback(async () => {
     setAccountMenuOpen(false);
     await signOut();
-    if (pathname.startsWith("/account")) {
-      router.replace("/login?loggedOut=1");
+    if (strippedPathname.startsWith("/account")) {
+      router.replace(localizePath("/login?loggedOut=1", country));
     }
     router.refresh();
-  }, [signOut, pathname, router]);
+  }, [signOut, strippedPathname, country, router]);
 
   return (
     <>
@@ -191,7 +204,7 @@ export function HeaderClient({
 
             {/* Official Japaika Brand Logo */}
             <div className="flex shrink-0 items-center">
-              <BrandLogo size="md" preload />
+              <BrandLogo size="md" preload href={localizePath("/", country)} />
             </div>
 
             {/* Desktop Center Navigation */}
@@ -204,11 +217,11 @@ export function HeaderClient({
                 className="flex items-center gap-1"
               >
                 <Link
-                  href="/products"
-                  aria-current={pathname === "/products" ? "page" : undefined}
+                  href={localizePath("/products", country)}
+                  aria-current={strippedPathname === "/products" ? "page" : undefined}
                   className={cn(
                     "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-                    pathname === "/products"
+                    strippedPathname === "/products"
                       ? "text-accent"
                       : "text-foreground/90"
                   )}
@@ -220,9 +233,9 @@ export function HeaderClient({
                   desktopCategories.map((category) => {
                     const hasSubcategories = category.subcategories.length > 0;
                     const isActive =
-                      pathname === `/categories/${category.slug}` ||
+                      strippedPathname === `/categories/${category.slug}` ||
                       category.subcategories.some(
-                        (sub) => pathname === `/categories/${sub.slug}`
+                        (sub) => strippedPathname === `/categories/${sub.slug}`
                       );
                     const isDropdownOpen = openDropdownId === category.id;
 
@@ -230,7 +243,7 @@ export function HeaderClient({
                       return (
                         <Link
                           key={category.id}
-                          href={`/categories/${category.slug}`}
+                          href={localizePath(`/categories/${category.slug}`, country)}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
                             "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
@@ -251,7 +264,7 @@ export function HeaderClient({
                       >
                         <div className="flex items-center">
                           <Link
-                            href={`/categories/${category.slug}`}
+                            href={localizePath(`/categories/${category.slug}`, country)}
                             aria-current={isActive ? "page" : undefined}
                             onClick={() => setOpenDropdownId(null)}
                             className={cn(
@@ -290,7 +303,7 @@ export function HeaderClient({
                           >
                             <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
                               <Link
-                                href={`/categories/${category.slug}`}
+                                href={localizePath(`/categories/${category.slug}`, country)}
                                 onClick={() => setOpenDropdownId(null)}
                                 className="block rounded-lg px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
                               >
@@ -301,7 +314,7 @@ export function HeaderClient({
                                 {category.subcategories.map((sub) => (
                                   <li key={sub.id}>
                                     <Link
-                                      href={`/categories/${sub.slug}`}
+                                      href={localizePath(`/categories/${sub.slug}`, country)}
                                       onClick={() => setOpenDropdownId(null)}
                                       className="block rounded-lg px-3 py-2 text-sm text-foreground/90 transition-colors hover:bg-secondary hover:text-primary"
                                     >
@@ -318,7 +331,7 @@ export function HeaderClient({
                   })
                 ) : (
                   <Link
-                    href="/#japaika-standard"
+                    href={localizePath("/#japaika-standard", country)}
                     className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                   >
                     Our Standards
@@ -329,6 +342,8 @@ export function HeaderClient({
 
             {/* Right Utility Controls (Cart stays visible on both mobile and desktop) */}
             <div className="flex items-center gap-0.5 sm:gap-1">
+              <CountrySelector country={country} variant="header" />
+
               <Button
                 type="button"
                 variant="ghost"
@@ -346,7 +361,7 @@ export function HeaderClient({
               </Button>
 
               <Link
-                href="/wishlist"
+                href={localizePath("/wishlist", country)}
                 aria-label="Wishlist"
                 className="hidden size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:inline-flex"
               >
@@ -364,14 +379,14 @@ export function HeaderClient({
                     title={user.email}
                     className={cn(
                       "inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
-                      (pathname === "/account" || accountMenuOpen) &&
+                      (strippedPathname === "/account" || accountMenuOpen) &&
                         "bg-secondary/70"
                     )}
                   >
                     <span
                       className={cn(
                         "flex size-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold tracking-wide text-accent-soft-foreground transition-shadow",
-                        (pathname === "/account" || accountMenuOpen) &&
+                        (strippedPathname === "/account" || accountMenuOpen) &&
                           "ring-2 ring-accent/45"
                       )}
                     >
@@ -412,7 +427,7 @@ export function HeaderClient({
 
                       <div className="pt-1.5 space-y-0.5">
                         <Link
-                          href="/account"
+                          href={localizePath("/account", country)}
                           onClick={() => setAccountMenuOpen(false)}
                           className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
                         >
@@ -437,7 +452,7 @@ export function HeaderClient({
                   aria-label="Sign in to your account"
                   className={cn(
                     "hidden h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:inline-flex",
-                    pathname === "/login" && "text-accent"
+                    strippedPathname === "/login" && "text-accent"
                   )}
                 >
                   <User aria-hidden="true" className="size-4" />
@@ -446,7 +461,7 @@ export function HeaderClient({
               )}
 
               <Link
-                href="/cart"
+                href={localizePath("/cart", country)}
                 aria-label={cartAriaLabel}
                 className="relative inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
               >
@@ -476,7 +491,7 @@ export function HeaderClient({
             <Container className="py-3.5">
               <form
                 method="get"
-                action="/search"
+                action={searchBasePath}
                 role="search"
                 onSubmit={handleSearchSubmit}
                 className="mx-auto flex max-w-2xl items-center gap-2"
@@ -511,6 +526,7 @@ export function HeaderClient({
         isOpen={mobileMenuOpen}
         onClose={handleCloseMobileMenu}
         categories={categories}
+        country={country}
         loginHref={loginHref}
       />
     </>

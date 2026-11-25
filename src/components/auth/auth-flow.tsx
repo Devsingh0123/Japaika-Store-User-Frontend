@@ -24,6 +24,11 @@ import {
   sanitizeOtpInput,
   validateEmailInput,
 } from "@/lib/auth-helpers";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-context";
@@ -34,6 +39,7 @@ import { Input } from "@/components/ui/input";
 import { StatusBanner } from "@/components/ui/status-banner";
 
 export interface AuthFlowProps {
+  country?: MarketCountry;
   nextPath: string;
   reason?: string | null;
   loggedOut?: string | null;
@@ -41,6 +47,7 @@ export interface AuthFlowProps {
 }
 
 export function AuthFlow({
+  country = DEFAULT_COUNTRY,
   nextPath,
   reason,
   loggedOut,
@@ -175,9 +182,10 @@ export function AuthFlow({
 
       hasSubmittedVerifyRef.current = true;
       setAuthenticatedUser(result.user);
+      const accountPath = localizePath("/account", country);
       const destination =
-        result.isNewUser && nextPath === "/account"
-          ? "/account?welcome=1"
+        result.isNewUser && nextPath === accountPath
+          ? `${accountPath}?welcome=1`
           : nextPath;
       router.replace(destination);
     } catch (error) {
@@ -343,7 +351,7 @@ export function AuthFlow({
 
                 <div className="flex items-center justify-end pt-2 text-xs text-muted-foreground">
                   <Link
-                    href="/products"
+                    href={localizePath("/products", country)}
                     className="font-medium text-foreground/80 underline-offset-4 hover:text-accent hover:underline"
                   >
                     Continue Browsing

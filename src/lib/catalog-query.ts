@@ -3,7 +3,13 @@ import type {
   ProductSortOption,
   ProductsQueryParams,
   ProductType,
-} from "@/types/catalog";
+} from "../types/catalog";
+import { formatPrice } from "./format";
+import {
+  DEFAULT_COUNTRY,
+  getCurrencyForCountry,
+  type MarketCountry,
+} from "./market";
 
 export const CATALOG_PAGE_SIZE = 12;
 
@@ -46,17 +52,35 @@ export const CATALOG_SORT_OPTIONS: readonly {
   { value: "name_asc", label: "Name: A to Z" },
 ] as const;
 
-export const PRICE_PRESETS: readonly PricePreset[] = [
-  { id: "under-1000", label: "Under ₹1,000", maxPrice: 1000 },
-  { id: "1000-5000", label: "₹1,000 – ₹5,000", minPrice: 1000, maxPrice: 5000 },
+const PRICE_PRESETS_BY_COUNTRY: Record<MarketCountry, readonly PricePreset[]> =
   {
-    id: "5000-15000",
-    label: "₹5,000 – ₹15,000",
-    minPrice: 5000,
-    maxPrice: 15000,
-  },
-  { id: "15000-plus", label: "₹15,000+", minPrice: 15000 },
-] as const;
+    IN: [
+      { id: "under-1000", label: "Under ₹1,000", maxPrice: 1000 },
+      { id: "1000-5000", label: "₹1,000 – ₹5,000", minPrice: 1000, maxPrice: 5000 },
+      {
+        id: "5000-15000",
+        label: "₹5,000 – ₹15,000",
+        minPrice: 5000,
+        maxPrice: 15000,
+      },
+      { id: "15000-plus", label: "₹15,000+", minPrice: 15000 },
+    ],
+    US: [
+      { id: "under-25", label: "Under $25", maxPrice: 25 },
+      { id: "25-75", label: "$25 – $75", minPrice: 25, maxPrice: 75 },
+      { id: "75-200", label: "$75 – $200", minPrice: 75, maxPrice: 200 },
+      { id: "200-plus", label: "$200+", minPrice: 200 },
+    ],
+  };
+
+export function getPricePresets(
+  country: MarketCountry = DEFAULT_COUNTRY
+): readonly PricePreset[] {
+  return (
+    PRICE_PRESETS_BY_COUNTRY[country] ??
+    PRICE_PRESETS_BY_COUNTRY[DEFAULT_COUNTRY]
+  );
+}
 
 const VALID_SORT_VALUES = new Set<ProductSortOption>([
   "newest",
@@ -111,10 +135,6 @@ function normalizePriceBounds(
     return { minPrice: maxPrice, maxPrice: minPrice };
   }
   return { minPrice, maxPrice };
-}
-
-function formatCompactInr(amount: number): string {
-  return `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(amount)}`;
 }
 
 function findCategoryDisplayName(
@@ -187,9 +207,11 @@ export function parseCatalogSearchParams(
 
 export function toProductsApiParams(
   state: CatalogQueryState,
-  limit = CATALOG_PAGE_SIZE
+  limit = CATALOG_PAGE_SIZE,
+  country: MarketCountry = DEFAULT_COUNTRY
 ): ProductsQueryParams {
   return {
+    country,
     page: state.page,
     limit,
     q: state.q,
@@ -305,11 +327,13 @@ export function getActiveFilterChips(
     basePath: string;
     lockedCategorySlug?: string;
     excludeSearch?: boolean;
+    country?: MarketCountry;
   }
 ): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
   const lockedSlug = options.lockedCategorySlug?.trim().toLowerCase();
   const buildOpts = { lockedCategorySlug: lockedSlug };
+  const currency = getCurrencyForCountry(options.country ?? DEFAULT_COUNTRY);
 
   if (state.q && !options.excludeSearch) {
     chips.push({
@@ -340,11 +364,11 @@ export function getActiveFilterChips(
   if (state.minPrice !== undefined || state.maxPrice !== undefined) {
     let priceLabel = "";
     if (state.minPrice !== undefined && state.maxPrice !== undefined) {
-      priceLabel = `${formatCompactInr(state.minPrice)} – ${formatCompactInr(state.maxPrice)}`;
+      priceLabel = `${formatPrice(state.minPrice, currency)} – ${formatPrice(state.maxPrice, currency)}`;
     } else if (state.maxPrice !== undefined) {
-      priceLabel = `Under ${formatCompactInr(state.maxPrice)}`;
+      priceLabel = `Under ${formatPrice(state.maxPrice, currency)}`;
     } else if (state.minPrice !== undefined) {
-      priceLabel = `${formatCompactInr(state.minPrice)}+`;
+      priceLabel = `${formatPrice(state.minPrice, currency)}+`;
     }
 
     chips.push({

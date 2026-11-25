@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Info, Mail, Share2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatInr } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { localizePath } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import {
   buildProductInquiryMailto,
@@ -121,9 +122,18 @@ export function ProductPurchasePanel({
   const stock = getStockStatusSummary(selectedVariant);
   const isOutOfStock = stock.tone === "out_of_stock";
 
-  const formattedEffectivePrice = formatInr(pricing.effectiveNum);
-  const formattedOriginalPrice = formatInr(pricing.priceNum);
-  const formattedSavings = formatInr(pricing.savingsAmount);
+  const formattedEffectivePrice = formatPrice(
+    pricing.effectiveNum,
+    selectedVariant.currency
+  );
+  const formattedOriginalPrice = formatPrice(
+    pricing.priceNum,
+    selectedVariant.currency
+  );
+  const formattedSavings = formatPrice(
+    pricing.savingsAmount,
+    selectedVariant.currency
+  );
 
   const inquiryHref = buildProductInquiryMailto({
     email: siteConfig.supportEmail,
@@ -174,7 +184,10 @@ export function ProductPurchasePanel({
         {/* Category & Merchandise Pills */}
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/categories/${product.category.slug}`}
+            href={localizePath(
+              `/categories/${product.category.slug}`,
+              product.pricing.country
+            )}
             className="text-xs font-semibold tracking-wide text-accent uppercase underline-offset-4 hover:underline"
           >
             {product.category.name}
@@ -368,7 +381,7 @@ export function ProductPurchasePanel({
                       />
                       <span className="truncate font-medium">{label}</span>
                       <span className="shrink-0 text-xs tabular-nums">
-                        {formatInr(variant.effectivePrice)}
+                        {formatPrice(variant.effectivePrice, variant.currency)}
                         {!variant.inStock ? " · OOS" : ""}
                       </span>
                     </label>

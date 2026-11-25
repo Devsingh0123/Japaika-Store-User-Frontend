@@ -3,6 +3,11 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Compass } from "lucide-react";
 import { getStorefrontCategories } from "@/lib/api/server-catalog";
 import { isNextOptimizedImageUrl } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import type { CategoryItem } from "@/types/catalog";
@@ -15,10 +20,12 @@ const MAX_HOMEPAGE_CATEGORIES = 6;
 
 function CategoryLookbookTile({
   category,
+  country,
   tileClassName,
   sizes,
 }: {
   category: CategoryItem;
+  country: MarketCountry;
   tileClassName?: string;
   sizes: string;
 }) {
@@ -27,7 +34,7 @@ function CategoryLookbookTile({
   return (
     <div className="flex h-full flex-col">
       <Link
-        href={`/categories/${category.slug}`}
+        href={localizePath(`/categories/${category.slug}`, country)}
         aria-label={`Explore ${category.name}`}
         className={cn(
           "group relative block w-full flex-1 overflow-hidden rounded-2xl border border-border/80 bg-primary text-primary-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -100,7 +107,7 @@ function CategoryLookbookTile({
           {category.subcategories.slice(0, 4).map((sub) => (
             <Link
               key={sub.id}
-              href={`/categories/${sub.slug}`}
+              href={localizePath(`/categories/${sub.slug}`, country)}
               className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent-soft-foreground"
             >
               {sub.name}
@@ -112,8 +119,12 @@ function CategoryLookbookTile({
   );
 }
 
-export async function CategoryShowcase() {
-  const { categories, isUnavailable } = await getStorefrontCategories();
+export async function CategoryShowcase({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
+  const { categories, isUnavailable } = await getStorefrontCategories(country);
   const visibleCategories = categories.slice(0, MAX_HOMEPAGE_CATEGORIES);
 
   return (
@@ -138,7 +149,7 @@ export async function CategoryShowcase() {
           </div>
 
           <Link
-            href="/products"
+            href={localizePath("/products", country)}
             className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary transition-colors hover:text-accent sm:min-h-0 sm:self-auto"
           >
             <span>View Full Catalog</span>
@@ -153,7 +164,7 @@ export async function CategoryShowcase() {
               title="Collections are temporarily unavailable"
             >
               We could not reach the storefront catalog right now. You can still{" "}
-              <Link href="/products" className="font-semibold underline">
+              <Link href={localizePath("/products", country)} className="font-semibold underline">
                 browse all products
               </Link>{" "}
               or refresh shortly.
@@ -165,7 +176,7 @@ export async function CategoryShowcase() {
               description="Active storefront categories from our catalog will appear here automatically as they are published."
               action={
                 <Link
-                  href="/products"
+                  href={localizePath("/products", country)}
                   className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
                 >
                   Browse All Products
@@ -177,7 +188,7 @@ export async function CategoryShowcase() {
             <article className="group overflow-hidden rounded-2xl border border-border bg-card">
               <div className="grid grid-cols-1 lg:grid-cols-12">
                 <Link
-                  href={`/categories/${visibleCategories[0].slug}`}
+                  href={localizePath(`/categories/${visibleCategories[0].slug}`, country)}
                   aria-label={`Explore ${visibleCategories[0].name}`}
                   className="relative block aspect-[16/10] w-full overflow-hidden bg-primary lg:col-span-7 lg:aspect-auto lg:min-h-[380px]"
                 >
@@ -217,7 +228,7 @@ export async function CategoryShowcase() {
                   </p>
                   <h3 className="mt-2 font-heading text-3xl font-medium text-foreground sm:text-4xl">
                     <Link
-                      href={`/categories/${visibleCategories[0].slug}`}
+                      href={localizePath(`/categories/${visibleCategories[0].slug}`, country)}
                       className="transition-colors hover:text-accent"
                     >
                       {visibleCategories[0].name}
@@ -234,7 +245,7 @@ export async function CategoryShowcase() {
                       {visibleCategories[0].subcategories.map((sub) => (
                         <Link
                           key={sub.id}
-                          href={`/categories/${sub.slug}`}
+                          href={localizePath(`/categories/${sub.slug}`, country)}
                           className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface-subtle px-3.5 text-xs font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent-soft-foreground"
                         >
                           {sub.name}
@@ -245,7 +256,7 @@ export async function CategoryShowcase() {
 
                   <div className="mt-7">
                     <Link
-                      href={`/categories/${visibleCategories[0].slug}`}
+                      href={localizePath(`/categories/${visibleCategories[0].slug}`, country)}
                       className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
                     >
                       <span>Explore {visibleCategories[0].name}</span>
@@ -262,6 +273,7 @@ export async function CategoryShowcase() {
                 <CategoryLookbookTile
                   key={category.id}
                   category={category}
+                  country={country}
                   tileClassName="aspect-[4/3] min-h-[260px]"
                   sizes="(max-width: 768px) 100vw, 50vw"
                 />
@@ -273,6 +285,7 @@ export async function CategoryShowcase() {
               <div className="md:col-span-2 lg:col-span-6 lg:row-span-2">
                 <CategoryLookbookTile
                   category={visibleCategories[0]}
+                  country={country}
                   tileClassName="aspect-[16/10] min-h-[280px] lg:aspect-auto lg:min-h-[500px]"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
@@ -280,6 +293,7 @@ export async function CategoryShowcase() {
               <div className="lg:col-span-6">
                 <CategoryLookbookTile
                   category={visibleCategories[1]}
+                  country={country}
                   tileClassName="aspect-[16/10] min-h-[230px] lg:aspect-auto lg:min-h-[238px]"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
@@ -287,6 +301,7 @@ export async function CategoryShowcase() {
               <div className="lg:col-span-6">
                 <CategoryLookbookTile
                   category={visibleCategories[2]}
+                  country={country}
                   tileClassName="aspect-[16/10] min-h-[230px] lg:aspect-auto lg:min-h-[238px]"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
@@ -304,6 +319,7 @@ export async function CategoryShowcase() {
                 <CategoryLookbookTile
                   key={category.id}
                   category={category}
+                  country={country}
                   tileClassName="aspect-[4/3] min-h-[240px]"
                   sizes={
                     visibleCategories.length >= 5

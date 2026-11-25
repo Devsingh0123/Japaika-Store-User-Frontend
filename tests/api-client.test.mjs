@@ -1,36 +1,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import { registerHooks } from "node:module";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const srcRoot = path.resolve(currentDir, "..", "src");
-
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@/")) {
-      const basePath = path.join(srcRoot, specifier.slice(2));
-      const candidates = [
-        basePath,
-        `${basePath}.ts`,
-        `${basePath}.tsx`,
-        path.join(basePath, "index.ts"),
-      ];
-
-      for (const candidate of candidates) {
-        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-          return {
-            url: pathToFileURL(candidate).href,
-            shortCircuit: true,
-          };
-        }
-      }
-    }
-    return nextResolve(specifier, context);
-  },
-});
+import "./register-ts.mjs";
 
 const { apiRequest, ApiClientError, buildQueryString, isApiClientError } =
   await import("@/lib/api/client");

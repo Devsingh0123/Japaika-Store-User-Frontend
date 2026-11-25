@@ -5,6 +5,11 @@ import {
   getNewestHomepageProducts,
 } from "@/lib/api/server-catalog";
 import { selectHomepageProductSets } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,10 +17,14 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { ProductCardSkeleton } from "@/components/catalog/product-card";
 import { ProductCollectionLayout } from "@/components/home/product-collection-layout";
 
-export async function FeaturedProductsSection() {
+export async function FeaturedProductsSection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
   const [featuredResult, newestResult] = await Promise.all([
-    getFeaturedHomepageProducts(),
-    getNewestHomepageProducts(),
+    getFeaturedHomepageProducts(country),
+    getNewestHomepageProducts(country),
   ]);
 
   const { primaryProducts, isUsingNewestFallback } = selectHomepageProductSets(
@@ -56,7 +65,7 @@ export async function FeaturedProductsSection() {
           </div>
 
           <Link
-            href="/products"
+            href={localizePath("/products", country)}
             className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary transition-colors hover:text-accent sm:min-h-0 sm:self-auto"
           >
             <span>Explore All Products</span>

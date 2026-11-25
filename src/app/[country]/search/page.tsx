@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import {
   parseCatalogSearchParams,
   type RawSearchParams,
 } from "@/lib/catalog-query";
+import { localizePath, parseCountryParam } from "@/lib/market";
 import { CatalogListing } from "@/components/catalog/catalog-listing";
 
 interface SearchPageProps {
+  params: Promise<{ country: string }>;
   searchParams: Promise<RawSearchParams>;
 }
 
@@ -26,13 +29,25 @@ export async function generateMetadata({
   };
 }
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const resolvedSearchParams = await searchParams;
+export default async function SearchPage({
+  params,
+  searchParams,
+}: SearchPageProps) {
+  const [{ country: rawCountry }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const country = parseCountryParam(rawCountry);
+
+  if (!country) {
+    notFound();
+  }
 
   return (
     <CatalogListing
       mode="search"
-      basePath="/search"
+      basePath={localizePath("/search", country)}
+      country={country}
       rawSearchParams={resolvedSearchParams}
     />
   );

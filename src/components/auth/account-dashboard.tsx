@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import { isApiClientError } from "@/lib/api/client";
 import { formatAuthTimestamp } from "@/lib/auth-helpers";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import type { CustomerUser } from "@/types/auth";
 import { useAuth } from "@/components/auth/auth-context";
@@ -24,12 +29,14 @@ import { StatusBanner } from "@/components/ui/status-banner";
 import { cn } from "@/lib/utils";
 
 export interface AccountDashboardProps {
+  country?: MarketCountry;
   initialUser: CustomerUser | null;
   initialSuspended?: boolean;
   showWelcome?: boolean;
 }
 
 export function AccountDashboard({
+  country = DEFAULT_COUNTRY,
   initialUser,
   initialSuspended = false,
   showWelcome = false,
@@ -100,9 +107,12 @@ export function AccountDashboard({
       return;
     }
     if (!ctxUser && !isSuspended && ctxStatus === "unauthenticated") {
-      router.replace("/login?next=%2Faccount");
+      const accountPath = localizePath("/account", country);
+      const loginPath = localizePath("/login", country);
+      router.replace(`${loginPath}?next=${encodeURIComponent(accountPath)}`);
     }
   }, [
+    country,
     initialUser,
     initialSuspended,
     recoveryDone,
@@ -118,7 +128,7 @@ export function AccountDashboard({
     setIsLoggingOut(true);
     try {
       await signOut();
-      router.replace("/login?loggedOut=1");
+      router.replace(localizePath("/login?loggedOut=1", country));
       router.refresh();
     } finally {
       setIsLoggingOut(false);
@@ -131,7 +141,7 @@ export function AccountDashboard({
     setIsLoggingOutAll(true);
     try {
       await signOutAll();
-      router.replace("/login?loggedOut=all");
+      router.replace(localizePath("/login?loggedOut=all", country));
       router.refresh();
     } catch (error) {
       isSigningOutRef.current = false;
@@ -164,7 +174,10 @@ export function AccountDashboard({
                 {siteConfig.supportEmail}
               </a>{" "}
               for assistance, or{" "}
-              <Link href="/" className="font-semibold underline underline-offset-4">
+              <Link
+                href={localizePath("/", country)}
+                className="font-semibold underline underline-offset-4"
+              >
                 return to storefront
               </Link>
               .
@@ -248,7 +261,7 @@ export function AccountDashboard({
           </div>
 
           <Link
-            href="/products"
+            href={localizePath("/products", country)}
             className={cn(
               buttonVariants({ variant: "outline", size: "default" }),
               "min-h-11 self-start sm:self-auto"

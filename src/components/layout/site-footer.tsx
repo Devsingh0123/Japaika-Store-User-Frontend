@@ -2,6 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, Gem, Mail, Tag } from "lucide-react";
 import { getStorefrontCategories } from "@/lib/api/server-catalog";
+import {
+  DEFAULT_COUNTRY,
+  getMarketPricingCopy,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { Separator } from "@/components/ui/separator";
@@ -9,10 +15,18 @@ import { BrandLogo } from "@/components/layout/brand-logo";
 
 const MAX_FOOTER_CATEGORIES = 6;
 
-export async function SiteFooter() {
-  const { categories } = await getStorefrontCategories();
+export interface SiteFooterProps {
+  country?: MarketCountry;
+}
+
+export async function SiteFooter({
+  country = DEFAULT_COUNTRY,
+}: SiteFooterProps) {
+  const { categories } = await getStorefrontCategories(country);
   const visibleCategories = categories.slice(0, MAX_FOOTER_CATEGORIES);
   const currentYear = new Date().getFullYear();
+  const pricingCopy = getMarketPricingCopy(country);
+  const homeHref = localizePath("/", country);
 
   return (
     <footer className="border-t border-border bg-surface-subtle text-foreground">
@@ -20,7 +34,7 @@ export async function SiteFooter() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Column 1: Official Japaika Brand & Ethical Notice */}
           <div className="space-y-5 lg:col-span-4">
-            <BrandLogo size="lg" />
+            <BrandLogo size="lg" href={homeHref} />
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
               {siteConfig.description}
             </p>
@@ -76,7 +90,7 @@ export async function SiteFooter() {
             <ul className="space-y-1">
               <li>
                 <Link
-                  href="/products"
+                  href={localizePath("/products", country)}
                   className="inline-flex min-h-11 items-center rounded-sm text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:min-h-8"
                 >
                   All Products
@@ -85,7 +99,7 @@ export async function SiteFooter() {
               {visibleCategories.map((category) => (
                 <li key={category.id}>
                   <Link
-                    href={`/categories/${category.slug}`}
+                    href={localizePath(`/categories/${category.slug}`, country)}
                     className="inline-flex min-h-11 items-center rounded-sm text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:min-h-8"
                   >
                     {category.name}
@@ -115,7 +129,7 @@ export async function SiteFooter() {
                     </a>
                   ) : (
                     <Link
-                      href={item.href}
+                      href={localizePath(item.href, country)}
                       className="inline-flex min-h-11 items-center rounded-sm text-sm text-muted-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:min-h-8"
                     >
                       {item.label}
@@ -171,7 +185,7 @@ export async function SiteFooter() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Tag aria-hidden="true" className="size-4 text-primary" />
-              Transparent GST-Inclusive Pricing
+              {pricingCopy.footerTrustItem}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2
@@ -190,7 +204,7 @@ export async function SiteFooter() {
               {siteConfig.footerLegalLinks.map((item) => (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={localizePath(item.href, country)}
                   className="inline-flex min-h-11 items-center rounded-sm transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:min-h-0"
                 >
                   {item.label}

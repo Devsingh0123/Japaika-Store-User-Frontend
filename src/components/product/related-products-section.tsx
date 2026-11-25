@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getStorefrontProducts } from "@/lib/api/server-catalog";
+import {
+  DEFAULT_COUNTRY,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { selectRelatedProducts } from "@/lib/product-detail";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,14 +18,17 @@ export interface RelatedProductsSectionProps {
   currentProductId: string;
   categorySlug: string;
   categoryName: string;
+  country?: MarketCountry;
 }
 
 export async function RelatedProductsSection({
   currentProductId,
   categorySlug,
   categoryName,
+  country = DEFAULT_COUNTRY,
 }: RelatedProductsSectionProps) {
   const categoryResult = await getStorefrontProducts({
+    country,
     category: categorySlug,
     limit: 5,
   });
@@ -31,7 +39,7 @@ export async function RelatedProductsSection({
 
   const fallbackResult =
     sameCategoryCount < 4
-      ? await getStorefrontProducts({ sort: "featured", limit: 5 })
+      ? await getStorefrontProducts({ country, sort: "featured", limit: 5 })
       : null;
 
   const { items, isSameCategoryOnly } = selectRelatedProducts(
@@ -69,7 +77,10 @@ export async function RelatedProductsSection({
           </div>
 
           <Link
-            href={isSameCategoryOnly ? `/categories/${categorySlug}` : "/products"}
+            href={localizePath(
+              isSameCategoryOnly ? `/categories/${categorySlug}` : "/products",
+              country
+            )}
             className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 transition-colors hover:text-accent hover:underline sm:min-h-0"
           >
             <span>

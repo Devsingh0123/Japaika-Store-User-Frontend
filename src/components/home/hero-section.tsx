@@ -7,13 +7,19 @@ import {
   getNewestHomepageProducts,
   getStorefrontCategories,
 } from "@/lib/api/server-catalog";
-import { formatInr } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import {
   buildMarqueeItems,
   getProductCardViewModel,
   isNextOptimizedImageUrl,
   selectHomepageProductSets,
 } from "@/lib/homepage";
+import {
+  DEFAULT_COUNTRY,
+  getMarketPricingCopy,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
@@ -21,13 +27,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HeroBannerCarousel } from "@/components/home/hero-banner-carousel";
 import { CollectionMarquee } from "@/components/home/collection-marquee";
 
-export async function HeroSection() {
+export async function HeroSection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
   const [heroBannersResult, featuredResult, newestResult, categoriesResult] =
     await Promise.all([
       getHomepageHeroBanners(),
-      getFeaturedHomepageProducts(),
-      getNewestHomepageProducts(),
-      getStorefrontCategories(),
+      getFeaturedHomepageProducts(country),
+      getNewestHomepageProducts(country),
+      getStorefrontCategories(country),
     ]);
 
   const heroBanners = heroBannersResult.items;
@@ -37,8 +47,10 @@ export async function HeroSection() {
   );
   const primaryCategory = categoriesResult.categories[0] ?? null;
   const marqueeItems = buildMarqueeItems(
-    categoriesResult.categories.map((category) => category.name)
+    categoriesResult.categories.map((category) => category.name),
+    country
   );
+  const pricingCopy = getMarketPricingCopy(country);
 
   const spotlightViewModel = spotlightProduct
     ? getProductCardViewModel(spotlightProduct)
@@ -47,7 +59,7 @@ export async function HeroSection() {
   return (
     <div className="bg-background">
       {heroBanners.length > 0 ? (
-        <HeroBannerCarousel banners={heroBanners} />
+        <HeroBannerCarousel banners={heroBanners} country={country} />
       ) : (
         <section
           aria-labelledby="hero-heading"
@@ -66,7 +78,7 @@ export async function HeroSection() {
                 {primaryCategory ? (
                   <div>
                     <Link
-                      href={`/categories/${primaryCategory.slug}`}
+                      href={localizePath(`/categories/${primaryCategory.slug}`, country)}
                       className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground"
                     >
                       <Gem
@@ -88,13 +100,13 @@ export async function HeroSection() {
                 <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                   Explore gemstones, Rudraksha, bracelets, Yantras, and
                   traditional spiritual essentials presented with clear product
-                  details, transparent GST-inclusive pricing, and ethical
+                  details, {pricingCopy.standardManifestoPhrase}, and ethical
                   guidance.
                 </p>
 
                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
                   <Link
-                    href="/products"
+                    href={localizePath("/products", country)}
                     className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-7 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
                   >
                     <span>Explore Collection</span>
@@ -114,7 +126,7 @@ export async function HeroSection() {
                 {spotlightProduct && spotlightViewModel ? (
                   <div className="group relative overflow-hidden rounded-2xl border border-border/90 bg-card shadow-[0_24px_60px_-32px_rgba(26,35,50,0.18)]">
                     <Link
-                      href={`/products/${spotlightProduct.slug}`}
+                      href={localizePath(`/products/${spotlightProduct.slug}`, country)}
                       aria-label={`View featured piece: ${spotlightProduct.name}`}
                       className="relative block aspect-[4/3.8] w-full overflow-hidden bg-surface-warm/60 p-6 sm:p-8"
                     >
@@ -171,7 +183,7 @@ export async function HeroSection() {
                         </p>
                         <h2 className="truncate font-heading text-2xl font-medium text-foreground">
                           <Link
-                            href={`/products/${spotlightProduct.slug}`}
+                            href={localizePath(`/products/${spotlightProduct.slug}`, country)}
                             className="transition-colors hover:text-accent"
                           >
                             {spotlightProduct.name}
@@ -179,12 +191,18 @@ export async function HeroSection() {
                         </h2>
                         <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
                           <span className="text-lg font-semibold text-foreground">
-                            {formatInr(spotlightProduct.pricing.effectivePrice)}
+                            {formatPrice(
+                              spotlightProduct.pricing.effectivePrice,
+                              spotlightProduct.pricing.currency
+                            )}
                           </span>
                           {spotlightViewModel.hasSale ? (
                             <>
                               <span className="text-xs text-muted-foreground line-through">
-                                {formatInr(spotlightProduct.pricing.price)}
+                                {formatPrice(
+                                  spotlightProduct.pricing.price,
+                                  spotlightProduct.pricing.currency
+                                )}
                               </span>
                               <span className="text-xs font-semibold text-accent">
                                 -{spotlightProduct.pricing.discountPercent}%
@@ -195,7 +213,7 @@ export async function HeroSection() {
                       </div>
 
                       <Link
-                        href={`/products/${spotlightProduct.slug}`}
+                        href={localizePath(`/products/${spotlightProduct.slug}`, country)}
                         className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-4 text-xs font-semibold text-primary transition-colors hover:border-foreground/25 hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
                       >
                         <span>View Piece</span>

@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, FileCheck2, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatInr } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import {
   getProductCardViewModel,
   isNextOptimizedImageUrl,
 } from "@/lib/homepage";
+import { localizePath } from "@/lib/market";
 import type { ProductListItem } from "@/types/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -126,12 +127,15 @@ export function ProductCard({
     ? { preload: true as const }
     : { loading: "lazy" as const };
 
+  const productHref = localizePath(`/products/${slug}`, pricing.country);
+  const categoryHref = localizePath(`/categories/${category.slug}`, pricing.country);
+
   return (
     <article className={cn("group relative flex flex-col", className)}>
       {/* Studio Portrait Frame */}
       <div className="relative overflow-hidden rounded-xl border border-border/85 bg-surface-warm/70 transition-colors duration-200 group-hover:border-foreground/20">
         <Link
-          href={`/products/${slug}`}
+          href={productHref}
           aria-label={`View ${name}`}
           className="relative block aspect-square w-full overflow-hidden p-3 sm:p-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/40"
         >
@@ -171,7 +175,7 @@ export function ProductCard({
       <div className="flex flex-1 flex-col pt-3.5 sm:pt-4">
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <Link
-            href={`/categories/${category.slug}`}
+            href={categoryHref}
             className="truncate transition-colors hover:text-accent"
           >
             {category.name}
@@ -185,7 +189,7 @@ export function ProductCard({
 
         <h3 className="mt-1 line-clamp-2 font-heading text-lg font-medium leading-snug text-foreground sm:text-[1.35rem]">
           <Link
-            href={`/products/${slug}`}
+            href={productHref}
             className="transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"
           >
             {name}
@@ -202,13 +206,13 @@ export function ProductCard({
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
             <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
               {hasPriceRange
-                ? `From ${formatInr(pricing.minPrice)}`
-                : formatInr(pricing.effectivePrice)}
+                ? `From ${formatPrice(pricing.minPrice, pricing.currency)}`
+                : formatPrice(pricing.effectivePrice, pricing.currency)}
             </span>
 
             {hasSale && !hasPriceRange ? (
               <span className="text-xs text-muted-foreground line-through sm:text-sm">
-                {formatInr(pricing.price)}
+                {formatPrice(pricing.price, pricing.currency)}
               </span>
             ) : null}
           </div>
@@ -219,7 +223,7 @@ export function ProductCard({
             </span>
 
             <Link
-              href={`/products/${slug}`}
+              href={productHref}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:min-h-9",
                 isOutOfStock

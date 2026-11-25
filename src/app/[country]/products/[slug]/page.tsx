@@ -5,6 +5,11 @@ import { notFound } from "next/navigation";
 import { getStorefrontProductBySlug } from "@/lib/api/server-catalog";
 import { publicEnv } from "@/lib/env";
 import {
+  getMarketConfig,
+  localizePath,
+  parseCountryParam,
+} from "@/lib/market";
+import {
   extractPlainTextExcerpt,
   resolveInitialVariant,
   stripTrailingBrandTitle,
@@ -12,7 +17,10 @@ import {
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { Breadcrumbs, type BreadcrumbItem } from "@/components/catalog/breadcrumbs";
+import {
+  Breadcrumbs,
+  type BreadcrumbItem,
+} from "@/components/catalog/breadcrumbs";
 import { ProductJsonLd } from "@/components/seo/product-jsonld";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
@@ -23,7 +31,7 @@ import {
 } from "@/components/product/related-products-section";
 
 interface ProductPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ country: string; slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
@@ -40,8 +48,14 @@ function getSingleParam(value: string | string[] | undefined): string | null {
 export async function generateMetadata({
   params,
 }: ProductPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const { product } = await getStorefrontProductBySlug(slug);
+  const { country: rawCountry, slug } = await params;
+  const country = parseCountryParam(rawCountry);
+
+  if (!country) {
+    return { title: "Product Not Found" };
+  }
+
+  const { product } = await getStorefrontProductBySlug(slug, country);
 
   if (!product) {
     return {
@@ -49,6 +63,7 @@ export async function generateMetadata({
     };
   }
 
+  const market = getMarketConfig(country);
   const title = stripTrailingBrandTitle(product.seo.title, product.name);
   const description =
     product.seo.description?.trim() ||
@@ -56,7 +71,7 @@ export async function generateMetadata({
     extractPlainTextExcerpt(product.description, 160) ||
     siteConfig.description;
 
-  const canonical = `/products/${product.slug}`;
+  const canonical = localizePath(`/products/${product.slug}`, country);
   const primaryImage =
     product.media.find((m) => m.mediaType === "image")?.mediaUrl ??
     product.media.find((m) => m.thumbnailUrl)?.thumbnailUrl ??
@@ -65,10 +80,17 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      languages: {
+        "en-IN": `/in/products/${product.slug}`,
+        "en-US": `/us/products/${product.slug}`,
+      },
+    },
     openGraph: {
       title,
       description,
+      locale: market.ogLocale,
       url: canonical,
       ...(primaryImage ? { images: [{ url: primaryImage, alt: product.name }] } : {}),
     },
@@ -80,7 +102,7 @@ export async function generateMetadata({
     },
     other: {
       "product:price:amount": product.pricing.effectivePrice,
-      "product:price:currency": "INR",
+      "product:price:currency": product.pricing.currency,
       "product:availability": product.availability.inStock ? "instock" : "oos",
     },
   };
@@ -90,12 +112,16 @@ export default async function ProductDetailPage({
   params,
   searchParams,
 }: ProductPageProps) {
-  const [{ slug }, resolvedSearchParams] = await Promise.all([
-    params,
-    searchParams,
-  ]);
+  const [{ country: rawCountry, slug }, resolvedSearchParams] =
+    await Promise.all([params, searchParams]);
+  const country = parseCountryParam(rawCountry);
+
+  if (!country) {
+    notFound();
+  }
+
   const { product, isNotFound, isUnavailable } =
-    await getStorefrontProductBySlug(slug);
+    await getStorefrontProductBySlug(slug, country);
 
   if (isNotFound) {
     notFound();
@@ -109,7 +135,10 @@ export default async function ProductDetailPage({
           title="Product details are temporarily unavailable"
         >
           We could not load this product right now. Please refresh in a moment or{" "}
-          <Link href="/products" className="font-semibold underline">
+          <Link
+            href={localizePath("/products", country)}
+            className="font-semibold underline"
+          >
             browse the catalog
           </Link>
           .
@@ -122,24 +151,24 @@ export default async function ProductDetailPage({
   const initialVariant = resolveInitialVariant(product, requestedVariantId);
 
   const breadcrumbItems: BreadcrumbItem[] = [
-    { label: "Home", href: "/" },
-    { label: "Shop", href: "/products" },
+    { label: "Home", href: localizePath("/", country) },
+    { label: "Shop", href: localizePath("/products", country) },
     ...(product.category.parent
       ? [
           {
             label: product.category.parent.name,
-            href: `/categories/${product.category.parent.slug}`,
+            href: localizePath(`/categories/${product.category.parent.slug}`, country),
           },
         ]
       : []),
     {
       label: product.category.name,
-      href: `/categories/${product.category.slug}`,
+      href: localizePath(`/categories/${product.category.slug}`, country),
     },
     { label: product.name },
   ];
 
-  const canonicalUrl = `${publicEnv.siteUrl}/products/${product.slug}`;
+  const canonicalUrl = `${publicEnv.siteUrl}${localizePath(`/products/${product.slug}`, country)}`;
 
   return (
     <>
@@ -195,6 +224,7 @@ export default async function ProductDetailPage({
           currentProductId={product.id}
           categorySlug={product.category.slug}
           categoryName={product.category.name}
+          country={country}
         />
       </Suspense>
     </>

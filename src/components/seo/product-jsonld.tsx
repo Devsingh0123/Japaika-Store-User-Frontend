@@ -1,4 +1,5 @@
 import { publicEnv } from "@/lib/env";
+import { localizePath } from "@/lib/market";
 import { extractPlainTextExcerpt } from "@/lib/product-detail";
 import { siteConfig } from "@/lib/site";
 import type { ProductDetail, ProductVariantItem } from "@/types/catalog";
@@ -31,7 +32,7 @@ function buildSchemaImages(product: ProductDetail): string[] {
  * HTML synchronized with live SSR pricing, SKU, and availability.
  */
 export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
-  const productUrl = `${publicEnv.siteUrl}/products/${product.slug}`;
+  const productUrl = `${publicEnv.siteUrl}${localizePath(`/products/${product.slug}`, product.pricing.country)}`;
   const images = buildSchemaImages(product);
   const description =
     product.seo.description?.trim() ||
@@ -73,7 +74,7 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
             url: variantUrl,
             sku: variant.sku,
             price: variant.effectivePrice,
-            priceCurrency: "INR",
+            priceCurrency: variant.currency,
             availability:
               variant.inStock && variant.isPurchasable
                 ? IN_STOCK_URL
@@ -112,7 +113,7 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
       url: productUrl,
       ...(targetVariant?.sku ? { sku: targetVariant.sku } : {}),
       price: targetVariant?.effectivePrice ?? product.pricing.effectivePrice,
-      priceCurrency: "INR",
+      priceCurrency: targetVariant?.currency ?? product.pricing.currency,
       availability: isVariantAvailable ? IN_STOCK_URL : OUT_OF_STOCK_URL,
       itemCondition: NEW_CONDITION_URL,
     },

@@ -1,3 +1,5 @@
+import type { MarketCountry, MarketCurrency } from "../lib/market";
+
 export interface CategorySeo {
   title: string | null;
   description: string | null;
@@ -68,6 +70,8 @@ export interface ProductMediaItem {
 }
 
 export interface ProductPricing {
+  country: MarketCountry;
+  currency: MarketCurrency;
   price: string;
   salePrice: string | null;
   effectivePrice: string;
@@ -140,6 +144,8 @@ export interface ProductVariantItem {
   sku: string;
   title: string | null;
   optionValues: Record<string, string> | null;
+  country: MarketCountry;
+  currency: MarketCurrency;
   price: string;
   salePrice: string | null;
   effectivePrice: string;
@@ -187,6 +193,7 @@ export interface PaginationMeta {
 }
 
 export interface ProductsQueryParams {
+  country?: MarketCountry;
   page?: number;
   limit?: number;
   search?: string;

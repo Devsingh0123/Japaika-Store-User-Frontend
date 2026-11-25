@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getServerCurrentCustomer } from "@/lib/api/server-auth";
 import { resolveSafeRedirectPath } from "@/lib/auth-helpers";
+import { localizePath, parseCountryParam } from "@/lib/market";
 import { AuthFlow } from "@/components/auth/auth-flow";
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
+  params: Promise<{ country: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
@@ -25,15 +27,22 @@ function getSingleParam(value: string | string[] | undefined): string | null {
   return null;
 }
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const [params, { user, isSuspended }] = await Promise.all([
-    searchParams,
-    getServerCurrentCustomer(),
-  ]);
+export default async function LoginPage({
+  params,
+  searchParams,
+}: LoginPageProps) {
+  const [{ country: rawCountry }, resolvedSearchParams, { user, isSuspended }] =
+    await Promise.all([params, searchParams, getServerCurrentCustomer()]);
 
+  const country = parseCountryParam(rawCountry);
+  if (!country) {
+    notFound();
+  }
+
+  const defaultAccountPath = localizePath("/account", country);
   const safeNext = resolveSafeRedirectPath(
-    getSingleParam(params.next),
-    "/account"
+    getSingleParam(resolvedSearchParams.next),
+    defaultAccountPath
   );
 
   if (user) {
@@ -42,9 +51,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <AuthFlow
+      country={country}
       nextPath={safeNext}
-      reason={getSingleParam(params.reason)}
-      loggedOut={getSingleParam(params.loggedOut)}
+      reason={getSingleParam(resolvedSearchParams.reason)}
+      loggedOut={getSingleParam(resolvedSearchParams.loggedOut)}
       initialSuspended={isSuspended}
     />
   );

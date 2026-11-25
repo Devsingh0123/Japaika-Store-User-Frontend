@@ -7,10 +7,16 @@ import { ArrowLeft, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   buildCatalogHref,
+  getPricePresets,
   parsePriceInput,
-  PRICE_PRESETS,
   type CatalogQueryState,
 } from "@/lib/catalog-query";
+import {
+  DEFAULT_COUNTRY,
+  getMarketConfig,
+  localizePath,
+  type MarketCountry,
+} from "@/lib/market";
 import type { CategoryDetail, CategoryItem, ProductType } from "@/types/catalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +25,7 @@ import { Separator } from "@/components/ui/separator";
 interface SharedFilterSectionsProps {
   idPrefix: string;
   basePath: string;
+  country: MarketCountry;
   state: CatalogQueryState;
   categories: CategoryItem[];
   lockedCategory?: CategoryDetail;
@@ -33,6 +40,7 @@ interface SharedFilterSectionsProps {
 
 function FilterSections({
   idPrefix,
+  country,
   state,
   categories,
   lockedCategory,
@@ -44,6 +52,9 @@ function FilterSections({
   onUpdateFilter,
   onNavigateLink,
 }: SharedFilterSectionsProps) {
+  const market = getMarketConfig(country);
+  const pricePresets = getPricePresets(country);
+
   const handlePriceFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
@@ -67,7 +78,7 @@ function FilterSections({
           <div className="space-y-1.5 pt-1">
             {lockedCategory.parent ? (
               <Link
-                href={`/categories/${lockedCategory.parent.slug}`}
+                href={localizePath(`/categories/${lockedCategory.parent.slug}`, country)}
                 onClick={onNavigateLink}
                 className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-accent"
               >
@@ -76,7 +87,7 @@ function FilterSections({
               </Link>
             ) : (
               <Link
-                href="/products"
+                href={localizePath("/products", country)}
                 onClick={onNavigateLink}
                 className="flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-accent"
               >
@@ -247,11 +258,11 @@ function FilterSections({
       {/* Price Range */}
       <fieldset className="space-y-3">
         <legend className="text-xs font-semibold tracking-wide text-foreground uppercase">
-          Price Range (INR)
+          Price Range ({market.currency})
         </legend>
 
         <div className="flex flex-wrap gap-1.5 pt-0.5">
-          {PRICE_PRESETS.map((preset) => {
+          {pricePresets.map((preset) => {
             const isSelected =
               state.minPrice === preset.minPrice &&
               state.maxPrice === preset.maxPrice;
@@ -286,7 +297,7 @@ function FilterSections({
 
         {isInstantMode ? (
           <form
-            key={`${state.minPrice ?? ""}-${state.maxPrice ?? ""}`}
+            key={`${country}-${state.minPrice ?? ""}-${state.maxPrice ?? ""}`}
             onSubmit={handlePriceFormSubmit}
             className="space-y-2.5 pt-1"
           >
@@ -296,7 +307,7 @@ function FilterSections({
                   htmlFor={`${idPrefix}-min-price`}
                   className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 >
-                  Min (₹)
+                  Min ({market.symbol})
                 </label>
                 <Input
                   id={`${idPrefix}-min-price`}
@@ -317,7 +328,7 @@ function FilterSections({
                   htmlFor={`${idPrefix}-max-price`}
                   className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 >
-                  Max (₹)
+                  Max ({market.symbol})
                 </label>
                 <Input
                   id={`${idPrefix}-max-price`}
@@ -345,7 +356,7 @@ function FilterSections({
                 htmlFor={`${idPrefix}-min-price`}
                 className="mb-1 block text-[11px] font-medium text-muted-foreground"
               >
-                Min (₹)
+                Min ({market.symbol})
               </label>
               <Input
                 id={`${idPrefix}-min-price`}
@@ -364,7 +375,7 @@ function FilterSections({
                 htmlFor={`${idPrefix}-max-price`}
                 className="mb-1 block text-[11px] font-medium text-muted-foreground"
               >
-                Max (₹)
+                Max ({market.symbol})
               </label>
               <Input
                 id={`${idPrefix}-max-price`}
@@ -424,6 +435,7 @@ function FilterSections({
 
 export interface CatalogFiltersProps {
   basePath: string;
+  country?: MarketCountry;
   state: CatalogQueryState;
   categories: CategoryItem[];
   lockedCategory?: CategoryDetail;
@@ -433,6 +445,7 @@ export interface CatalogFiltersProps {
 
 export function CatalogFiltersSidebar({
   basePath,
+  country = DEFAULT_COUNTRY,
   state,
   categories,
   lockedCategory,
@@ -479,6 +492,7 @@ export function CatalogFiltersSidebar({
         <FilterSections
           idPrefix="desktop-filter"
           basePath={basePath}
+          country={country}
           state={state}
           categories={categories}
           lockedCategory={lockedCategory}
@@ -492,6 +506,7 @@ export function CatalogFiltersSidebar({
 
 export function CatalogMobileFilters({
   basePath,
+  country = DEFAULT_COUNTRY,
   state,
   categories,
   lockedCategory,
@@ -620,6 +635,7 @@ export function CatalogMobileFilters({
               <FilterSections
                 idPrefix="mobile-filter"
                 basePath={basePath}
+                country={country}
                 state={draft}
                 categories={categories}
                 lockedCategory={lockedCategory}

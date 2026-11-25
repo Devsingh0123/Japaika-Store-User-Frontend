@@ -7,6 +7,7 @@ export interface BrandLogoProps {
   className?: string;
   size?: "sm" | "md" | "lg";
   preload?: boolean;
+  href?: string;
 }
 
 const sizeMap = {
@@ -37,6 +38,7 @@ export function BrandLogo({
   className,
   size = "md",
   preload = false,
+  href = "/",
 }: BrandLogoProps) {
   const dimensions = sizeMap[size];
   const imageLoadProps = preload
@@ -45,7 +47,7 @@ export function BrandLogo({
 
   return (
     <Link
-      href="/"
+      href={href}
       aria-label={`${siteConfig.name} — Home`}
       className={cn(
         "group inline-flex shrink-0 items-center gap-2 rounded-md py-0.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
