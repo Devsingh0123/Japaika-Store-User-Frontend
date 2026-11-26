@@ -2,18 +2,29 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getServerCurrentCustomer } from "@/lib/api/server-auth";
 import { parseCountryParam } from "@/lib/market";
-import { AccountDashboard } from "@/components/auth/account-dashboard";
+import { getSingleSearchParam } from "@/lib/utils";
+import {
+  AccountDashboard,
+  type AccountTab,
+} from "@/components/auth/account-dashboard";
 
 export const metadata: Metadata = {
   title: "My Account",
   description:
-    "View your verified Japaika account details and manage active authentication sessions.",
+    "Manage your Japaika profile, saved shipping addresses, and active authentication sessions.",
   robots: { index: false, follow: false },
 };
 
 interface AccountPageProps {
   params: Promise<{ country: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function parseAccountTab(raw: string | null): AccountTab {
+  if (raw === "addresses" || raw === "security") {
+    return raw;
+  }
+  return "profile";
 }
 
 export default async function AccountPage({
@@ -29,9 +40,10 @@ export default async function AccountPage({
   }
 
   const showWelcome =
-    resolvedSearchParams.welcome === "1" ||
-    (Array.isArray(resolvedSearchParams.welcome) &&
-      resolvedSearchParams.welcome[0] === "1");
+    getSingleSearchParam(resolvedSearchParams.welcome) === "1";
+  const initialTab = parseAccountTab(
+    getSingleSearchParam(resolvedSearchParams.tab)
+  );
 
   return (
     <AccountDashboard
@@ -39,6 +51,7 @@ export default async function AccountPage({
       initialUser={user}
       initialSuspended={isSuspended}
       showWelcome={showWelcome}
+      initialTab={initialTab}
     />
   );
 }

@@ -6,6 +6,18 @@ export const queryKeys = {
     all: ["auth"] as const,
     me: () => [...queryKeys.auth.all, "me"] as const,
   },
+  profile: {
+    all: ["profile"] as const,
+    detail: () => [...queryKeys.profile.all, "detail"] as const,
+  },
+  addresses: {
+    all: ["addresses"] as const,
+    list: (country?: MarketCountry) =>
+      [...queryKeys.addresses.all, "list", country ?? "ALL"] as const,
+    detail: (id: string) => [...queryKeys.addresses.all, "detail", id] as const,
+    lookup: (country: MarketCountry, postalCode: string) =>
+      [...queryKeys.addresses.all, "lookup", country, postalCode] as const,
+  },
   catalog: {
     all: ["catalog"] as const,
     categories: (country: MarketCountry) =>

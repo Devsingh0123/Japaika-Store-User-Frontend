@@ -7,36 +7,42 @@ import {
   ArrowRight,
   CheckCircle2,
   LogOut,
-  Mail,
+  MapPin,
   ShieldAlert,
   ShieldCheck,
+  User,
 } from "lucide-react";
 import { isApiClientError } from "@/lib/api/axios";
-import { formatAuthTimestamp } from "@/lib/auth-helpers";
 import {
   DEFAULT_COUNTRY,
   localizePath,
   type MarketCountry,
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
-import type { CustomerUser } from "@/types/auth";
+import { cn } from "@/lib/utils";
 import {
   useAuthSession,
   useLogoutAllMutation,
   useLogoutMutation,
 } from "@/hooks/use-auth";
+import { useAddressesQuery, useProfileQuery } from "@/hooks/use-profile";
+import type { CustomerUser } from "@/types/auth";
+import { AddressBookSection } from "@/components/account/address-book-section";
+import { ProfileFormCard } from "@/components/account/profile-form-card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { cn } from "@/lib/utils";
+
+export type AccountTab = "profile" | "addresses" | "security";
 
 export interface AccountDashboardProps {
   country?: MarketCountry;
   initialUser: CustomerUser | null;
   initialSuspended?: boolean;
   showWelcome?: boolean;
+  initialTab?: AccountTab;
 }
 
 export function AccountDashboard({
@@ -44,6 +50,7 @@ export function AccountDashboard({
   initialUser,
   initialSuspended = false,
   showWelcome = false,
+  initialTab = "profile",
 }: AccountDashboardProps) {
   const router = useRouter();
   const {
@@ -56,6 +63,7 @@ export function AccountDashboard({
   const logoutMutation = useLogoutMutation();
   const logoutAllMutation = useLogoutAllMutation();
 
+  const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
   const [recoveryDone, setRecoveryDone] = useState(
     Boolean(initialUser || initialSuspended)
   );
@@ -68,10 +76,19 @@ export function AccountDashboard({
   const recoveryPromiseRef = useRef<Promise<CustomerUser | null> | null>(null);
   const isSigningOutRef = useRef(false);
 
-  const activeUser = ctxUser ?? initialUser;
+  const sessionUser = ctxUser ?? initialUser;
   const isSuspended = initialSuspended || ctxStatus === "suspended";
 
-  // 1. Sync SSR-verified user into AuthContext once per user ID
+  const profileQuery = useProfileQuery(Boolean(sessionUser) && !isSuspended);
+  const addressesQuery = useAddressesQuery({
+    enabled: Boolean(sessionUser) && !isSuspended,
+  });
+
+  const activeUser = profileQuery.data?.user ?? sessionUser;
+  const defaultAddress = profileQuery.data?.defaultAddress ?? null;
+  const addressCount = addressesQuery.data?.length ?? 0;
+
+  // 1. Sync SSR-verified user into Redux authSlice once per user ID
   useEffect(() => {
     if (!initialUser || syncedInitialUserIdRef.current === initialUser.id) {
       return;
@@ -125,6 +142,19 @@ export function AccountDashboard({
     ctxStatus,
     router,
   ]);
+
+  const handleSelectTab = (nextTab: AccountTab) => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "profile") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", nextTab);
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+    }
+  };
 
   const handleSignOut = async () => {
     isSigningOutRef.current = true;
@@ -210,8 +240,6 @@ export function AccountDashboard({
   }
 
   const fullName = activeUser.fullName?.trim() || null;
-  const memberSince = formatAuthTimestamp(activeUser.createdAt);
-  const lastLogin = formatAuthTimestamp(activeUser.lastLoginAt);
 
   return (
     <Container className="py-8 sm:py-12 lg:py-16">
@@ -247,7 +275,9 @@ export function AccountDashboard({
               Signed in as{" "}
               {fullName ? (
                 <>
-                  <span className="font-medium text-foreground">{fullName}</span>{" "}
+                  <span className="font-medium text-foreground">
+                    {fullName}
+                  </span>{" "}
                   <span className="text-muted-foreground/80">
                     ({activeUser.email})
                   </span>
@@ -272,190 +302,204 @@ export function AccountDashboard({
           </Link>
         </div>
 
-        {/* Main 2-Column Content */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* Account Overview */}
-          <section
-            aria-labelledby="account-overview-heading"
-            className="space-y-5 rounded-2xl border border-border bg-card p-6 sm:p-7 lg:col-span-7"
-          >
-            <div className="flex items-center gap-2.5 border-b border-border/75 pb-4">
-              <Mail aria-hidden="true" className="size-5 text-accent" />
-              <h2
-                id="account-overview-heading"
-                className="font-heading text-2xl font-medium text-foreground"
+        {/* Account Section Tabs */}
+        <div
+          role="tablist"
+          aria-label="Account sections"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto border-b border-border pb-px"
+        >
+          {(
+            [
+              {
+                id: "profile" as const,
+                label: "Profile",
+                icon: User,
+                badge: null,
+              },
+              {
+                id: "addresses" as const,
+                label: "Address Book",
+                icon: MapPin,
+                badge: addressCount > 0 ? String(addressCount) : null,
+              },
+              {
+                id: "security" as const,
+                label: "Sessions & Security",
+                icon: ShieldCheck,
+                badge: null,
+              },
+            ]
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`account-tab-${tab.id}`}
+                aria-selected={isSelected}
+                aria-controls={`account-panel-${tab.id}`}
+                onClick={() => handleSelectTab(tab.id)}
+                className={cn(
+                  "relative inline-flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40",
+                  isSelected
+                    ? "border-accent text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
               >
-                Account Details
-              </h2>
-            </div>
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    "size-4",
+                    isSelected ? "text-accent" : "text-muted-foreground"
+                  )}
+                />
+                <span>{tab.label}</span>
+                {tab.badge ? (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-foreground tabular-nums">
+                    {tab.badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
 
-            <dl className="divide-y divide-border/75">
-              <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                  Email Address
-                </dt>
-                <dd className="text-sm font-medium text-foreground sm:col-span-8">
-                  {activeUser.email}
-                </dd>
-              </div>
-
-              {activeUser.fullName ? (
-                <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                  <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                    Full Name
-                  </dt>
-                  <dd className="text-sm font-medium text-foreground sm:col-span-8">
-                    {activeUser.fullName}
-                  </dd>
-                </div>
-              ) : null}
-
-              {activeUser.phone ? (
-                <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                  <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                    Phone
-                  </dt>
-                  <dd className="text-sm font-medium text-foreground sm:col-span-8">
-                    {activeUser.phone}
-                  </dd>
-                </div>
-              ) : null}
-
-              <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                  Verification Status
-                </dt>
-                <dd className="text-sm font-medium text-success sm:col-span-8">
-                  {activeUser.isEmailVerified ? "Email Verified" : "Pending"}
-                </dd>
-              </div>
-
-              {memberSince ? (
-                <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                  <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                    Member Since
-                  </dt>
-                  <dd className="text-sm text-foreground sm:col-span-8">
-                    {memberSince}
-                  </dd>
-                </div>
-              ) : null}
-
-              {lastLogin ? (
-                <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:gap-4">
-                  <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase sm:col-span-4">
-                    Last Sign-In
-                  </dt>
-                  <dd className="text-sm text-foreground sm:col-span-8">
-                    {lastLogin}
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-
-            <StatusBanner variant="info" title="Upcoming Account Modules">
-              Profile updates, saved addresses, order history, and wishlist
-              management will open in subsequent storefront milestones once their
-              backend APIs go live.
-            </StatusBanner>
-          </section>
-
-          {/* Session & Security Controls */}
-          <section
-            aria-labelledby="account-security-heading"
-            className="flex flex-col justify-between space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-7 lg:col-span-5"
+        {/* Tab Panels */}
+        {activeTab === "profile" ? (
+          <div
+            role="tabpanel"
+            id="account-panel-profile"
+            aria-labelledby="account-tab-profile"
           >
-            <div className="space-y-4">
-              <div className="flex items-center gap-2.5 border-b border-border/75 pb-4">
-                <ShieldCheck aria-hidden="true" className="size-5 text-accent" />
-                <h2
-                  id="account-security-heading"
-                  className="font-heading text-2xl font-medium text-foreground"
-                >
-                  Sessions &amp; Security
-                </h2>
-              </div>
+            <ProfileFormCard
+              key={`${activeUser.id}:${activeUser.fullName ?? ""}:${activeUser.phone ?? ""}`}
+              user={activeUser}
+              defaultAddress={defaultAddress}
+              onManageAddresses={() => handleSelectTab("addresses")}
+            />
+          </div>
+        ) : null}
 
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Your session uses encrypted, HTTP-only authentication cookies
-                with automatic token rotation. Sign out below on shared devices
-                or revoke every active session at once.
-              </p>
+        {activeTab === "addresses" ? (
+          <div
+            role="tabpanel"
+            id="account-panel-addresses"
+            aria-labelledby="account-tab-addresses"
+          >
+            <AddressBookSection country={country} user={activeUser} />
+          </div>
+        ) : null}
 
-              <div className="space-y-3 pt-2">
-                <Button
-                  type="button"
-                  variant="default"
-                  size="lg"
-                  isLoading={isLoggingOut}
-                  disabled={isLoggingOutAll}
-                  onClick={() => void handleSignOut()}
-                  className="h-11 w-full gap-2"
-                >
-                  <LogOut aria-hidden="true" className="size-4" />
-                  <span>Sign Out</span>
-                </Button>
+        {activeTab === "security" ? (
+          <div
+            role="tabpanel"
+            id="account-panel-security"
+            aria-labelledby="account-tab-security"
+            className="max-w-2xl"
+          >
+            <section
+              aria-labelledby="account-security-heading"
+              className="flex flex-col justify-between space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-7"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-border/75 pb-4">
+                  <ShieldCheck
+                    aria-hidden="true"
+                    className="size-5 text-accent"
+                  />
+                  <h2
+                    id="account-security-heading"
+                    className="font-heading text-2xl font-medium text-foreground"
+                  >
+                    Sessions &amp; Security
+                  </h2>
+                </div>
 
-                {!confirmLogoutAll ? (
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Your session uses encrypted, HTTP-only authentication cookies
+                  with automatic token rotation. Sign out below on shared
+                  devices or revoke every active session at once.
+                </p>
+
+                <div className="space-y-3 pt-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="default"
                     size="lg"
-                    disabled={isLoggingOut || isLoggingOutAll}
-                    onClick={() => setConfirmLogoutAll(true)}
-                    className="h-11 w-full gap-2"
+                    isLoading={isLoggingOut}
+                    disabled={isLoggingOutAll}
+                    onClick={() => void handleSignOut()}
+                    className="h-11 w-full gap-2 sm:w-auto sm:min-w-52"
                   >
-                    <ShieldAlert aria-hidden="true" className="size-4" />
-                    <span>Sign Out From All Devices</span>
+                    <LogOut aria-hidden="true" className="size-4" />
+                    <span>Sign Out</span>
                   </Button>
-                ) : (
-                  <div
-                    role="region"
-                    aria-label="Confirm sign out from all devices"
-                    className="space-y-3 rounded-xl border border-destructive/30 bg-destructive-soft/60 p-4"
-                  >
-                    <p className="text-xs font-medium leading-relaxed text-foreground">
-                      This will end your active session across all browsers and
-                      devices immediately. Continue?
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        isLoading={isLoggingOutAll}
-                        onClick={() => void handleSignOutAll()}
-                        className="min-h-10 flex-1"
-                      >
-                        Confirm Sign Out All
-                      </Button>
+
+                  <div>
+                    {!confirmLogoutAll ? (
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
-                        disabled={isLoggingOutAll}
-                        onClick={() => setConfirmLogoutAll(false)}
-                        className="min-h-10"
+                        size="lg"
+                        disabled={isLoggingOut || isLoggingOutAll}
+                        onClick={() => setConfirmLogoutAll(true)}
+                        className="h-11 w-full gap-2 sm:w-auto sm:min-w-52"
                       >
-                        Cancel
+                        <ShieldAlert aria-hidden="true" className="size-4" />
+                        <span>Sign Out From All Devices</span>
                       </Button>
-                    </div>
+                    ) : (
+                      <div
+                        role="region"
+                        aria-label="Confirm sign out from all devices"
+                        className="space-y-3 rounded-xl border border-destructive/30 bg-destructive-soft/60 p-4"
+                      >
+                        <p className="text-xs font-medium leading-relaxed text-foreground">
+                          This will end your active session across all browsers
+                          and devices immediately. Continue?
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            isLoading={isLoggingOutAll}
+                            onClick={() => void handleSignOutAll()}
+                            className="min-h-10 flex-1"
+                          >
+                            Confirm Sign Out All
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isLoggingOutAll}
+                            onClick={() => setConfirmLogoutAll(false)}
+                            className="min-h-10"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
-            </div>
 
-            <div className="border-t border-border/75 pt-4 text-xs leading-relaxed text-muted-foreground">
-              Support inquiries:{" "}
-              <a
-                href={`mailto:${siteConfig.supportEmail}`}
-                className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
-              >
-                {siteConfig.supportEmail}
-              </a>
-            </div>
-          </section>
-        </div>
+              <div className="border-t border-border/75 pt-4 text-xs leading-relaxed text-muted-foreground">
+                Support inquiries:{" "}
+                <a
+                  href={`mailto:${siteConfig.supportEmail}`}
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
+                >
+                  {siteConfig.supportEmail}
+                </a>
+              </div>
+            </section>
+          </div>
+        ) : null}
       </div>
     </Container>
   );

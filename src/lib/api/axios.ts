@@ -262,3 +262,24 @@ export async function apiPost<T, B = unknown>(
   );
   return unwrapApiData(response);
 }
+
+export async function apiPatch<T, B = unknown>(
+  url: string,
+  body?: B,
+  config?: AxiosRequestConfig
+): Promise<T> {
+  const response = await apiClient.patch<ApiSuccessResponse<T>>(
+    url,
+    body,
+    config
+  );
+  return unwrapApiData(response);
+}
+
+export async function apiDelete<T>(
+  url: string,
+  config?: AxiosRequestConfig
+): Promise<T> {
+  const response = await apiClient.delete<ApiSuccessResponse<T>>(url, config);
+  return unwrapApiData(response);
+}
