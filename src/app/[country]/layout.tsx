@@ -7,6 +7,7 @@ import {
   SiteHeader,
 } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 
 interface CountryLayoutProps {
   children: ReactNode;
@@ -39,6 +40,8 @@ export default async function CountryLayout({
       <Suspense fallback={null}>
         <SiteFooter country={country} />
       </Suspense>
+
+      <CartDrawer country={country} />
     </>
   );
 }

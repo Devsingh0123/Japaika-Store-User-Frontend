@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,9 +10,11 @@ import {
   Heart,
   LogOut,
   Search,
+  ShoppingBag,
   User,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { getCustomerInitials } from "@/lib/auth-helpers";
 import {
@@ -23,7 +25,12 @@ import {
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import type { CategoryItem } from "@/types/catalog";
-import { useAuth } from "@/components/auth/auth-context";
+import { useAuthSession, useLogoutMutation } from "@/hooks/use-auth";
+import { useCartBadge } from "@/hooks/use-cart";
+import { useWishlistBadge } from "@/hooks/use-wishlist";
+import { formatBadgeCount } from "@/lib/format";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { closeMobileNav } from "@/store/slices/ui.slice";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { CountrySelector } from "@/components/layout/country-selector";
 import { Button } from "@/components/ui/button";
@@ -31,23 +38,33 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 
 export interface MobileNavDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
   categories: CategoryItem[];
   country?: MarketCountry;
   loginHref?: string;
 }
 
 export function MobileNavDrawer({
-  isOpen,
-  onClose,
   categories,
   country = DEFAULT_COUNTRY,
   loginHref,
 }: MobileNavDrawerProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, status: authStatus, signOut } = useAuth();
+  const dispatch = useAppDispatch();
+  const isOpen = useAppSelector((state) => state.ui.mobileNavOpen);
+  const { user, status: authStatus } = useAuthSession();
+  const logoutMutation = useLogoutMutation();
+  const { itemCount: cartCount, isHydrated: isCartHydrated } =
+    useCartBadge(country);
+  const formattedCartCount = isCartHydrated ? formatBadgeCount(cartCount) : "";
+  const { itemCount: wishlistCount, isHydrated: isWishlistHydrated } =
+    useWishlistBadge(country);
+  const formattedWishlistCount = isWishlistHydrated
+    ? formatBadgeCount(wishlistCount)
+    : "";
+  const onClose = useCallback(() => {
+    dispatch(closeMobileNav());
+  }, [dispatch]);
   const resolvedLoginHref = loginHref ?? localizePath("/login", country);
   const searchBasePath = localizePath("/search", country);
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(
@@ -94,7 +111,11 @@ export function MobileNavDrawer({
   };
 
   const handleDrawerSignOut = async () => {
-    await signOut();
+    try {
+      await logoutMutation.mutateAsync();
+    } catch {
+      // onSettled clears local session cleanly
+    }
     onClose();
     if (stripCountryPrefix(pathname).startsWith("/account")) {
       router.replace(localizePath("/login?loggedOut=1", country));
@@ -102,24 +123,30 @@ export function MobileNavDrawer({
     router.refresh();
   };
 
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <div className="fixed inset-0 z-50 lg:hidden">
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className="animate-in fade-in-0 duration-200 fixed inset-0 bg-primary/40 backdrop-blur-[1px]"
-      />
+    <AnimatePresence>
+      {isOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            onClick={onClose}
+            className="fixed inset-0 bg-primary/40 backdrop-blur-[1px]"
+          />
 
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Mobile navigation menu"
-        className="animate-in slide-in-from-left duration-200 fixed inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-background shadow-xl"
-      >
+          <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation menu"
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-y-0 left-0 flex w-[85vw] max-w-sm flex-col bg-background shadow-xl"
+          >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <BrandLogo size="sm" href={localizePath("/", country)} />
               <Button
@@ -314,12 +341,40 @@ export function MobileNavDrawer({
 
               <div className="space-y-1">
                 <Link
+                  href={localizePath("/cart", country)}
+                  onClick={onClose}
+                  className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <ShoppingBag
+                      aria-hidden="true"
+                      className="size-4 text-accent"
+                    />
+                    <span>Shopping Cart</span>
+                  </span>
+                  {formattedCartCount ? (
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground tabular-nums">
+                      {formattedCartCount}
+                    </span>
+                  ) : null}
+                </Link>
+                <Link
                   href={localizePath("/wishlist", country)}
                   onClick={onClose}
-                  className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                  className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >
-                  <Heart aria-hidden="true" className="size-4 text-muted-foreground" />
-                  Saved Wishlist
+                  <span className="flex items-center gap-2.5">
+                    <Heart
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
+                    <span>Saved Wishlist</span>
+                  </span>
+                  {formattedWishlistCount ? (
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+                      {formattedWishlistCount}
+                    </span>
+                  ) : null}
                 </Link>
                 <Link
                   href={localizePath("/#japaika-standard", country)}
@@ -347,7 +402,9 @@ export function MobileNavDrawer({
           <p className="mt-0.5">{siteConfig.supportHours}</p>
         </div>
       </div>
-    </aside>
+    </motion.aside>
   </div>
+      ) : null}
+    </AnimatePresence>
   );
 }

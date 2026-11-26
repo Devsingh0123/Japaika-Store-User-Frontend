@@ -1,5 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
+import axios from "axios";
+import { createServerAxios } from "@/lib/api/axios";
 import { serverEnv } from "@/lib/env.server";
 import type { ApiErrorResponse, ApiSuccessResponse } from "@/types/api";
 import type { AuthSessionData, CustomerUser } from "@/types/auth";
@@ -12,8 +14,8 @@ export interface ServerCustomerResult {
 }
 
 /**
- * Reads the customer access HttpOnly cookie during SSR and validates it via `GET /auth/me`.
- * Strictly uncached (`cache: "no-store"`) so authenticated state never leaks across users.
+ * Reads the customer access HttpOnly cookie during SSR and validates it via `GET /auth/me`
+ * using a stateless server Axios instance so authenticated state never leaks across users.
  */
 export async function getServerCurrentCustomer(): Promise<ServerCustomerResult> {
   const cookieStore = await cookies();
@@ -23,34 +25,18 @@ export async function getServerCurrentCustomer(): Promise<ServerCustomerResult> 
     return { user: null, isSuspended: false };
   }
 
+  const client = createServerAxios({
+    baseURL: serverEnv.apiUrl,
+    timeoutMs: 2500,
+    cookieHeader: `${ACCESS_COOKIE_NAME}=${accessToken}`,
+  });
+
   try {
-    const response = await fetch(`${serverEnv.apiUrl}/auth/me`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        Cookie: `${ACCESS_COOKIE_NAME}=${accessToken}`,
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(2500),
-    });
-
-    if (response.status === 403) {
-      const errorPayload = (await response
-        .json()
-        .catch(() => null)) as Partial<ApiErrorResponse> | null;
-      return {
-        user: null,
-        isSuspended: errorPayload?.error?.code === "ACCOUNT_SUSPENDED",
-      };
-    }
-
-    if (!response.ok) {
-      return { user: null, isSuspended: false };
-    }
-
-    const payload = (await response.json()) as Partial<
-      ApiSuccessResponse<AuthSessionData>
-    >;
+    const response =
+      await client.get<Partial<ApiSuccessResponse<AuthSessionData>>>(
+        "/auth/me"
+      );
+    const payload = response.data;
 
     if (!payload?.success || !payload.data?.user) {
       return { user: null, isSuspended: false };
@@ -60,7 +46,15 @@ export async function getServerCurrentCustomer(): Promise<ServerCustomerResult> 
       user: payload.data.user,
       isSuspended: false,
     };
-  } catch {
+  } catch (error) {
+    if (axios.isAxiosError<Partial<ApiErrorResponse>>(error)) {
+      if (error.response?.status === 403) {
+        return {
+          user: null,
+          isSuspended: error.response.data?.error?.code === "ACCOUNT_SUSPENDED",
+        };
+      }
+    }
     return { user: null, isSuspended: false };
   }
 }

@@ -11,6 +11,7 @@ import { localizePath } from "@/lib/market";
 import type { ProductListItem } from "@/types/catalog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
 const BADGE_WRAPPER_CLASSES = {
   sm: "inset-x-3 top-3 gap-2",
@@ -168,6 +169,14 @@ export function ProductCard({
           discountPercent={pricing.discountPercent}
           showCertificateBadge={showCertificateBadge}
           compactCertificate
+        />
+
+        <WishlistToggleButton
+          variant="card"
+          country={pricing.country}
+          productId={product.id}
+          slug={slug}
+          productName={name}
         />
       </div>
 

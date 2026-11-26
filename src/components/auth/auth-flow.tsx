@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { requestOtp, verifyOtp } from "@/lib/api/auth";
 import {
   DEFAULT_OTP_COOLDOWN_SECONDS,
   DEFAULT_OTP_EXPIRY_SECONDS,
@@ -31,7 +30,11 @@ import {
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/components/auth/auth-context";
+import {
+  useAuthSession,
+  useRequestOtpMutation,
+  useVerifyOtpMutation,
+} from "@/hooks/use-auth";
 import { OtpCodeInput } from "@/components/auth/otp-code-input";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -54,8 +57,9 @@ export function AuthFlow({
   initialSuspended = false,
 }: AuthFlowProps) {
   const router = useRouter();
-  const { status: authStatus, suspendedMessage, setAuthenticatedUser } =
-    useAuth();
+  const { status: authStatus, suspendedMessage } = useAuthSession();
+  const requestOtpMutation = useRequestOtpMutation();
+  const verifyOtpMutation = useVerifyOtpMutation();
 
   const [step, setStep] = useState<"email" | "otp">("email");
   const [emailInput, setEmailInput] = useState("");
@@ -66,8 +70,8 @@ export function AuthFlow({
   );
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
-  const [isSending, setIsSending] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
+  const isSending = requestOtpMutation.isPending;
+  const isVerifying = verifyOtpMutation.isPending;
 
   const [emailError, setEmailError] = useState<string | null>(null);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -118,10 +122,11 @@ export function AuthFlow({
     }
 
     const normalized = normalizeAuthEmail(candidateEmail);
-    setIsSending(true);
 
     try {
-      const response = await requestOtp({ email: normalized });
+      const response = await requestOtpMutation.mutateAsync({
+        email: normalized,
+      });
       setSubmittedEmail(response.email || normalized);
       setEmailInput(response.email || normalized);
       setExpiresInSeconds(
@@ -155,8 +160,6 @@ export function AuthFlow({
       } else {
         setFormError(parsed.message);
       }
-    } finally {
-      setIsSending(false);
     }
   };
 
@@ -172,16 +175,13 @@ export function AuthFlow({
       return;
     }
 
-    setIsVerifying(true);
-
     try {
-      const result = await verifyOtp({
+      hasSubmittedVerifyRef.current = true;
+      const result = await verifyOtpMutation.mutateAsync({
         email: submittedEmail,
         otp: cleanOtp,
       });
 
-      hasSubmittedVerifyRef.current = true;
-      setAuthenticatedUser(result.user);
       const accountPath = localizePath("/account", country);
       const destination =
         result.isNewUser && nextPath === accountPath
@@ -189,6 +189,7 @@ export function AuthFlow({
           : nextPath;
       router.replace(destination);
     } catch (error) {
+      hasSubmittedVerifyRef.current = false;
       const parsed = parseAuthError(error);
       if (parsed.isSuspended) {
         setIsSuspendedError(true);
@@ -202,8 +203,6 @@ export function AuthFlow({
       } else {
         setFormError(parsed.message);
       }
-    } finally {
-      setIsVerifying(false);
     }
   };
 

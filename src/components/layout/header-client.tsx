@@ -21,6 +21,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { formatBadgeCount } from "@/lib/format";
 import {
@@ -34,7 +35,16 @@ import {
   type MarketCountry,
 } from "@/lib/market";
 import type { CategoryItem } from "@/types/catalog";
-import { useAuth } from "@/components/auth/auth-context";
+import { useAuthSession, useLogoutMutation } from "@/hooks/use-auth";
+import { useCartBadge } from "@/hooks/use-cart";
+import { useWishlistBadge } from "@/hooks/use-wishlist";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  closeAllShellOverlays,
+  closeSearchPanel,
+  openMobileNav,
+  toggleSearchPanel,
+} from "@/store/slices/ui.slice";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +55,6 @@ import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 export interface HeaderClientProps {
   categories: CategoryItem[];
   country?: MarketCountry;
-  cartCount?: number;
 }
 
 const MAX_DESKTOP_CATEGORIES = 6;
@@ -54,7 +63,6 @@ const subscribeNoop = () => () => {};
 export function HeaderClient({
   categories,
   country = DEFAULT_COUNTRY,
-  cartCount = 0,
 }: HeaderClientProps) {
   const isHydrated = useSyncExternalStore(
     subscribeNoop,
@@ -64,9 +72,19 @@ export function HeaderClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, status: authStatus, signOut } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const { user, status: authStatus } = useAuthSession();
+  const logoutMutation = useLogoutMutation();
+  const {
+    itemCount: cartCount,
+    isHydrated: isCartHydrated,
+    isDrawerOpen: cartDrawerOpen,
+    openDrawer: handleOpenCartDrawer,
+  } = useCartBadge(country);
+  const { itemCount: wishlistCount, isHydrated: isWishlistHydrated } =
+    useWishlistBadge(country);
+  const mobileMenuOpen = useAppSelector((state) => state.ui.mobileNavOpen);
+  const searchOpen = useAppSelector((state) => state.ui.searchPanelOpen);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -84,44 +102,42 @@ export function HeaderClient({
   const searchBasePath = localizePath("/search", country);
 
   const desktopCategories = categories.slice(0, MAX_DESKTOP_CATEGORIES);
-  const formattedCartCount = formatBadgeCount(cartCount);
+  const displayCartCount = isHydrated && isCartHydrated ? cartCount : 0;
+  const formattedCartCount = formatBadgeCount(displayCartCount);
   const cartAriaLabel =
-    cartCount > 0
-      ? `Shopping cart with ${cartCount} ${cartCount === 1 ? "item" : "items"}`
+    displayCartCount > 0
+      ? `Shopping cart with ${displayCartCount} ${displayCartCount === 1 ? "item" : "items"}`
       : "Shopping cart";
 
-  const openMobileMenu = useCallback(() => {
-    setMobileMenuOpen(true);
-    setSearchOpen(false);
-  }, []);
+  const displayWishlistCount =
+    isHydrated && isWishlistHydrated ? wishlistCount : 0;
+  const formattedWishlistCount = formatBadgeCount(displayWishlistCount);
+  const wishlistAriaLabel =
+    displayWishlistCount > 0
+      ? `Wishlist with ${displayWishlistCount} saved ${displayWishlistCount === 1 ? "item" : "items"}`
+      : "Wishlist";
 
-  const handleCloseMobileMenu = useCallback(() => {
-    setMobileMenuOpen(false);
-  }, []);
+  const handleOpenMobileMenu = useCallback(() => {
+    dispatch(openMobileNav());
+  }, [dispatch]);
 
-  const toggleSearch = useCallback(() => {
-    setSearchOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setMobileMenuOpen(false);
-      }
-      return next;
-    });
-  }, []);
+  const handleToggleSearch = useCallback(() => {
+    dispatch(toggleSearchPanel());
+  }, [dispatch]);
 
   const handleSearchSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const formData = new FormData(event.currentTarget);
       const query = String(formData.get("q") ?? "").trim();
-      setSearchOpen(false);
+      dispatch(closeSearchPanel());
       router.push(
         query
           ? `${searchBasePath}?q=${encodeURIComponent(query)}`
           : searchBasePath
       );
     },
-    [router, searchBasePath]
+    [dispatch, router, searchBasePath]
   );
 
   useEffect(() => {
@@ -143,7 +159,7 @@ export function HeaderClient({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpenDropdownId(null);
-        setSearchOpen(false);
+        dispatch(closeAllShellOverlays());
         setAccountMenuOpen(false);
       }
     }
@@ -167,16 +183,20 @@ export function HeaderClient({
       document.removeEventListener("keydown", handleKeyDown);
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [dispatch]);
 
   const handleHeaderSignOut = useCallback(async () => {
     setAccountMenuOpen(false);
-    await signOut();
+    try {
+      await logoutMutation.mutateAsync();
+    } catch {
+      // onSettled clears local session cleanly
+    }
     if (strippedPathname.startsWith("/account")) {
       router.replace(localizePath("/login?loggedOut=1", country));
     }
     router.refresh();
-  }, [signOut, strippedPathname, country, router]);
+  }, [logoutMutation, strippedPathname, country, router]);
 
   return (
     <>
@@ -194,7 +214,7 @@ export function HeaderClient({
                 type="button"
                 variant="ghost"
                 size="icon-touch"
-                onClick={openMobileMenu}
+                onClick={handleOpenMobileMenu}
                 aria-label="Open navigation menu"
                 aria-expanded={mobileMenuOpen}
               >
@@ -296,36 +316,42 @@ export function HeaderClient({
                           </button>
                         </div>
 
-                        {isDropdownOpen ? (
-                          <div
-                            id={`desktop-menu-${category.id}`}
-                            className="animate-in fade-in-0 slide-in-from-top-1 duration-150 absolute left-0 top-full z-50 min-w-56 pt-1.5"
-                          >
-                            <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
-                              <Link
-                                href={localizePath(`/categories/${category.slug}`, country)}
-                                onClick={() => setOpenDropdownId(null)}
-                                className="block rounded-lg px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
-                              >
-                                Explore All {category.name}
-                              </Link>
-                              <div className="my-1 h-px bg-border" />
-                              <ul className="space-y-0.5">
-                                {category.subcategories.map((sub) => (
-                                  <li key={sub.id}>
-                                    <Link
-                                      href={localizePath(`/categories/${sub.slug}`, country)}
-                                      onClick={() => setOpenDropdownId(null)}
-                                      className="block rounded-lg px-3 py-2 text-sm text-foreground/90 transition-colors hover:bg-secondary hover:text-primary"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          </div>
-                        ) : null}
+                        <AnimatePresence>
+                          {isDropdownOpen ? (
+                            <motion.div
+                              id={`desktop-menu-${category.id}`}
+                              initial={{ opacity: 0, y: -4 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -4 }}
+                              transition={{ duration: 0.14, ease: "easeOut" }}
+                              className="absolute left-0 top-full z-50 min-w-56 pt-1.5"
+                            >
+                              <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
+                                <Link
+                                  href={localizePath(`/categories/${category.slug}`, country)}
+                                  onClick={() => setOpenDropdownId(null)}
+                                  className="block rounded-lg px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
+                                >
+                                  Explore All {category.name}
+                                </Link>
+                                <div className="my-1 h-px bg-border" />
+                                <ul className="space-y-0.5">
+                                  {category.subcategories.map((sub) => (
+                                    <li key={sub.id}>
+                                      <Link
+                                        href={localizePath(`/categories/${sub.slug}`, country)}
+                                        onClick={() => setOpenDropdownId(null)}
+                                        className="block rounded-lg px-3 py-2 text-sm text-foreground/90 transition-colors hover:bg-secondary hover:text-primary"
+                                      >
+                                        {sub.name}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </motion.div>
+                          ) : null}
+                        </AnimatePresence>
                       </div>
                     );
                   })
@@ -348,7 +374,7 @@ export function HeaderClient({
                 type="button"
                 variant="ghost"
                 size="icon-touch"
-                onClick={toggleSearch}
+                onClick={handleToggleSearch}
                 aria-label={searchOpen ? "Close search" : "Search catalog"}
                 aria-expanded={searchOpen}
                 aria-controls="header-search-panel"
@@ -362,10 +388,28 @@ export function HeaderClient({
 
               <Link
                 href={localizePath("/wishlist", country)}
-                aria-label="Wishlist"
-                className="hidden size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:inline-flex"
+                aria-label={wishlistAriaLabel}
+                className={cn(
+                  "relative hidden size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:inline-flex",
+                  strippedPathname === "/wishlist" && "text-accent"
+                )}
               >
                 <Heart aria-hidden="true" className="size-5" />
+                <span aria-live="polite" aria-atomic="true" className="sr-only">
+                  {wishlistAriaLabel}
+                </span>
+                {formattedWishlistCount ? (
+                  <motion.span
+                    key={formattedWishlistCount}
+                    initial={{ scale: 0.75, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    aria-hidden="true"
+                    className="absolute right-1.5 top-1.5 flex min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-primary-foreground tabular-nums"
+                  >
+                    {formattedWishlistCount}
+                  </motion.span>
+                ) : null}
               </Link>
 
               {isHydrated && authStatus === "authenticated" && user ? (
@@ -394,11 +438,16 @@ export function HeaderClient({
                     </span>
                   </button>
 
-                  {accountMenuOpen ? (
-                    <div
-                      id="header-account-menu"
-                      className="animate-in fade-in-0 slide-in-from-top-1 duration-150 absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-border bg-popover p-2 shadow-lg"
-                    >
+                  <AnimatePresence>
+                    {accountMenuOpen ? (
+                      <motion.div
+                        id="header-account-menu"
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.14, ease: "easeOut" }}
+                        className="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-border bg-popover p-2 shadow-lg"
+                      >
                       <div className="border-b border-border/80 px-3 py-2.5">
                         {user.fullName?.trim() ? (
                           <>
@@ -443,8 +492,9 @@ export function HeaderClient({
                           <span>Sign Out</span>
                         </button>
                       </div>
-                    </div>
-                  ) : null}
+                    </motion.div>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
               ) : (
                 <Link
@@ -460,9 +510,16 @@ export function HeaderClient({
                 </Link>
               )}
 
-              <Link
-                href={localizePath("/cart", country)}
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenDropdownId(null);
+                  setAccountMenuOpen(false);
+                  handleOpenCartDrawer();
+                }}
                 aria-label={cartAriaLabel}
+                aria-haspopup="dialog"
+                aria-expanded={cartDrawerOpen}
                 className="relative inline-flex size-11 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
               >
                 <ShoppingBag aria-hidden="true" className="size-5" />
@@ -470,61 +527,69 @@ export function HeaderClient({
                   {cartAriaLabel}
                 </span>
                 {formattedCartCount ? (
-                  <span
+                  <motion.span
+                    key={formattedCartCount}
+                    initial={{ scale: 0.75, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
                     aria-hidden="true"
                     className="absolute right-1.5 top-1.5 flex min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-accent-foreground tabular-nums"
                   >
                     {formattedCartCount}
-                  </span>
+                  </motion.span>
                 ) : null}
-              </Link>
+              </button>
             </div>
           </div>
         </Container>
 
         {/* Expandable GET Search Panel */}
-        {searchOpen ? (
-          <div
-            id="header-search-panel"
-            className="animate-in fade-in-0 slide-in-from-top-1 duration-150 border-t border-border bg-card"
-          >
-            <Container className="py-3.5">
-              <form
-                method="get"
-                action={searchBasePath}
-                role="search"
-                onSubmit={handleSearchSubmit}
-                className="mx-auto flex max-w-2xl items-center gap-2"
-              >
-                <label htmlFor="header-search-input" className="sr-only">
-                  Search products
-                </label>
-                <div className="relative flex-1">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
-                    ref={searchInputRef}
-                    id="header-search-input"
-                    name="q"
-                    type="search"
-                    placeholder="Search Yellow Sapphire, Rudraksha, Yantras, or SKU..."
-                    className="pl-10"
-                  />
-                </div>
-                <Button type="submit" size="lg">
-                  Search
-                </Button>
-              </form>
-            </Container>
-          </div>
-        ) : null}
+        <AnimatePresence initial={false}>
+          {searchOpen ? (
+            <motion.div
+              id="header-search-panel"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="border-t border-border bg-card"
+            >
+              <Container className="py-3.5">
+                <form
+                  method="get"
+                  action={searchBasePath}
+                  role="search"
+                  onSubmit={handleSearchSubmit}
+                  className="mx-auto flex max-w-2xl items-center gap-2"
+                >
+                  <label htmlFor="header-search-input" className="sr-only">
+                    Search products
+                  </label>
+                  <div className="relative flex-1">
+                    <Search
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      ref={searchInputRef}
+                      id="header-search-input"
+                      name="q"
+                      type="search"
+                      placeholder="Search Yellow Sapphire, Rudraksha, Yantras, or SKU..."
+                      className="pl-10"
+                    />
+                  </div>
+                  <Button type="submit" size="lg">
+                    Search
+                  </Button>
+                </form>
+              </Container>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </header>
 
       <MobileNavDrawer
-        isOpen={mobileMenuOpen}
-        onClose={handleCloseMobileMenu}
         categories={categories}
         country={country}
         loginHref={loginHref}

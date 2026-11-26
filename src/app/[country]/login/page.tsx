@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerCurrentCustomer } from "@/lib/api/server-auth";
 import { resolveSafeRedirectPath } from "@/lib/auth-helpers";
 import { localizePath, parseCountryParam } from "@/lib/market";
+import { getSingleSearchParam } from "@/lib/utils";
 import { AuthFlow } from "@/components/auth/auth-flow";
 
 export const metadata: Metadata = {
@@ -15,16 +16,6 @@ export const metadata: Metadata = {
 interface LoginPageProps {
   params: Promise<{ country: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function getSingleParam(value: string | string[] | undefined): string | null {
-  if (typeof value === "string") {
-    return value;
-  }
-  if (Array.isArray(value) && typeof value[0] === "string") {
-    return value[0];
-  }
-  return null;
 }
 
 export default async function LoginPage({
@@ -41,7 +32,7 @@ export default async function LoginPage({
 
   const defaultAccountPath = localizePath("/account", country);
   const safeNext = resolveSafeRedirectPath(
-    getSingleParam(resolvedSearchParams.next),
+    getSingleSearchParam(resolvedSearchParams.next),
     defaultAccountPath
   );
 
@@ -53,8 +44,8 @@ export default async function LoginPage({
     <AuthFlow
       country={country}
       nextPath={safeNext}
-      reason={getSingleParam(resolvedSearchParams.reason)}
-      loggedOut={getSingleParam(resolvedSearchParams.loggedOut)}
+      reason={getSingleSearchParam(resolvedSearchParams.reason)}
+      loggedOut={getSingleSearchParam(resolvedSearchParams.loggedOut)}
       initialSuspended={isSuspended}
     />
   );

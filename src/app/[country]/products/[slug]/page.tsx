@@ -15,6 +15,7 @@ import {
   stripTrailingBrandTitle,
 } from "@/lib/product-detail";
 import { siteConfig } from "@/lib/site";
+import { getSingleSearchParam } from "@/lib/utils";
 import { Container } from "@/components/ui/container";
 import { StatusBanner } from "@/components/ui/status-banner";
 import {
@@ -33,16 +34,6 @@ import {
 interface ProductPageProps {
   params: Promise<{ country: string; slug: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function getSingleParam(value: string | string[] | undefined): string | null {
-  if (typeof value === "string") {
-    return value;
-  }
-  if (Array.isArray(value) && typeof value[0] === "string") {
-    return value[0];
-  }
-  return null;
 }
 
 export async function generateMetadata({
@@ -147,7 +138,7 @@ export default async function ProductDetailPage({
     );
   }
 
-  const requestedVariantId = getSingleParam(resolvedSearchParams.variant);
+  const requestedVariantId = getSingleSearchParam(resolvedSearchParams.variant);
   const initialVariant = resolveInitialVariant(product, requestedVariantId);
 
   const breadcrumbItems: BreadcrumbItem[] = [

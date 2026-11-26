@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import { isApiClientError } from "@/lib/api/client";
+import { isApiClientError } from "@/lib/api/axios";
 import { formatAuthTimestamp } from "@/lib/auth-helpers";
 import {
   DEFAULT_COUNTRY,
@@ -20,7 +20,11 @@ import {
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import type { CustomerUser } from "@/types/auth";
-import { useAuth } from "@/components/auth/auth-context";
+import {
+  useAuthSession,
+  useLogoutAllMutation,
+  useLogoutMutation,
+} from "@/hooks/use-auth";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -48,17 +52,17 @@ export function AccountDashboard({
     suspendedMessage,
     setAuthenticatedUser,
     restoreSession,
-    signOut,
-    signOutAll,
-  } = useAuth();
+  } = useAuthSession();
+  const logoutMutation = useLogoutMutation();
+  const logoutAllMutation = useLogoutAllMutation();
 
   const [recoveryDone, setRecoveryDone] = useState(
     Boolean(initialUser || initialSuspended)
   );
   const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const isLoggingOut = logoutMutation.isPending;
+  const isLoggingOutAll = logoutAllMutation.isPending;
 
   const syncedInitialUserIdRef = useRef<string | null>(null);
   const recoveryPromiseRef = useRef<Promise<CustomerUser | null> | null>(null);
@@ -125,22 +129,20 @@ export function AccountDashboard({
   const handleSignOut = async () => {
     isSigningOutRef.current = true;
     setActionError(null);
-    setIsLoggingOut(true);
     try {
-      await signOut();
-      router.replace(localizePath("/login?loggedOut=1", country));
-      router.refresh();
-    } finally {
-      setIsLoggingOut(false);
+      await logoutMutation.mutateAsync();
+    } catch {
+      // onSettled clears local session cleanly
     }
+    router.replace(localizePath("/login?loggedOut=1", country));
+    router.refresh();
   };
 
   const handleSignOutAll = async () => {
     isSigningOutRef.current = true;
     setActionError(null);
-    setIsLoggingOutAll(true);
     try {
-      await signOutAll();
+      await logoutAllMutation.mutateAsync();
       router.replace(localizePath("/login?loggedOut=all", country));
       router.refresh();
     } catch (error) {
@@ -151,8 +153,6 @@ export function AccountDashboard({
           : "Unable to revoke other sessions right now. Please try again."
       );
       setConfirmLogoutAll(false);
-    } finally {
-      setIsLoggingOutAll(false);
     }
   };
 

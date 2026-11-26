@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Info, Mail, Share2, Sparkles } from "lucide-react";
+import {
+  Check,
+  Minus,
+  Plus,
+  Share2,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 import { localizePath } from "@/lib/market";
-import { siteConfig } from "@/lib/site";
 import {
-  buildProductInquiryMailto,
   getOptionValueAvailability,
   getStockStatusSummary,
   getVariantPricingSummary,
@@ -16,10 +21,12 @@ import {
   selectVariantForOptionChange,
 } from "@/lib/product-detail";
 import type { ProductDetail } from "@/types/catalog";
+import { useCartActions } from "@/hooks/use-cart";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ProductCertificateTrigger } from "@/components/product/product-certificate-preview";
+import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
 export interface ProductPurchasePanelProps {
   product: ProductDetail;
@@ -52,10 +59,14 @@ export function ProductPurchasePanel({
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     resolvedInitial?.id ?? ""
   );
+  const [quantity, setQuantity] = useState<number>(1);
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
   const [showStickyBar, setShowStickyBar] = useState(false);
 
   const ctaSectionRef = useRef<HTMLDivElement>(null);
+  const { addItem, getItemQuantity, openDrawer } = useCartActions(
+    product.pricing.country
+  );
 
   const selectedVariant = useMemo(() => {
     return (
@@ -107,6 +118,7 @@ export function ProductPurchasePanel({
 
   const handleSelectVariantId = (variantId: string) => {
     setSelectedVariantId(variantId);
+    setQuantity(1);
     syncVariantUrl(variantId);
   };
 
@@ -122,6 +134,14 @@ export function ProductPurchasePanel({
   const stock = getStockStatusSummary(selectedVariant);
   const isOutOfStock = stock.tone === "out_of_stock";
 
+  const existingInCartQty = getItemQuantity(selectedVariant.id);
+  const remainingAddableStock = isOutOfStock
+    ? 0
+    : Math.max(0, selectedVariant.stockQuantity - existingInCartQty);
+  const maxSelectableQty = Math.max(1, remainingAddableStock);
+  const safeQuantity = Math.min(quantity, maxSelectableQty);
+  const isMaxInCart = !isOutOfStock && remainingAddableStock === 0;
+
   const formattedEffectivePrice = formatPrice(
     pricing.effectiveNum,
     selectedVariant.currency
@@ -135,18 +155,18 @@ export function ProductPurchasePanel({
     selectedVariant.currency
   );
 
-  const inquiryHref = buildProductInquiryMailto({
-    email: siteConfig.supportEmail,
-    productName: product.name,
-    variantTitle: selectedVariant.title,
-    sku: selectedVariant.sku,
-    formattedPrice: formattedEffectivePrice,
-    productUrl:
-      isMultiVariant && selectedVariant.id
-        ? `${canonicalUrl}?variant=${encodeURIComponent(selectedVariant.id)}`
-        : canonicalUrl,
-    isOutOfStock,
-  });
+  const handleAddToCart = (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    if (isOutOfStock) {
+      return;
+    }
+    if (isMaxInCart) {
+      openDrawer();
+      return;
+    }
+    addItem(product, selectedVariant, safeQuantity, { openDrawer: true });
+    setQuantity(1);
+  };
 
   const handleShare = async () => {
     const shareUrl =
@@ -392,39 +412,108 @@ export function ProductPurchasePanel({
           )
         ) : null}
 
-        {/* Honest Purchase & Inquiry Block (Cart/Checkout API pending next phase) */}
+        {/* Add to Cart Purchase Form */}
         <div ref={ctaSectionRef} className="space-y-3 pt-1">
-          <div className="flex items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-            <Info
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-accent"
-            />
-            <p>
-              Online cart &amp; checkout are scheduled for the next storefront
-              milestone. Reach our team directly for ordering guidance or stock
-              inquiries.
-            </p>
-          </div>
+          <form onSubmit={handleAddToCart} className="space-y-3">
+            {!isOutOfStock && !isMaxInCart ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-semibold tracking-wide text-foreground uppercase">
+                  Quantity
+                </span>
 
-          <a
-            href={inquiryHref}
-            className={cn(
-              buttonVariants({
-                variant: isOutOfStock ? "outline" : "default",
-                size: "lg",
-              }),
-              "h-12 w-full gap-2 text-sm font-semibold"
-            )}
-          >
-            <Mail aria-hidden="true" className="size-4" />
-            <span>
-              {isOutOfStock
-                ? "Inquire About Restock"
-                : "Inquire About This Piece"}
-            </span>
-          </a>
+                {selectedVariant.stockQuantity === 1 ? (
+                  <span className="text-xs text-muted-foreground">
+                    1 (Unique single-unit piece)
+                  </span>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label="Select quantity"
+                    className="inline-flex items-center rounded-lg border border-border bg-card"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuantity((prev) => Math.max(1, prev - 1))
+                      }
+                      disabled={safeQuantity <= 1}
+                      aria-label="Decrease quantity"
+                      className="inline-flex size-11 items-center justify-center rounded-l-lg text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
+                    >
+                      <Minus aria-hidden="true" className="size-3.5" />
+                    </button>
+                    <span
+                      aria-live="polite"
+                      className="min-w-10 text-center text-sm font-semibold text-foreground tabular-nums"
+                    >
+                      {safeQuantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuantity((prev) =>
+                          Math.min(maxSelectableQty, prev + 1)
+                        )
+                      }
+                      disabled={safeQuantity >= maxSelectableQty}
+                      aria-label="Increase quantity"
+                      className="inline-flex size-11 items-center justify-center rounded-r-lg text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
+                    >
+                      <Plus aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            <Button
+              type="submit"
+              variant={isOutOfStock ? "outline" : "default"}
+              size="lg"
+              disabled={isOutOfStock}
+              className="h-12 w-full gap-2 text-sm font-semibold"
+            >
+              <ShoppingBag aria-hidden="true" className="size-4" />
+              <span>
+                {isOutOfStock
+                  ? "Currently Out of Stock"
+                  : isMaxInCart
+                    ? "Max Stock in Cart — View Cart"
+                    : safeQuantity > 1
+                      ? `Add ${safeQuantity} to Cart`
+                      : "Add to Cart"}
+              </span>
+            </Button>
+          </form>
+
+          {existingInCartQty > 0 ? (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-subtle/75 px-3.5 py-2.5 text-xs">
+              <span className="font-medium text-foreground tabular-nums">
+                {existingInCartQty}{" "}
+                {existingInCartQty === 1 ? "unit" : "units"} of this piece in
+                your cart
+              </span>
+              <button
+                type="button"
+                onClick={openDrawer}
+                className="font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                View Cart
+              </button>
+            </div>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <WishlistToggleButton
+              variant="pdp"
+              country={product.pricing.country}
+              productId={product.id}
+              slug={product.slug}
+              variantId={selectedVariant.id}
+              productName={product.name}
+              product={product}
+            />
+
             <Button
               type="button"
               variant="outline"
@@ -488,7 +577,7 @@ export function ProductPurchasePanel({
         ) : null}
       </div>
 
-      {/* Mobile Sticky Bottom Inquiry Bar */}
+      {/* Mobile Sticky Bottom Add-to-Cart Bar */}
       {showStickyBar ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(26,35,50,0.16)] backdrop-blur-md md:hidden">
           <div className="flex items-center justify-between gap-3">
@@ -500,19 +589,23 @@ export function ProductPurchasePanel({
                 {stock.label}
               </p>
             </div>
-            <a
-              href={inquiryHref}
-              className={cn(
-                buttonVariants({
-                  variant: isOutOfStock ? "outline" : "default",
-                  size: "lg",
-                }),
-                "min-h-11 shrink-0 gap-2 px-5"
-              )}
+            <Button
+              type="button"
+              variant={isOutOfStock ? "outline" : "default"}
+              size="lg"
+              disabled={isOutOfStock}
+              onClick={() => handleAddToCart()}
+              className="min-h-11 shrink-0 gap-2 px-5"
             >
-              <Mail aria-hidden="true" className="size-4" />
-              <span>{isOutOfStock ? "Restock" : "Inquire"}</span>
-            </a>
+              <ShoppingBag aria-hidden="true" className="size-4" />
+              <span>
+                {isOutOfStock
+                  ? "Out of Stock"
+                  : isMaxInCart
+                    ? "View Cart"
+                    : "Add to Cart"}
+              </span>
+            </Button>
           </div>
         </div>
       ) : null}

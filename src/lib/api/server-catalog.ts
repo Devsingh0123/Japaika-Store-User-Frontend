@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { buildQueryString } from "@/lib/api/client";
+import axios from "axios";
+import { buildQueryString, createServerAxios } from "@/lib/api/axios";
 import { serverEnv } from "@/lib/env.server";
 import { DEFAULT_COUNTRY, type MarketCountry } from "@/lib/market";
 import type { ApiSuccessResponse } from "@/types/api";
@@ -59,26 +60,19 @@ const EMPTY_PAGINATION: PaginationMeta = {
 
 async function fetchStorefrontJson<T>(
   path: string,
-  init: RequestInit & { next?: { revalidate?: number; tags?: string[] } },
   timeoutMs = 3000
 ): Promise<T | null> {
+  const client = createServerAxios({
+    baseURL: serverEnv.apiUrl,
+    timeoutMs,
+  });
+
   try {
-    const response = await fetch(`${serverEnv.apiUrl}${path}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
-      ...init,
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const payload = (await response.json()) as Partial<ApiSuccessResponse<T>>;
+    const response = await client.get<Partial<ApiSuccessResponse<T>>>(path);
+    const payload = response.data;
     if (!payload?.success || payload.data === undefined) {
       return null;
     }
-
     return payload.data;
   } catch {
     return null;
@@ -91,12 +85,6 @@ export const getStorefrontCategories = cache(
   ): Promise<StorefrontCategoriesResult> => {
     const data = await fetchStorefrontJson<CategoriesListData>(
       `/categories?includeEmpty=true&country=${country}`,
-      {
-        next: {
-          revalidate: 300,
-          tags: ["categories", `categories:${country}`],
-        },
-      },
       2500
     );
 
@@ -113,32 +101,27 @@ const PRODUCT_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
 async function fetchDetailBySlug<T>(
   path: string,
-  init: RequestInit & { next?: { revalidate?: number; tags?: string[] } },
   timeoutMs: number
 ): Promise<{ data: T | null; isNotFound: boolean; isUnavailable: boolean }> {
+  const client = createServerAxios({
+    baseURL: serverEnv.apiUrl,
+    timeoutMs,
+  });
+
   try {
-    const response = await fetch(`${serverEnv.apiUrl}${path}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
-      ...init,
-    });
-
-    if (response.status === 400 || response.status === 404) {
-      return { data: null, isNotFound: true, isUnavailable: false };
-    }
-
-    if (!response.ok) {
-      return { data: null, isNotFound: false, isUnavailable: true };
-    }
-
-    const payload = (await response.json()) as Partial<ApiSuccessResponse<T>>;
+    const response = await client.get<Partial<ApiSuccessResponse<T>>>(path);
+    const payload = response.data;
     if (!payload?.success || payload.data === undefined) {
       return { data: null, isNotFound: false, isUnavailable: true };
     }
-
     return { data: payload.data, isNotFound: false, isUnavailable: false };
-  } catch {
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (status === 400 || status === 404) {
+        return { data: null, isNotFound: true, isUnavailable: false };
+      }
+    }
     return { data: null, isNotFound: false, isUnavailable: true };
   }
 }
@@ -159,12 +142,6 @@ export const getStorefrontCategoryBySlug = cache(
 
     const result = await fetchDetailBySlug<CategoryDetailData>(
       `/categories/${encodeURIComponent(trimmedSlug.toLowerCase())}?country=${country}`,
-      {
-        next: {
-          revalidate: 300,
-          tags: ["categories", `categories:${country}`],
-        },
-      },
       2500
     );
 
@@ -200,7 +177,6 @@ export const getStorefrontProductBySlug = cache(
 
     const result = await fetchDetailBySlug<ProductDetailData>(
       `/products/${encodeURIComponent(trimmedSlug.toLowerCase())}?country=${country}`,
-      { cache: "no-store" },
       3000
     );
 
@@ -228,8 +204,7 @@ export async function getStorefrontProducts(
     ...params,
   });
   const data = await fetchStorefrontJson<PaginatedProductsData>(
-    `/products${queryString}`,
-    { cache: "no-store" }
+    `/products${queryString}`
   );
 
   if (!data || !Array.isArray(data.items)) {
@@ -258,8 +233,7 @@ export async function getStorefrontBanners(
 ): Promise<StorefrontBannersResult> {
   const queryString = buildQueryString(params);
   const data = await fetchStorefrontJson<BannersListData>(
-    `/banners${queryString}`,
-    { cache: "no-store" }
+    `/banners${queryString}`
   );
 
   if (!data || !Array.isArray(data.items)) {

@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { resolveSafeCtaHref } from "@/lib/homepage";
 import {
@@ -32,7 +33,7 @@ export function HeroBannerCarousel({
   banners,
   country = DEFAULT_COUNTRY,
 }: HeroBannerCarouselProps) {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -44,14 +45,6 @@ export function HeroBannerCarousel({
   const safeIndex = count > 0 ? activeIndex % count : 0;
   const currentBanner = banners[safeIndex];
   const hasMultiple = count > 1;
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
-    updatePreference();
-    mediaQuery.addEventListener("change", updatePreference);
-    return () => mediaQuery.removeEventListener("change", updatePreference);
-  }, []);
 
   const goToSlide = useCallback(
     (nextIndex: number, announceChange = true) => {
@@ -152,12 +145,15 @@ export function HeroBannerCarousel({
           const bannerAlt = banner.altText?.trim() || banner.title;
 
           return (
-            <div
+            <motion.div
               key={banner.id}
               aria-hidden={!isActive || undefined}
+              initial={false}
+              animate={{ opacity: isActive ? 1 : 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: "easeOut" }}
               className={cn(
-                "absolute inset-0 transition-opacity duration-500 ease-out motion-reduce:transition-none",
-                isActive ? "opacity-100" : "pointer-events-none opacity-0"
+                "absolute inset-0",
+                !isActive && "pointer-events-none"
               )}
             >
               <ResponsiveBannerImage
@@ -167,7 +163,7 @@ export function HeroBannerCarousel({
                 sizes="100vw"
                 isLcp={index === 0}
               />
-            </div>
+            </motion.div>
           );
         })}
 

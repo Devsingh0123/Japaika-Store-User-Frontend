@@ -8,10 +8,10 @@ Customer-facing Next.js 16 storefront for the **Japaika E-commerce Platform**, p
 
 - **Framework**: Next.js `16.4.6` (App Router, `src/` directory, React `19.3.0`)
 - **Language**: TypeScript `5` (`"strict": true`)
-- **Styling & UI**: Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`), shadcn/ui (`base-nova` over `@base-ui/react`), `lucide-react`
-- **Data & Auth Transport**:
-  - Server Components + React `cache()` (`src/lib/api/server-catalog.ts`) for crawlable SSR categories, live products, and dynamic homepage banners
-  - Centralized native `fetch` wrapper (`src/lib/api/client.ts` + `src/lib/api/auth.ts`) with `HttpOnly` cookie credentials and single-flight `401` session refresh
+- **Styling & UI**: Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`), shadcn/ui (`base-nova` over `@base-ui/react`), `lucide-react`, Framer Motion (`motion`)
+- **Global Client State**: Redux Toolkit (`@reduxjs/toolkit`, `react-redux`) with Next.js App Router-safe `makeStore()` (`src/store/`)
+- **Client Server-State & Caching**: TanStack React Query (`@tanstack/react-query`, `src/lib/query/`, `src/hooks/`)
+- **HTTP Transport**: Centralized Axios client (`src/lib/api/axios.ts`) with `HttpOnly` cookie credentials, `ApiClientError` normalization, single-flight `401` session refresh, and stateless server Axios instances for RSC loaders (`src/lib/api/server-catalog.ts`, `src/lib/api/server-auth.ts`)
 
 ---
 
@@ -42,7 +42,7 @@ Customer-facing Next.js 16 storefront for the **Japaika E-commerce Platform**, p
 - `npm run start` — Serve production build
 - `npm run lint` — Run ESLint (`eslint-config-next/core-web-vitals` + TypeScript rules)
 - `npx tsc --noEmit` — Run strict TypeScript type checking
-- `node --test tests/*.test.mjs` — Run unit tests for homepage helpers and native-`fetch` API client behavior
+- `node --test tests/*.test.mjs` — Run unit tests for Axios client, Redux store slices, catalog queries, PDP, auth, market, and homepage helpers
 
 ---
 

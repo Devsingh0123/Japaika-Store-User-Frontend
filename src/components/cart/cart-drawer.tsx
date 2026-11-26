@@ -1,0 +1,297 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, RotateCcw, ShoppingBag, X } from "lucide-react";
+import { formatPrice } from "@/lib/format";
+import { localizePath, type MarketCountry } from "@/lib/market";
+import { cn } from "@/lib/utils";
+import { useCartActions, useCartLiveItems } from "@/hooks/use-cart";
+import { useAppSelector } from "@/store/hooks";
+import { CartItemRow } from "@/components/cart/cart-item-row";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBanner } from "@/components/ui/status-banner";
+
+export interface CartDrawerProps {
+  country: MarketCountry;
+}
+
+export function CartDrawer({ country }: CartDrawerProps) {
+  const isOpen = useAppSelector((state) => state.cart.isDrawerOpen);
+  const {
+    lastRemoved,
+    announcement,
+    updateQuantity,
+    removeItem,
+    undoRemove,
+    dismissUndo,
+    closeDrawer,
+  } = useCartActions(country);
+
+  const {
+    entries,
+    resolvedItems,
+    summary,
+    isLoadingInitial,
+    hasNetworkError,
+    refetchAll,
+  } = useCartLiveItems(country, { enabled: isOpen });
+
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeDrawer();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, closeDrawer]);
+
+  const totalCount = entries.reduce((sum, entry) => sum + entry.quantity, 0);
+
+  return (
+    <>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+
+      <AnimatePresence>
+        {isOpen ? (
+          <div className="fixed inset-0 z-50">
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              onClick={closeDrawer}
+              className="fixed inset-0 bg-primary/40 backdrop-blur-[1px]"
+            />
+
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Shopping cart"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-y-0 right-0 flex w-[92vw] max-w-md flex-col bg-background shadow-2xl"
+            >
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBag
+                    aria-hidden="true"
+                    className="size-5 text-accent"
+                  />
+                  <h2 className="font-heading text-xl font-medium text-foreground">
+                    Shopping Cart
+                  </h2>
+                  {totalCount > 0 ? (
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-foreground tabular-nums">
+                      {totalCount}
+                    </span>
+                  ) : null}
+                </div>
+
+                <Button
+                  ref={closeButtonRef}
+                  type="button"
+                  variant="ghost"
+                  size="icon-touch"
+                  onClick={closeDrawer}
+                  aria-label="Close shopping cart"
+                >
+                  <X aria-hidden="true" className="size-5" />
+                </Button>
+              </div>
+
+              {/* Undo Removal Strip */}
+              {lastRemoved ? (
+                <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-subtle px-5 py-2.5 text-xs">
+                  <span className="text-foreground">Item removed from cart.</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={undoRemove}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                    >
+                      <RotateCcw aria-hidden="true" className="size-3.5" />
+                      <span>Undo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={dismissUndo}
+                      aria-label="Dismiss undo notification"
+                      className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                    >
+                      <X aria-hidden="true" className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Drawer Body */}
+              <div className="flex-1 overflow-y-auto px-5 py-4">
+                {hasNetworkError ? (
+                  <div className="mb-4">
+                    <StatusBanner
+                      variant="warning"
+                      title="Unable to verify live availability"
+                    >
+                      <p>
+                        We could not refresh live pricing and stock right now.
+                        Your saved cart items remain intact.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void refetchAll()}
+                        className="mt-2.5"
+                      >
+                        Retry
+                      </Button>
+                    </StatusBanner>
+                  </div>
+                ) : null}
+
+                {entries.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+                    <div className="flex size-14 items-center justify-center rounded-full bg-surface-subtle text-accent">
+                      <ShoppingBag aria-hidden="true" className="size-6" />
+                    </div>
+                    <h3 className="mt-4 font-heading text-2xl font-medium text-foreground">
+                      Your cart is empty
+                    </h3>
+                    <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                      Explore curated gemstones, Rudraksha, bracelets, and
+                      sacred essentials to begin your selection.
+                    </p>
+                    <Link
+                      href={localizePath("/products", country)}
+                      onClick={closeDrawer}
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "lg" }),
+                        "mt-6 min-h-11 gap-2"
+                      )}
+                    >
+                      <span>Explore Collection</span>
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
+                  </div>
+                ) : isLoadingInitial ? (
+                  <div
+                    aria-busy="true"
+                    aria-label="Loading live cart details"
+                    className="space-y-4"
+                  >
+                    {entries.map((entry) => (
+                      <div
+                        key={entry.variantId}
+                        className="flex gap-3.5 border-b border-border/80 pb-4"
+                      >
+                        <Skeleton className="size-20 shrink-0 rounded-lg" />
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-4 w-3/4" />
+                          <Skeleton className="h-3 w-1/2" />
+                          <Skeleton className="h-9 w-28" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div>
+                    {resolvedItems.map((item) => (
+                      <CartItemRow
+                        key={item.variantId}
+                        item={item}
+                        variant="drawer"
+                        onUpdateQuantity={updateQuantity}
+                        onRemove={removeItem}
+                        onNavigate={closeDrawer}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Sticky Drawer Footer */}
+              {entries.length > 0 ? (
+                <div className="border-t border-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-muted-foreground">
+                        Subtotal ({summary.purchasableItemCount}{" "}
+                        {summary.purchasableItemCount === 1 ? "item" : "items"})
+                      </span>
+                      <span className="text-lg font-semibold text-foreground tabular-nums">
+                        {formatPrice(summary.subtotal, summary.currency)}
+                      </span>
+                    </div>
+
+                    {summary.totalSavings > 0 ? (
+                      <div className="flex items-baseline justify-between text-xs text-success">
+                        <span>Product Savings</span>
+                        <span className="font-medium tabular-nums">
+                          -{formatPrice(summary.totalSavings, summary.currency)}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <p className="text-xs text-muted-foreground">
+                      {country === "IN"
+                        ? "Inclusive of GST · Shipping calculated at checkout."
+                        : "Priced in USD · Shipping calculated at checkout."}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-2">
+                    <Link
+                      href={localizePath("/cart", country)}
+                      onClick={closeDrawer}
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "lg" }),
+                        "h-12 w-full gap-2 text-sm font-semibold"
+                      )}
+                    >
+                      <span>View Cart</span>
+                      <ArrowRight aria-hidden="true" className="size-4" />
+                    </Link>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={closeDrawer}
+                      className="h-11 w-full text-sm"
+                    >
+                      Continue Shopping
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </motion.aside>
+          </div>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+}
