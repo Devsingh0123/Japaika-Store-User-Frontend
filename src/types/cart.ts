@@ -16,6 +16,7 @@ export interface StoredCartEntry {
 export interface PersistedCartStorage {
   version: 1;
   carts: Record<MarketCountry, StoredCartEntry[]>;
+  coupons?: Record<MarketCountry, string | null>;
 }
 
 export type ResolvedCartItemStatus =

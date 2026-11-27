@@ -15,6 +15,8 @@ import { formatPrice } from "@/lib/format";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
 import { useCartActions, useCartLiveItems } from "@/hooks/use-cart";
+import { useCartCoupon, usePublicCoupons } from "@/hooks/use-coupons";
+import { CartCouponSection } from "@/components/cart/cart-coupon-section";
 import { CartItemRow } from "@/components/cart/cart-item-row";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -74,6 +76,19 @@ export function CartPageClient({ country }: CartPageClientProps) {
     hasNetworkError,
     refetchAll,
   } = useCartLiveItems(country, { enabled: true });
+
+  const hasCartContent = isHydrated && entries.length > 0 && !isLoadingInitial;
+
+  const publicCouponsQuery = usePublicCoupons(country, {
+    enabled: hasCartContent,
+  });
+
+  const cartCoupon = useCartCoupon(country, resolvedItems, {
+    enabled: hasCartContent,
+  });
+
+  const displaySubtotal = cartCoupon.validatedSubtotal ?? summary.subtotal;
+  const estimatedTotal = cartCoupon.payableSubtotal ?? summary.subtotal;
 
   if (!isHydrated || (entries.length > 0 && isLoadingInitial)) {
     return <CartPageSkeleton />;
@@ -311,14 +326,44 @@ export function CartPageClient({ country }: CartPageClientProps) {
                 Order Summary
               </h2>
 
-              <dl className="mt-5 space-y-3 text-sm">
+              <div className="mt-5">
+                <CartCouponSection
+                  country={country}
+                  currency={summary.currency}
+                  currentSubtotal={displaySubtotal}
+                  hasPurchasableItems={cartCoupon.hasPurchasableItems}
+                  variant="page"
+                  appliedCouponCode={cartCoupon.appliedCouponCode}
+                  appliedCoupon={cartCoupon.appliedCoupon}
+                  discountAmount={cartCoupon.discountAmount}
+                  isApplying={cartCoupon.isApplying}
+                  applyingCode={cartCoupon.applyingCode}
+                  isRevalidating={cartCoupon.isRevalidating}
+                  applyError={cartCoupon.applyError}
+                  networkValidationError={cartCoupon.networkValidationError}
+                  couponNotice={cartCoupon.couponNotice}
+                  publicCoupons={publicCouponsQuery.data?.items ?? []}
+                  isLoadingPublicCoupons={publicCouponsQuery.isPending}
+                  hasPublicCouponsError={publicCouponsQuery.isError}
+                  onApplyCoupon={cartCoupon.applyCoupon}
+                  onRemoveCoupon={cartCoupon.removeCoupon}
+                  onClearApplyError={cartCoupon.clearApplyError}
+                  onDismissNotice={cartCoupon.dismissNotice}
+                  onRetryValidation={cartCoupon.retryValidation}
+                  onRetryPublicCoupons={() => void publicCouponsQuery.refetch()}
+                />
+              </div>
+
+              <Separator className="my-5" />
+
+              <dl className="space-y-3 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">
                     Subtotal ({summary.purchasableItemCount}{" "}
                     {summary.purchasableItemCount === 1 ? "item" : "items"})
                   </dt>
                   <dd className="font-medium text-foreground tabular-nums">
-                    {formatPrice(summary.subtotal, summary.currency)}
+                    {formatPrice(displaySubtotal, summary.currency)}
                   </dd>
                 </div>
 
@@ -327,6 +372,15 @@ export function CartPageClient({ country }: CartPageClientProps) {
                     <dt>Product Savings</dt>
                     <dd className="font-medium tabular-nums">
                       -{formatPrice(summary.totalSavings, summary.currency)}
+                    </dd>
+                  </div>
+                ) : null}
+
+                {cartCoupon.appliedCoupon && cartCoupon.discountAmount > 0 ? (
+                  <div className="flex items-baseline justify-between gap-4 text-success">
+                    <dt>Coupon ({cartCoupon.appliedCoupon.code})</dt>
+                    <dd className="font-medium tabular-nums">
+                      -{formatPrice(cartCoupon.discountAmount, summary.currency)}
                     </dd>
                   </div>
                 ) : null}
@@ -353,7 +407,7 @@ export function CartPageClient({ country }: CartPageClientProps) {
                   Estimated Total
                 </span>
                 <span className="text-2xl font-semibold text-foreground">
-                  {formatPrice(summary.subtotal, summary.currency)}
+                  {formatPrice(estimatedTotal, summary.currency)}
                 </span>
               </div>
 
@@ -399,7 +453,12 @@ export function CartPageClient({ country }: CartPageClientProps) {
               {summary.purchasableItemCount === 1 ? "item" : "items"})
             </p>
             <p className="truncate text-lg font-semibold text-foreground tabular-nums">
-              {formatPrice(summary.subtotal, summary.currency)}
+              {formatPrice(estimatedTotal, summary.currency)}
+              {cartCoupon.discountAmount > 0 ? (
+                <span className="ml-2 text-xs font-medium text-success">
+                  (-{formatPrice(cartCoupon.discountAmount, summary.currency)})
+                </span>
+              ) : null}
             </p>
           </div>
           <Button

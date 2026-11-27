@@ -21,6 +21,8 @@ import type {
 export interface CartState {
   isHydrated: boolean;
   carts: Record<MarketCountry, StoredCartEntry[]>;
+  appliedCoupons: Record<MarketCountry, string | null>;
+  couponNotice: Record<MarketCountry, string | null>;
   isDrawerOpen: boolean;
   lastRemoved: {
     country: MarketCountry;
@@ -33,6 +35,14 @@ export interface CartState {
 const initialState: CartState = {
   isHydrated: false,
   carts: createEmptyCartStorage().carts,
+  appliedCoupons: {
+    IN: null,
+    US: null,
+  },
+  couponNotice: {
+    IN: null,
+    US: null,
+  },
   isDrawerOpen: false,
   lastRemoved: null,
   stockAdjustments: {},
@@ -52,6 +62,16 @@ export const cartSlice = createSlice({
       state.carts = {
         IN: action.payload.carts.IN,
         US: action.payload.carts.US,
+      };
+      state.appliedCoupons = {
+        IN:
+          action.payload.carts.IN.length > 0
+            ? (action.payload.coupons?.IN ?? null)
+            : null,
+        US:
+          action.payload.carts.US.length > 0
+            ? (action.payload.coupons?.US ?? null)
+            : null,
       };
       state.isHydrated = true;
     },
@@ -122,6 +142,10 @@ export const cartSlice = createSlice({
       );
 
       state.carts[country] = entries;
+      if (entries.length === 0) {
+        state.appliedCoupons[country] = null;
+        state.couponNotice[country] = null;
+      }
       delete state.stockAdjustments[`${country}:${variantId}`];
       state.announcement = productName
         ? `${productName}: ${result.message}`
@@ -143,6 +167,10 @@ export const cartSlice = createSlice({
       );
 
       state.carts[country] = entries;
+      if (entries.length === 0) {
+        state.appliedCoupons[country] = null;
+        state.couponNotice[country] = null;
+      }
       delete state.stockAdjustments[`${country}:${variantId}`];
 
       if (removedEntry) {
@@ -171,6 +199,8 @@ export const cartSlice = createSlice({
     clearMarketCart(state, action: PayloadAction<MarketCountry>) {
       const country = action.payload;
       state.carts[country] = [];
+      state.appliedCoupons[country] = null;
+      state.couponNotice[country] = null;
       if (state.lastRemoved?.country === country) {
         state.lastRemoved = null;
       }
@@ -180,6 +210,43 @@ export const cartSlice = createSlice({
         }
       }
       state.announcement = "Cleared all items from your cart.";
+    },
+
+    setAppliedCoupon(
+      state,
+      action: PayloadAction<{
+        country: MarketCountry;
+        code: string;
+        announcement?: string;
+      }>
+    ) {
+      const { country, code, announcement } = action.payload;
+      state.appliedCoupons[country] = code;
+      state.couponNotice[country] = null;
+      state.announcement = announcement ?? `Applied coupon ${code}.`;
+    },
+
+    clearAppliedCoupon(
+      state,
+      action: PayloadAction<{
+        country: MarketCountry;
+        notice?: string | null;
+        announcement?: string;
+      }>
+    ) {
+      const { country, notice = null, announcement } = action.payload;
+      const previousCode = state.appliedCoupons[country];
+      state.appliedCoupons[country] = null;
+      state.couponNotice[country] = notice;
+      if (announcement) {
+        state.announcement = announcement;
+      } else if (previousCode) {
+        state.announcement = `Removed coupon ${previousCode}.`;
+      }
+    },
+
+    dismissCouponNotice(state, action: PayloadAction<MarketCountry>) {
+      state.couponNotice[action.payload] = null;
     },
 
     applyStockClamps(
@@ -257,6 +324,9 @@ export const {
   undoRemoveCartEntry,
   dismissCartUndo,
   clearMarketCart,
+  setAppliedCoupon,
+  clearAppliedCoupon,
+  dismissCouponNotice,
   applyStockClamps,
   openCartDrawer,
   closeCartDrawer,

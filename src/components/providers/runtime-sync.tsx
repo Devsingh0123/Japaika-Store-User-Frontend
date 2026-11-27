@@ -57,6 +57,7 @@ export function RuntimeSync() {
 
   const isCartHydrated = useAppSelector((state) => state.cart.isHydrated);
   const carts = useAppSelector((state) => state.cart.carts);
+  const appliedCoupons = useAppSelector((state) => state.cart.appliedCoupons);
   const lastSerializedCartRef = useRef<string | null>(null);
 
   const isWishlistHydrated = useAppSelector(
@@ -85,6 +86,7 @@ export function RuntimeSync() {
     const serialized = serializeStoredCart({
       version: CART_STORAGE_VERSION,
       carts,
+      coupons: appliedCoupons,
     });
 
     if (serialized === lastSerializedCartRef.current) {
@@ -97,7 +99,7 @@ export function RuntimeSync() {
     } catch {
       // Ignore storage quota or private browsing errors cleanly
     }
-  }, [isCartHydrated, carts]);
+  }, [isCartHydrated, carts, appliedCoupons]);
 
   // 3. Persist wishlist updates back to localStorage once hydrated
   useEffect(() => {

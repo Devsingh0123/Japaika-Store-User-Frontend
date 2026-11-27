@@ -2,6 +2,7 @@ import {
   getCurrencyForCountry,
   type MarketCountry,
 } from "./market";
+import { isValidCouponCodeFormat, normalizeCouponCode } from "./coupon-helpers";
 import type {
   CartMutationResult,
   CartStockClamp,
@@ -24,7 +25,19 @@ export function createEmptyCartStorage(): PersistedCartStorage {
       IN: [],
       US: [],
     },
+    coupons: {
+      IN: null,
+      US: null,
+    },
   };
+}
+
+function sanitizeStoredCouponCode(raw: unknown): string | null {
+  if (typeof raw !== "string") {
+    return null;
+  }
+  const normalized = normalizeCouponCode(raw);
+  return isValidCouponCodeFormat(normalized) ? normalized : null;
 }
 
 function sanitizeStoredEntry(raw: unknown): StoredCartEntry | null {
@@ -110,11 +123,23 @@ export function parseStoredCart(raw: string | null): PersistedCartStorage {
     }
 
     const cartsObj = parsed.carts as Record<string, unknown>;
+    const couponsObj =
+      parsed.coupons && typeof parsed.coupons === "object"
+        ? (parsed.coupons as Record<string, unknown>)
+        : {};
+
+    const inEntries = sanitizeMarketBucket(cartsObj.IN);
+    const usEntries = sanitizeMarketBucket(cartsObj.US);
+
     return {
       version: CART_STORAGE_VERSION,
       carts: {
-        IN: sanitizeMarketBucket(cartsObj.IN),
-        US: sanitizeMarketBucket(cartsObj.US),
+        IN: inEntries,
+        US: usEntries,
+      },
+      coupons: {
+        IN: inEntries.length > 0 ? sanitizeStoredCouponCode(couponsObj.IN) : null,
+        US: usEntries.length > 0 ? sanitizeStoredCouponCode(couponsObj.US) : null,
       },
     };
   } catch {
@@ -128,6 +153,10 @@ export function serializeStoredCart(storage: PersistedCartStorage): string {
     carts: {
       IN: storage.carts.IN,
       US: storage.carts.US,
+    },
+    coupons: {
+      IN: storage.coupons?.IN ?? null,
+      US: storage.coupons?.US ?? null,
     },
   });
 }

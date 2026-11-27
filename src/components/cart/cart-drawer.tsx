@@ -8,7 +8,9 @@ import { formatPrice } from "@/lib/format";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
 import { useCartActions, useCartLiveItems } from "@/hooks/use-cart";
+import { useCartCoupon, usePublicCoupons } from "@/hooks/use-coupons";
 import { useAppSelector } from "@/store/hooks";
+import { CartCouponSection } from "@/components/cart/cart-coupon-section";
 import { CartItemRow } from "@/components/cart/cart-item-row";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,6 +40,19 @@ export function CartDrawer({ country }: CartDrawerProps) {
     hasNetworkError,
     refetchAll,
   } = useCartLiveItems(country, { enabled: isOpen });
+
+  const canEvaluateCoupons = isOpen && entries.length > 0 && !isLoadingInitial;
+
+  const publicCouponsQuery = usePublicCoupons(country, {
+    enabled: canEvaluateCoupons,
+  });
+
+  const cartCoupon = useCartCoupon(country, resolvedItems, {
+    enabled: canEvaluateCoupons,
+  });
+
+  const displaySubtotal = cartCoupon.validatedSubtotal ?? summary.subtotal;
+  const estimatedTotal = cartCoupon.payableSubtotal ?? summary.subtotal;
 
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -235,17 +250,59 @@ export function CartDrawer({ country }: CartDrawerProps) {
 
               {/* Sticky Drawer Footer */}
               {entries.length > 0 ? (
-                <div className="border-t border-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div className="border-t border-border bg-card px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  {!isLoadingInitial ? (
+                    <div className="mb-3">
+                      <CartCouponSection
+                        country={country}
+                        currency={summary.currency}
+                        currentSubtotal={displaySubtotal}
+                        hasPurchasableItems={cartCoupon.hasPurchasableItems}
+                        variant="drawer"
+                        appliedCouponCode={cartCoupon.appliedCouponCode}
+                        appliedCoupon={cartCoupon.appliedCoupon}
+                        discountAmount={cartCoupon.discountAmount}
+                        isApplying={cartCoupon.isApplying}
+                        applyingCode={cartCoupon.applyingCode}
+                        isRevalidating={cartCoupon.isRevalidating}
+                        applyError={cartCoupon.applyError}
+                        networkValidationError={cartCoupon.networkValidationError}
+                        couponNotice={cartCoupon.couponNotice}
+                        publicCoupons={publicCouponsQuery.data?.items ?? []}
+                        isLoadingPublicCoupons={publicCouponsQuery.isPending}
+                        hasPublicCouponsError={publicCouponsQuery.isError}
+                        onApplyCoupon={cartCoupon.applyCoupon}
+                        onRemoveCoupon={cartCoupon.removeCoupon}
+                        onClearApplyError={cartCoupon.clearApplyError}
+                        onDismissNotice={cartCoupon.dismissNotice}
+                        onRetryValidation={cartCoupon.retryValidation}
+                        onRetryPublicCoupons={() =>
+                          void publicCouponsQuery.refetch()
+                        }
+                      />
+                    </div>
+                  ) : null}
+
                   <div className="space-y-1.5 text-sm">
                     <div className="flex items-baseline justify-between">
                       <span className="text-muted-foreground">
-                        Subtotal ({summary.purchasableItemCount}{" "}
-                        {summary.purchasableItemCount === 1 ? "item" : "items"})
+                        {cartCoupon.discountAmount > 0
+                          ? `Estimated Total (${summary.purchasableItemCount} ${summary.purchasableItemCount === 1 ? "item" : "items"})`
+                          : `Subtotal (${summary.purchasableItemCount} ${summary.purchasableItemCount === 1 ? "item" : "items"})`}
                       </span>
                       <span className="text-lg font-semibold text-foreground tabular-nums">
-                        {formatPrice(summary.subtotal, summary.currency)}
+                        {formatPrice(estimatedTotal, summary.currency)}
                       </span>
                     </div>
+
+                    {cartCoupon.appliedCoupon && cartCoupon.discountAmount > 0 ? (
+                      <div className="flex items-baseline justify-between text-xs text-success">
+                        <span>Coupon ({cartCoupon.appliedCoupon.code})</span>
+                        <span className="font-medium tabular-nums">
+                          -{formatPrice(cartCoupon.discountAmount, summary.currency)}
+                        </span>
+                      </div>
+                    ) : null}
 
                     {summary.totalSavings > 0 ? (
                       <div className="flex items-baseline justify-between text-xs text-success">

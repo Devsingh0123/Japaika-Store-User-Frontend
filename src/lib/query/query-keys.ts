@@ -29,4 +29,21 @@ export const queryKeys = {
     productBySlug: (country: MarketCountry, slug: string) =>
       [...queryKeys.catalog.all, "product", country, slug] as const,
   },
+  coupons: {
+    all: ["coupons"] as const,
+    publicList: (country: MarketCountry) =>
+      [...queryKeys.coupons.all, "public", country] as const,
+    validate: (
+      country: MarketCountry,
+      couponCode: string,
+      itemsSignature: string
+    ) =>
+      [
+        ...queryKeys.coupons.all,
+        "validate",
+        country,
+        couponCode,
+        itemsSignature,
+      ] as const,
+  },
 } as const;
