@@ -3,18 +3,22 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Package, ShoppingBag } from "lucide-react";
+import { ArrowRight, FileDown, Loader2, Package, ShoppingBag } from "lucide-react";
 import {
   formatOrderDate,
   getOrderStatusMeta,
   getPaymentStatusMeta,
+  isOrderInvoiceAvailable,
   parseCheckoutError,
 } from "@/lib/checkout-helpers";
 import { formatPrice } from "@/lib/format";
 import { isNextOptimizedImageUrl } from "@/lib/homepage";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
-import { useOrdersQuery } from "@/hooks/use-checkout";
+import {
+  useDownloadInvoicePdfMutation,
+  useOrdersQuery,
+} from "@/hooks/use-checkout";
 import type { OrderStatus } from "@/types/order";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -38,12 +42,32 @@ const STATUS_FILTERS: Array<{ value: OrderStatus | "all"; label: string }> = [
 export function OrderHistorySection({ country }: OrderHistorySectionProps) {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [page, setPage] = useState(1);
+  const [downloadingOrderNumber, setDownloadingOrderNumber] = useState<
+    string | null
+  >(null);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
 
   const ordersQuery = useOrdersQuery({
     page,
     limit: 10,
     ...(statusFilter !== "all" ? { status: statusFilter } : {}),
   });
+  const downloadInvoicePdfMutation = useDownloadInvoicePdfMutation();
+
+  async function handleDownloadInvoice(orderNumber: string) {
+    setInvoiceError(null);
+    setDownloadingOrderNumber(orderNumber);
+    try {
+      await downloadInvoicePdfMutation.mutateAsync({
+        orderNumber,
+        disposition: "attachment",
+      });
+    } catch (error) {
+      setInvoiceError(parseCheckoutError(error).message);
+    } finally {
+      setDownloadingOrderNumber(null);
+    }
+  }
 
   const orders = ordersQuery.data?.items ?? [];
   const pagination = ordersQuery.data?.pagination;
@@ -75,6 +99,10 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
           );
         })}
       </div>
+
+      {invoiceError ? (
+        <StatusBanner variant="error">{invoiceError}</StatusBanner>
+      ) : null}
 
       {/* Content */}
       {ordersQuery.isPending ? (
@@ -176,6 +204,9 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
                       {order.itemCount}{" "}
                       {order.itemCount === 1 ? "item" : "items"} ·{" "}
                       {order.country} ({order.currency})
+                      {order.invoice?.invoiceNumber
+                        ? ` · Invoice ${order.invoice.invoiceNumber}`
+                        : ""}
                     </p>
                   </div>
 
@@ -230,26 +261,51 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
                     ) : null}
                   </div>
 
-                  <Link
-                    href={detailHref}
-                    className={cn(
-                      buttonVariants({
-                        variant:
-                          order.status === "pending_payment"
-                            ? "default"
-                            : "outline",
-                        size: "sm",
-                      }),
-                      "min-h-10 gap-1.5 text-xs font-semibold"
-                    )}
-                  >
-                    <span>
-                      {order.status === "pending_payment"
-                        ? "Complete Payment"
-                        : "View Details"}
-                    </span>
-                    <ArrowRight aria-hidden="true" className="size-3.5" />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isOrderInvoiceAvailable(order) ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={downloadingOrderNumber === order.orderNumber}
+                        onClick={() =>
+                          void handleDownloadInvoice(order.orderNumber)
+                        }
+                        className="min-h-10 gap-1.5 text-xs font-semibold"
+                      >
+                        {downloadingOrderNumber === order.orderNumber ? (
+                          <Loader2
+                            aria-hidden="true"
+                            className="size-3.5 animate-spin"
+                          />
+                        ) : (
+                          <FileDown aria-hidden="true" className="size-3.5" />
+                        )}
+                        <span>Invoice PDF</span>
+                      </Button>
+                    ) : null}
+
+                    <Link
+                      href={detailHref}
+                      className={cn(
+                        buttonVariants({
+                          variant:
+                            order.status === "pending_payment"
+                              ? "default"
+                              : "outline",
+                          size: "sm",
+                        }),
+                        "min-h-10 gap-1.5 text-xs font-semibold"
+                      )}
+                    >
+                      <span>
+                        {order.status === "pending_payment"
+                          ? "Complete Payment"
+                          : "View Details"}
+                      </span>
+                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                    </Link>
+                  </div>
                 </div>
               </article>
             );

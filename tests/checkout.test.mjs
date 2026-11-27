@@ -7,12 +7,17 @@ const {
   calculateEstimatedShipping,
   canCancelOrder,
   canRetryOrderPayment,
+  extractFilenameFromContentDisposition,
   formatDeliveryEstimate,
   formatOrderDate,
+  getInvoiceStatusMeta,
+  getInvoiceTypeLabel,
   getOrderStatusMeta,
   getPaymentStatusMeta,
+  isOrderInvoiceAvailable,
   isSafeExternalTrackingUrl,
   parseCheckoutError,
+  sanitizeInvoiceFilename,
 } = await import("@/lib/checkout-helpers");
 
 describe("calculateEstimatedShipping", () => {
@@ -196,5 +201,74 @@ describe("parseCheckoutError", () => {
       "INR"
     );
     assert.match(couponErr.message, /101/);
+
+    const invoiceUnavailableErr = parseCheckoutError(
+      new ApiClientError({
+        status: 409,
+        code: "INVOICE_UNAVAILABLE",
+        message: "Invoice unavailable for unpaid order.",
+      }),
+      "INR"
+    );
+    assert.equal(invoiceUnavailableErr.code, "INVOICE_UNAVAILABLE");
+    assert.match(invoiceUnavailableErr.message, /unpaid|payment/i);
+  });
+});
+
+describe("invoice helpers", () => {
+  it("determines invoice eligibility matching backend rules", () => {
+    assert.equal(
+      isOrderInvoiceAvailable({ paymentStatus: "pending" }),
+      false
+    );
+    assert.equal(
+      isOrderInvoiceAvailable({ paymentStatus: "failed" }),
+      false
+    );
+    assert.equal(
+      isOrderInvoiceAvailable({ paymentStatus: "paid" }),
+      true
+    );
+    assert.equal(
+      isOrderInvoiceAvailable({ paymentStatus: "refund_pending" }),
+      true
+    );
+    assert.equal(
+      isOrderInvoiceAvailable({ paymentStatus: "refunded" }),
+      true
+    );
+    assert.equal(
+      isOrderInvoiceAvailable({
+        paymentStatus: "pending",
+        invoice: { invoiceNumber: "JPK/26-27/00001" },
+      }),
+      true
+    );
+  });
+
+  it("formats invoice types, statuses, and PDF filenames cleanly", () => {
+    assert.equal(getInvoiceTypeLabel("TAX_INVOICE"), "Tax Invoice");
+    assert.equal(getInvoiceTypeLabel("BILL_OF_SUPPLY"), "Bill of Supply");
+    assert.equal(
+      getInvoiceTypeLabel("EXPORT_INVOICE"),
+      "Export Commercial Invoice"
+    );
+
+    assert.equal(getInvoiceStatusMeta("issued").variant, "success");
+    assert.equal(getInvoiceStatusMeta("cancelled").variant, "destructive");
+    assert.equal(getInvoiceStatusMeta("refunded").variant, "secondary");
+
+    assert.equal(sanitizeInvoiceFilename("JPK/26-27/00001"), "JPK-26-27-00001.pdf");
+    assert.equal(
+      extractFilenameFromContentDisposition(
+        'attachment; filename="JPK-26-27-00001.pdf"'
+      ),
+      "JPK-26-27-00001.pdf"
+    );
+    assert.equal(
+      extractFilenameFromContentDisposition("inline; filename=invoice-1.pdf"),
+      "invoice-1.pdf"
+    );
+    assert.equal(extractFilenameFromContentDisposition(null), null);
   });
 });

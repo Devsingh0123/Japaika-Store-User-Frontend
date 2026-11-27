@@ -131,9 +131,15 @@ export interface OrderItemDetail {
   taxAmount: string;
 }
 
+export interface OrderInvoiceRef {
+  invoiceNumber: string | null;
+  issuedAt: string | null;
+}
+
 export interface OrderDetail {
   id: string;
   orderNumber: string;
+  invoice?: OrderInvoiceRef | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -179,6 +185,7 @@ export interface OrderSummaryItemPreview {
 export interface OrderSummary {
   id: string;
   orderNumber: string;
+  invoice?: OrderInvoiceRef | null;
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -214,3 +221,111 @@ export interface OrderListResponse {
 export interface CancelOrderPayload {
   reason?: string | null;
 }
+
+export type InvoiceType = "TAX_INVOICE" | "BILL_OF_SUPPLY" | "EXPORT_INVOICE";
+export type InvoiceStatus = "issued" | "cancelled" | "refunded";
+export type InvoiceTaxRegime =
+  | "gst_intra_state"
+  | "gst_inter_state"
+  | "export_zero_rated";
+
+export interface InvoiceSellerProfile {
+  legalName: string;
+  gstin: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: string;
+  email: string;
+  phone: string | null;
+}
+
+export interface InvoiceBuyerProfile {
+  email: string | null;
+  fullName: string | null;
+  phone: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  landmark: string | null;
+  city: string | null;
+  district: string | null;
+  state: string | null;
+  postalCode: string | null;
+  country: MarketCountry;
+}
+
+export interface InvoiceLineItem {
+  srNo: number;
+  productName: string;
+  variantTitle: string | null;
+  sku: string;
+  hsnCode: string | null;
+  quantity: number;
+  unitPrice: string;
+  unitEffectivePrice: string;
+  grossLineTotal: string;
+  discountAmount: string;
+  taxableValue: string;
+  gstRate: string;
+  cgstRate: string;
+  cgstAmount: string;
+  sgstRate: string;
+  sgstAmount: string;
+  igstRate: string;
+  igstAmount: string;
+  taxAmount: string;
+  netLineTotal: string;
+}
+
+export interface InvoiceHsnSummaryRow {
+  hsnCode: string;
+  gstRate: string;
+  taxableValue: string;
+  cgstAmount: string;
+  sgstAmount: string;
+  igstAmount: string;
+  totalTaxAmount: string;
+}
+
+export interface InvoiceTotals {
+  subtotalAmount: string;
+  discountAmount: string;
+  couponCode: string | null;
+  taxableAmount: string;
+  cgstAmount: string;
+  sgstAmount: string;
+  igstAmount: string;
+  taxAmount: string;
+  shippingAmount: string;
+  grandTotalAmount: string;
+  amountInWords: string;
+}
+
+export interface OrderInvoice {
+  invoiceNumber: string;
+  invoiceType: InvoiceType;
+  invoiceStatus: InvoiceStatus;
+  issuedAt: string | null;
+  orderNumber: string;
+  orderDate: string | null;
+  orderStatus: OrderStatus;
+  country: MarketCountry;
+  currency: MarketCurrency;
+  taxRegime: InvoiceTaxRegime;
+  gstInclusive: boolean;
+  placeOfSupply: string | null;
+  seller: InvoiceSellerProfile;
+  buyer: InvoiceBuyerProfile;
+  items: InvoiceLineItem[];
+  hsnSummary: InvoiceHsnSummaryRow[];
+  totals: InvoiceTotals;
+  payment: OrderPaymentInfo;
+  notes: string[];
+}
+
+export interface OrderInvoiceResponse {
+  invoice: OrderInvoice;
+}
+

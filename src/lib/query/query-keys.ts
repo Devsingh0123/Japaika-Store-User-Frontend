@@ -57,5 +57,7 @@ export const queryKeys = {
       [...queryKeys.orders.all, "list", params] as const,
     detail: (orderNumber: string) =>
       [...queryKeys.orders.all, "detail", orderNumber.trim().toUpperCase()] as const,
+    invoice: (orderNumber: string) =>
+      [...queryKeys.orders.all, "invoice", orderNumber.trim().toUpperCase()] as const,
   },
 } as const;

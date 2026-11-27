@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  FileDown,
+  FileText,
   Loader2,
   Lock,
   MapPin,
@@ -29,6 +31,7 @@ import {
   formatOrderDate,
   getOrderStatusMeta,
   getPaymentStatusMeta,
+  isOrderInvoiceAvailable,
   isSafeExternalTrackingUrl,
   parseCheckoutError,
 } from "@/lib/checkout-helpers";
@@ -41,11 +44,13 @@ import { cn } from "@/lib/utils";
 import { useAuthSession } from "@/hooks/use-auth";
 import {
   useCancelOrderMutation,
+  useDownloadInvoicePdfMutation,
   useOrderDetailQuery,
   useRetryPaymentMutation,
   useVerifyPaymentMutation,
 } from "@/hooks/use-checkout";
 import type { CustomerUser } from "@/types/auth";
+import { OrderInvoiceModal } from "@/components/orders/order-invoice-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -185,11 +190,13 @@ export function OrderDetailClient({
   const retryPaymentMutation = useRetryPaymentMutation();
   const verifyPaymentMutation = useVerifyPaymentMutation();
   const cancelOrderMutation = useCancelOrderMutation();
+  const downloadInvoicePdfMutation = useDownloadInvoicePdfMutation();
 
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPaymentBusy, setIsPaymentBusy] = useState(false);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
@@ -349,6 +356,7 @@ export function OrderDetailClient({
   const paymentStatusMeta = getPaymentStatusMeta(order.paymentStatus);
   const retryAllowed = canRetryOrderPayment(order);
   const cancelAllowed = canCancelOrder(order);
+  const invoiceAvailable = isOrderInvoiceAvailable(order);
   const isConfirmedSuccess =
     showConfirmation &&
     (order.paymentStatus === "paid" || order.status === "confirmed");
@@ -356,10 +364,25 @@ export function OrderDetailClient({
     order.tracking.trackingUrl
   );
 
+  async function handleDownloadInvoicePdf() {
+    if (!order || downloadInvoicePdfMutation.isPending) {
+      return;
+    }
+    setActionError(null);
+    try {
+      await downloadInvoicePdfMutation.mutateAsync({
+        orderNumber: order.orderNumber,
+        disposition: "attachment",
+      });
+    } catch (error) {
+      setActionError(parseCheckoutError(error, order.currency).message);
+    }
+  }
+
   return (
     <Container className="py-8 sm:py-12">
       <div className="space-y-6">
-        {/* Top Navigation & Print */}
+        {/* Top Navigation, Invoice & Print */}
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             href={localizePath("/account?tab=orders", country)}
@@ -369,16 +392,51 @@ export function OrderDetailClient({
             <span>Back to My Orders</span>
           </Link>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => window.print()}
-            className="min-h-10 gap-1.5 text-xs"
-          >
-            <Printer aria-hidden="true" className="size-3.5" />
-            <span>Print Receipt</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {invoiceAvailable ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsInvoiceModalOpen(true)}
+                  className="min-h-10 gap-1.5 text-xs font-semibold"
+                >
+                  <FileText aria-hidden="true" className="size-3.5" />
+                  <span>View Invoice</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="default"
+                  size="sm"
+                  disabled={downloadInvoicePdfMutation.isPending}
+                  onClick={() => void handleDownloadInvoicePdf()}
+                  className="min-h-10 gap-1.5 text-xs font-semibold"
+                >
+                  {downloadInvoicePdfMutation.isPending ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-3.5 animate-spin"
+                    />
+                  ) : (
+                    <FileDown aria-hidden="true" className="size-3.5" />
+                  )}
+                  <span>Download PDF</span>
+                </Button>
+              </>
+            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              className="min-h-10 gap-1.5 text-xs"
+            >
+              <Printer aria-hidden="true" className="size-3.5" />
+              <span>Print Receipt</span>
+            </Button>
+          </div>
         </div>
 
         {/* Celebratory Confirmation Banner or Standard Header */}
@@ -830,6 +888,17 @@ export function OrderDetailClient({
                   Payment ID: {order.payment.razorpayPaymentId}
                 </p>
               ) : null}
+
+              {order.invoice?.invoiceNumber ? (
+                <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
+                  Invoice: {order.invoice.invoiceNumber}
+                </p>
+              ) : !invoiceAvailable ? (
+                <p className="mt-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                  Your official invoice will be issued automatically once
+                  payment is confirmed.
+                </p>
+              ) : null}
             </div>
 
             {/* Shipping Address Snapshot */}
@@ -969,6 +1038,14 @@ export function OrderDetailClient({
           </aside>
         </div>
       </div>
+
+      {invoiceAvailable ? (
+        <OrderInvoiceModal
+          isOpen={isInvoiceModalOpen}
+          orderNumber={order.orderNumber}
+          onClose={() => setIsInvoiceModalOpen(false)}
+        />
+      ) : null}
     </Container>
   );
 }

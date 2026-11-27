@@ -3,6 +3,8 @@ import { parseCouponError } from "./coupon-helpers";
 import { formatPrice } from "./format";
 import type { MarketCurrency } from "./market";
 import type {
+  InvoiceStatus,
+  InvoiceType,
   OrderDetail,
   OrderStatus,
   PaymentStatus,
@@ -154,6 +156,75 @@ export function canRetryOrderPayment(
 
 export function canCancelOrder(order: Pick<OrderDetail, "status">): boolean {
   return order.status === "pending_payment" || order.status === "confirmed";
+}
+
+export function isOrderInvoiceAvailable(order: {
+  paymentStatus: PaymentStatus;
+  invoice?: { invoiceNumber: string | null } | null;
+  payment?: { paidAt: string | null } | null;
+}): boolean {
+  if (order.invoice?.invoiceNumber) {
+    return true;
+  }
+  if (order.payment?.paidAt) {
+    return true;
+  }
+  return (
+    order.paymentStatus === "paid" ||
+    order.paymentStatus === "refund_pending" ||
+    order.paymentStatus === "refunded"
+  );
+}
+
+export function getInvoiceTypeLabel(invoiceType: InvoiceType): string {
+  switch (invoiceType) {
+    case "TAX_INVOICE":
+      return "Tax Invoice";
+    case "BILL_OF_SUPPLY":
+      return "Bill of Supply";
+    case "EXPORT_INVOICE":
+      return "Export Commercial Invoice";
+    default:
+      return "Invoice";
+  }
+}
+
+export function getInvoiceStatusMeta(status: InvoiceStatus): StatusDisplayMeta {
+  switch (status) {
+    case "issued":
+      return { label: "Issued", variant: "success" };
+    case "cancelled":
+      return { label: "Cancelled", variant: "destructive" };
+    case "refunded":
+      return { label: "Refunded", variant: "secondary" };
+    default:
+      return { label: status, variant: "outline" };
+  }
+}
+
+export function sanitizeInvoiceFilename(identifier: string): string {
+  const safe = String(identifier || "invoice")
+    .trim()
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${safe || "invoice"}.pdf`;
+}
+
+export function extractFilenameFromContentDisposition(
+  header: string | null | undefined
+): string | null {
+  if (!header) {
+    return null;
+  }
+  const quotedMatch = header.match(/filename="([^"]+)"/i);
+  if (quotedMatch?.[1]?.trim()) {
+    return quotedMatch[1].trim();
+  }
+  const bareMatch = header.match(/filename=([^;\s]+)/i);
+  if (bareMatch?.[1]?.trim()) {
+    return bareMatch[1].trim();
+  }
+  return null;
 }
 
 export function isSafeExternalTrackingUrl(url: string | null | undefined): boolean {
@@ -379,6 +450,18 @@ export function parseCheckoutError(
           message:
             message ||
             "This order can no longer be cancelled online because fulfillment has already started.",
+          requiresCartRefresh: false,
+          isAuthError: false,
+          isSuspended: false,
+          isGatewayError: false,
+        };
+
+      case "INVOICE_UNAVAILABLE":
+        return {
+          code,
+          message:
+            message ||
+            "Invoice is available once payment has been completed for this order.",
           requiresCartRefresh: false,
           isAuthError: false,
           isSuspended: false,

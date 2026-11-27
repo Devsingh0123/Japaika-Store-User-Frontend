@@ -83,6 +83,68 @@ export function useOrderDetailQuery(
   });
 }
 
+export function useOrderInvoiceQuery(
+  orderNumber: string,
+  options?: { enabled?: boolean }
+) {
+  const normalized = orderNumber.trim().toUpperCase();
+  return useQuery({
+    queryKey: queryKeys.orders.invoice(normalized),
+    queryFn: ({ signal }) => checkoutApi.getOrderInvoice(normalized, signal),
+    enabled: Boolean(normalized) && (options?.enabled ?? true),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export function useDownloadInvoicePdfMutation() {
+  return useMutation({
+    mutationFn: async ({
+      orderNumber,
+      disposition = "attachment",
+    }: {
+      orderNumber: string;
+      disposition?: "attachment" | "inline";
+    }) => {
+      const { blob, filename } = await checkoutApi.fetchOrderInvoicePdf(
+        orderNumber,
+        disposition
+      );
+      const objectUrl = URL.createObjectURL(blob);
+
+      if (disposition === "inline") {
+        const previewWindow = window.open(
+          objectUrl,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        if (!previewWindow) {
+          // Fallback to download if popup blocker prevented new tab
+          const anchor = document.createElement("a");
+          anchor.href = objectUrl;
+          anchor.download = filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        }
+      } else {
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
+
+      window.setTimeout(() => {
+        URL.revokeObjectURL(objectUrl);
+      }, 60_000);
+
+      return { filename };
+    },
+  });
+}
+
 export function useRetryPaymentMutation() {
   const queryClient = useQueryClient();
 
