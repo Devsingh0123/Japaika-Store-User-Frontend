@@ -54,8 +54,11 @@ export function MobileNavDrawer({
   const isOpen = useAppSelector((state) => state.ui.mobileNavOpen);
   const { user, status: authStatus } = useAuthSession();
   const logoutMutation = useLogoutMutation();
-  const { itemCount: cartCount, isHydrated: isCartHydrated } =
-    useCartBadge(country);
+  const {
+    itemCount: cartCount,
+    isHydrated: isCartHydrated,
+    openDrawer: handleOpenCartDrawer,
+  } = useCartBadge(country);
   const formattedCartCount = isCartHydrated ? formatBadgeCount(cartCount) : "";
   const { itemCount: wishlistCount, isHydrated: isWishlistHydrated } =
     useWishlistBadge(country);
@@ -340,10 +343,10 @@ export function MobileNavDrawer({
               <Separator className="my-5" />
 
               <div className="space-y-1">
-                <Link
-                  href={localizePath("/cart", country)}
-                  onClick={onClose}
-                  className="flex min-h-11 items-center justify-between gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                <button
+                  type="button"
+                  onClick={handleOpenCartDrawer}
+                  className="flex min-h-11 w-full items-center justify-between gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
                   <span className="flex items-center gap-2.5">
                     <ShoppingBag
@@ -357,7 +360,7 @@ export function MobileNavDrawer({
                       {formattedCartCount}
                     </span>
                   ) : null}
-                </Link>
+                </button>
                 <Link
                   href={localizePath("/wishlist", country)}
                   onClick={onClose}

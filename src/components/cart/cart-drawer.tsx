@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, RotateCcw, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, Lock, RotateCcw, ShoppingBag, X } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
@@ -188,6 +188,21 @@ export function CartDrawer({ country }: CartDrawerProps) {
                   </div>
                 ) : null}
 
+                {!isLoadingInitial && summary.unavailableCount > 0 ? (
+                  <div className="mb-4">
+                    <StatusBanner
+                      variant="warning"
+                      title="Some items require attention"
+                    >
+                      {summary.unavailableCount}{" "}
+                      {summary.unavailableCount === 1 ? "item is" : "items are"}{" "}
+                      out of stock or unavailable in this region and{" "}
+                      {summary.unavailableCount === 1 ? "is" : "are"} excluded
+                      from the total.
+                    </StatusBanner>
+                  </div>
+                ) : null}
+
                 {entries.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                     <div className="flex size-14 items-center justify-center rounded-full bg-surface-subtle text-accent">
@@ -321,17 +336,21 @@ export function CartDrawer({ country }: CartDrawerProps) {
                   </div>
 
                   <div className="mt-4 flex flex-col gap-2">
-                    <Link
-                      href={localizePath("/cart", country)}
-                      onClick={closeDrawer}
-                      className={cn(
-                        buttonVariants({ variant: "default", size: "lg" }),
-                        "h-12 w-full gap-2 text-sm font-semibold"
-                      )}
+                    <Button
+                      type="button"
+                      size="lg"
+                      disabled
+                      aria-disabled="true"
+                      className="h-12 w-full gap-2 text-sm font-semibold"
                     >
-                      <span>View Cart</span>
-                      <ArrowRight aria-hidden="true" className="size-4" />
-                    </Link>
+                      <Lock aria-hidden="true" className="size-4" />
+                      <span>Checkout Coming Soon</span>
+                    </Button>
+
+                    <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+                      Online checkout is coming soon. Your cart stays saved in
+                      this browser.
+                    </p>
 
                     <Button
                       type="button"
