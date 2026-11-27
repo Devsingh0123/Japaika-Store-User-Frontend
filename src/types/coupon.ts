@@ -61,6 +61,10 @@ export interface ValidatedCartSummary {
   subtotal: string;
   discountAmount: string;
   payableSubtotal: string;
+  shippingAmount?: string;
+  freeShippingThreshold?: string | null;
+  isFreeShipping?: boolean;
+  grandTotal?: string;
   hasStockIssues: boolean;
 }
 

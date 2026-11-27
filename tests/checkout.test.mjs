@@ -1,0 +1,200 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import "./register-ts.mjs";
+
+const { ApiClientError } = await import("@/lib/api/axios");
+const {
+  calculateEstimatedShipping,
+  canCancelOrder,
+  canRetryOrderPayment,
+  formatDeliveryEstimate,
+  formatOrderDate,
+  getOrderStatusMeta,
+  getPaymentStatusMeta,
+  isSafeExternalTrackingUrl,
+  parseCheckoutError,
+} = await import("@/lib/checkout-helpers");
+
+describe("calculateEstimatedShipping", () => {
+  it("applies flat charge below free-shipping threshold and waives above threshold", () => {
+    const usConfig = {
+      country: "US",
+      currency: "USD",
+      flatCharge: "15.00",
+      freeShippingThreshold: "150.00",
+      estimatedDaysMin: 7,
+      estimatedDaysMax: 14,
+      isActive: true,
+    };
+
+    const below = calculateEstimatedShipping(100, usConfig);
+    assert.deepEqual(below, {
+      shippingAmount: 15,
+      isFreeShipping: false,
+      freeShippingThreshold: 150,
+      freeShippingShortfall: 50,
+      grandTotal: 115,
+    });
+
+    const atThreshold = calculateEstimatedShipping(150, usConfig);
+    assert.deepEqual(atThreshold, {
+      shippingAmount: 0,
+      isFreeShipping: true,
+      freeShippingThreshold: 150,
+      freeShippingShortfall: 0,
+      grandTotal: 150,
+    });
+  });
+
+  it("handles zero flat charge and inactive/missing shipping config cleanly", () => {
+    const freeInConfig = {
+      country: "IN",
+      currency: "INR",
+      flatCharge: "0.00",
+      freeShippingThreshold: null,
+      estimatedDaysMin: 3,
+      estimatedDaysMax: 5,
+      isActive: true,
+    };
+
+    const res = calculateEstimatedShipping(1798, freeInConfig);
+    assert.equal(res.isFreeShipping, true);
+    assert.equal(res.shippingAmount, 0);
+    assert.equal(res.grandTotal, 1798);
+
+    const inactive = calculateEstimatedShipping(1798, {
+      ...freeInConfig,
+      isActive: false,
+    });
+    assert.equal(inactive.isFreeShipping, false);
+    assert.equal(inactive.grandTotal, 1798);
+  });
+});
+
+describe("order display & permission helpers", () => {
+  it("formats delivery windows, dates, and status badges accurately", () => {
+    assert.equal(
+      formatDeliveryEstimate(3, 5),
+      "Estimated delivery in 3–5 business days"
+    );
+    assert.equal(
+      formatDeliveryEstimate(1, 1),
+      "Estimated delivery in 1 business day"
+    );
+    assert.equal(formatDeliveryEstimate(null, null), null);
+    assert.equal(formatOrderDate("2026-11-27T08:00:00.000Z"), "27 Nov 2026");
+
+    assert.equal(getOrderStatusMeta("pending_payment").variant, "warning");
+    assert.equal(getOrderStatusMeta("confirmed").variant, "success");
+    assert.equal(getOrderStatusMeta("cancelled").variant, "destructive");
+    assert.equal(getPaymentStatusMeta("paid").variant, "success");
+    assert.equal(getPaymentStatusMeta("refund_pending").variant, "warning");
+  });
+
+  it("enforces retry-payment and pre-shipment cancel rules", () => {
+    assert.equal(
+      canRetryOrderPayment({ status: "pending_payment", paymentStatus: "pending" }),
+      true
+    );
+    assert.equal(
+      canRetryOrderPayment({ status: "pending_payment", paymentStatus: "paid" }),
+      false
+    );
+    assert.equal(
+      canRetryOrderPayment({ status: "confirmed", paymentStatus: "paid" }),
+      false
+    );
+
+    assert.equal(canCancelOrder({ status: "pending_payment" }), true);
+    assert.equal(canCancelOrder({ status: "confirmed" }), true);
+    assert.equal(canCancelOrder({ status: "processing" }), false);
+    assert.equal(canCancelOrder({ status: "shipped" }), false);
+    assert.equal(canCancelOrder({ status: "cancelled" }), false);
+  });
+
+  it("validates external tracking URLs safely", () => {
+    assert.equal(
+      isSafeExternalTrackingUrl("https://track.bluedart.com/12345"),
+      true
+    );
+    assert.equal(isSafeExternalTrackingUrl("http://example.com/track"), true);
+    assert.equal(isSafeExternalTrackingUrl("javascript:alert(1)"), false);
+    assert.equal(isSafeExternalTrackingUrl("/relative/path"), false);
+    assert.equal(isSafeExternalTrackingUrl(null), false);
+  });
+});
+
+describe("parseCheckoutError", () => {
+  it("maps checkout, stock, gateway, auth, and coupon errors cleanly", () => {
+    const stockErr = parseCheckoutError(
+      new ApiClientError({
+        status: 409,
+        code: "INSUFFICIENT_STOCK",
+        message: "Only 1 left.",
+      }),
+      "INR"
+    );
+    assert.equal(stockErr.requiresCartRefresh, true);
+    assert.match(stockErr.message, /Only 1 left/);
+
+    const addrMismatch = parseCheckoutError(
+      new ApiClientError({
+        status: 400,
+        code: "ADDRESS_COUNTRY_MISMATCH",
+        message: "Mismatch",
+      }),
+      "USD"
+    );
+    assert.match(addrMismatch.message, /shopping region/i);
+
+    const gatewayErr = parseCheckoutError(
+      new ApiClientError({
+        status: 502,
+        code: "PAYMENT_GATEWAY_ERROR",
+        message: "Gateway timeout",
+      }),
+      "INR"
+    );
+    assert.equal(gatewayErr.isGatewayError, true);
+    assert.match(gatewayErr.message, /temporarily unavailable/i);
+
+    const authErr = parseCheckoutError(
+      new ApiClientError({
+        status: 401,
+        code: "UNAUTHORIZED",
+        message: "Auth required",
+      }),
+      "INR"
+    );
+    assert.equal(authErr.isAuthError, true);
+
+    const suspendedErr = parseCheckoutError(
+      new ApiClientError({
+        status: 403,
+        code: "ACCOUNT_SUSPENDED",
+        message: "Account suspended",
+      }),
+      "INR"
+    );
+    assert.equal(suspendedErr.isSuspended, true);
+
+    const couponErr = parseCheckoutError(
+      new ApiClientError({
+        status: 400,
+        code: "COUPON_MIN_SUBTOTAL_NOT_MET",
+        message: "Min subtotal",
+        details: [
+          {
+            field: "couponCode",
+            currency: "INR",
+            requiredMinSubtotal: "1000.00",
+            currentSubtotal: "899.00",
+            shortfallAmount: "101.00",
+          },
+        ],
+      }),
+      "INR"
+    );
+    assert.match(couponErr.message, /101/);
+  });
+});

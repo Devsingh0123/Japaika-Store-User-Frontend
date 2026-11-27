@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   LogOut,
   MapPin,
+  Package,
   ShieldAlert,
   ShieldCheck,
   User,
@@ -29,13 +30,14 @@ import { useAddressesQuery, useProfileQuery } from "@/hooks/use-profile";
 import type { CustomerUser } from "@/types/auth";
 import { AddressBookSection } from "@/components/account/address-book-section";
 import { ProfileFormCard } from "@/components/account/profile-form-card";
+import { OrderHistorySection } from "@/components/orders/order-history-section";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
 
-export type AccountTab = "profile" | "addresses" | "security";
+export type AccountTab = "profile" | "orders" | "addresses" | "security";
 
 export interface AccountDashboardProps {
   country?: MarketCountry;
@@ -317,6 +319,12 @@ export function AccountDashboard({
                 badge: null,
               },
               {
+                id: "orders" as const,
+                label: "Orders",
+                icon: Package,
+                badge: null,
+              },
+              {
                 id: "addresses" as const,
                 label: "Address Book",
                 icon: MapPin,
@@ -379,6 +387,16 @@ export function AccountDashboard({
               defaultAddress={defaultAddress}
               onManageAddresses={() => handleSelectTab("addresses")}
             />
+          </div>
+        ) : null}
+
+        {activeTab === "orders" ? (
+          <div
+            role="tabpanel"
+            id="account-panel-orders"
+            aria-labelledby="account-tab-orders"
+          >
+            <OrderHistorySection country={country} />
           </div>
         ) : null}
 

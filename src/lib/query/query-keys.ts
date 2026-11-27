@@ -46,4 +46,16 @@ export const queryKeys = {
         itemsSignature,
       ] as const,
   },
+  checkout: {
+    all: ["checkout"] as const,
+    shipping: (country: MarketCountry) =>
+      [...queryKeys.checkout.all, "shipping", country] as const,
+  },
+  orders: {
+    all: ["orders"] as const,
+    list: (params: { page?: number; limit?: number; status?: string }) =>
+      [...queryKeys.orders.all, "list", params] as const,
+    detail: (orderNumber: string) =>
+      [...queryKeys.orders.all, "detail", orderNumber.trim().toUpperCase()] as const,
+  },
 } as const;

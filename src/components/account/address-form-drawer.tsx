@@ -34,20 +34,22 @@ export interface AddressFormDrawerProps {
   onClose: () => void;
   editingAddress: CustomerAddress | null;
   defaultCountry: MarketCountry;
+  lockedCountry?: MarketCountry;
   defaultFullName?: string | null;
   defaultPhone?: string | null;
   isFirstAddress: boolean;
-  onSaved: (message: string) => void;
+  onSaved: (message: string, savedAddress?: CustomerAddress) => void;
 }
 
 interface AddressFormDrawerBodyProps {
   editingAddress: CustomerAddress | null;
   defaultCountry: MarketCountry;
+  lockedCountry?: MarketCountry;
   defaultFullName?: string | null;
   defaultPhone?: string | null;
   isFirstAddress: boolean;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  onSaved: (message: string, savedAddress?: CustomerAddress) => void;
 }
 
 function buildInitialValues(params: {
@@ -96,6 +98,7 @@ function buildInitialValues(params: {
 function AddressFormDrawerBody({
   editingAddress,
   defaultCountry,
+  lockedCountry,
   defaultFullName,
   defaultPhone,
   isFirstAddress,
@@ -103,10 +106,11 @@ function AddressFormDrawerBody({
   onSaved,
 }: AddressFormDrawerBodyProps) {
   const isEditing = Boolean(editingAddress);
+  const effectiveDefaultCountry = lockedCountry ?? defaultCountry;
   const [values, setValues] = useState<AddressFormValues>(() =>
     buildInitialValues({
       editingAddress,
-      defaultCountry,
+      defaultCountry: effectiveDefaultCountry,
       defaultFullName,
       defaultPhone,
       isFirstAddress,
@@ -257,14 +261,14 @@ function AddressFormDrawerBody({
 
     try {
       if (editingAddress) {
-        await updateMutation.mutateAsync({
+        const updated = await updateMutation.mutateAsync({
           id: editingAddress.id,
           payload,
         });
-        onSaved("Address updated successfully.");
+        onSaved("Address updated successfully.", updated);
       } else {
-        await createMutation.mutateAsync(payload);
-        onSaved("New address saved to your address book.");
+        const created = await createMutation.mutateAsync(payload);
+        onSaved("New address saved to your address book.", created);
       }
       onClose();
     } catch (error) {
@@ -328,15 +332,18 @@ function AddressFormDrawerBody({
           <div className="grid grid-cols-2 gap-2.5">
             {MARKET_LIST.map((market) => {
               const selected = values.country === market.country;
+              const isLockedOut = Boolean(
+                lockedCountry && market.country !== lockedCountry
+              );
               return (
                 <button
                   key={market.country}
                   type="button"
                   aria-pressed={selected}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isLockedOut}
                   onClick={() => handleCountryChange(market.country)}
                   className={cn(
-                    "flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                    "flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50",
                     selected
                       ? "border-accent bg-accent-soft text-accent-soft-foreground"
                       : "border-border bg-card text-foreground hover:border-foreground/25 hover:bg-secondary/60"
@@ -350,6 +357,12 @@ function AddressFormDrawerBody({
               );
             })}
           </div>
+          {lockedCountry ? (
+            <p className="text-[11px] text-muted-foreground">
+              Locked to your active checkout region ({lockedCountry}). Switch
+              region in the header to ship elsewhere.
+            </p>
+          ) : null}
         </fieldset>
 
         {/* Address Label */}
@@ -730,6 +743,7 @@ export function AddressFormDrawer({
   onClose,
   editingAddress,
   defaultCountry,
+  lockedCountry,
   defaultFullName,
   defaultPhone,
   isFirstAddress,
@@ -753,6 +767,7 @@ export function AddressFormDrawer({
             key={editingAddress?.id ?? "new-address"}
             editingAddress={editingAddress}
             defaultCountry={defaultCountry}
+            lockedCountry={lockedCountry}
             defaultFullName={defaultFullName}
             defaultPhone={defaultPhone}
             isFirstAddress={isFirstAddress}

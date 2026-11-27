@@ -336,21 +336,31 @@ export function CartDrawer({ country }: CartDrawerProps) {
                   </div>
 
                   <div className="mt-4 flex flex-col gap-2">
-                    <Button
-                      type="button"
-                      size="lg"
-                      disabled
-                      aria-disabled="true"
-                      className="h-12 w-full gap-2 text-sm font-semibold"
-                    >
-                      <Lock aria-hidden="true" className="size-4" />
-                      <span>Checkout Coming Soon</span>
-                    </Button>
-
-                    <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-                      Online checkout is coming soon. Your cart stays saved in
-                      this browser.
-                    </p>
+                    {summary.purchasableItemCount > 0 && !isLoadingInitial ? (
+                      <Link
+                        href={localizePath("/checkout", country)}
+                        onClick={closeDrawer}
+                        className={cn(
+                          buttonVariants({ variant: "default", size: "lg" }),
+                          "h-12 w-full gap-2 text-sm font-semibold"
+                        )}
+                      >
+                        <Lock aria-hidden="true" className="size-4" />
+                        <span>Proceed to Checkout</span>
+                        <ArrowRight aria-hidden="true" className="size-4" />
+                      </Link>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="lg"
+                        disabled
+                        aria-disabled="true"
+                        className="h-12 w-full gap-2 text-sm font-semibold"
+                      >
+                        <Lock aria-hidden="true" className="size-4" />
+                        <span>Proceed to Checkout</span>
+                      </Button>
+                    )}
 
                     <Button
                       type="button"

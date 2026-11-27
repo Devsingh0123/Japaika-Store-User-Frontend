@@ -17,6 +17,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Package,
   Search,
   ShoppingBag,
   User,
@@ -483,6 +484,14 @@ export function HeaderClient({
                         >
                           <User aria-hidden="true" className="size-4" />
                           <span>My Account</span>
+                        </Link>
+                        <Link
+                          href={localizePath("/account?tab=orders", country)}
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
+                        >
+                          <Package aria-hidden="true" className="size-4" />
+                          <span>My Orders</span>
                         </Link>
                         <Link
                           href={localizePath("/account?tab=addresses", country)}

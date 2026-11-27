@@ -412,21 +412,34 @@ export function CartPageClient({ country }: CartPageClientProps) {
               </div>
 
               <div className="mt-6 space-y-3">
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled
-                  aria-disabled="true"
-                  className="h-12 w-full gap-2 text-sm font-semibold"
-                >
-                  <Lock aria-hidden="true" className="size-4" />
-                  <span>Checkout Coming Soon</span>
-                </Button>
+                {summary.purchasableItemCount > 0 ? (
+                  <Link
+                    href={localizePath("/checkout", country)}
+                    className={cn(
+                      buttonVariants({ variant: "default", size: "lg" }),
+                      "h-12 w-full gap-2 text-sm font-semibold"
+                    )}
+                  >
+                    <Lock aria-hidden="true" className="size-4" />
+                    <span>Proceed to Checkout</span>
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                ) : (
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled
+                    aria-disabled="true"
+                    className="h-12 w-full gap-2 text-sm font-semibold"
+                  >
+                    <Lock aria-hidden="true" className="size-4" />
+                    <span>Proceed to Checkout</span>
+                  </Button>
+                )}
 
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Online checkout is not yet available. Your selected items
-                  remain saved in this browser whether you browse as a guest or
-                  sign in.
+                  Secure checkout powered by Razorpay. Your cart remains saved
+                  in this browser until your order is placed.
                 </p>
 
                 <Link
@@ -461,16 +474,30 @@ export function CartPageClient({ country }: CartPageClientProps) {
               ) : null}
             </p>
           </div>
-          <Button
-            type="button"
-            size="lg"
-            disabled
-            aria-disabled="true"
-            className="min-h-11 shrink-0 gap-1.5 px-4 text-xs font-semibold"
-          >
-            <Lock aria-hidden="true" className="size-3.5" />
-            <span>Coming Soon</span>
-          </Button>
+          {summary.purchasableItemCount > 0 ? (
+            <Link
+              href={localizePath("/checkout", country)}
+              className={cn(
+                buttonVariants({ variant: "default", size: "lg" }),
+                "min-h-11 shrink-0 gap-1.5 px-4 text-xs font-semibold"
+              )}
+            >
+              <Lock aria-hidden="true" className="size-3.5" />
+              <span>Checkout</span>
+              <ArrowRight aria-hidden="true" className="size-3.5" />
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              size="lg"
+              disabled
+              aria-disabled="true"
+              className="min-h-11 shrink-0 gap-1.5 px-4 text-xs font-semibold"
+            >
+              <Lock aria-hidden="true" className="size-3.5" />
+              <span>Checkout</span>
+            </Button>
+          )}
         </div>
       </div>
     </>

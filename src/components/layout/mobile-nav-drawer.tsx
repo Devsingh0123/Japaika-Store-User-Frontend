@@ -9,6 +9,7 @@ import {
   Gem,
   Heart,
   LogOut,
+  Package,
   Search,
   ShoppingBag,
   User,
@@ -226,15 +227,23 @@ export function MobileNavDrawer({
                       className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
                     >
                       <User aria-hidden="true" className="size-3.5" />
-                      <span>My Account</span>
+                      <span>Account</span>
+                    </Link>
+                    <Link
+                      href={localizePath("/account?tab=orders", country)}
+                      onClick={onClose}
+                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
+                    >
+                      <Package aria-hidden="true" className="size-3.5" />
+                      <span>Orders</span>
                     </Link>
                     <button
                       type="button"
                       onClick={() => void handleDrawerSignOut()}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive-soft hover:text-destructive"
+                      aria-label="Sign out"
+                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive-soft hover:text-destructive"
                     >
                       <LogOut aria-hidden="true" className="size-3.5" />
-                      <span>Sign Out</span>
                     </button>
                   </div>
                 </div>
