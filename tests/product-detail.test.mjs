@@ -212,7 +212,7 @@ describe("media, shipping, inquiry & related product helpers", () => {
     );
 
     const mailto = buildProductInquiryMailto({
-      email: "care@japaika.com",
+      email: "support@japaika.com",
       productName: "5 Mukhi Rudraksha Mala",
       variantTitle: "Default",
       sku: "JPK-5MUKHI",
@@ -220,7 +220,7 @@ describe("media, shipping, inquiry & related product helpers", () => {
       productUrl: "http://localhost:3000/products/5-mukhi-rudraksha-mala",
       isOutOfStock: true,
     });
-    assert.ok(mailto.startsWith("mailto:care@japaika.com?subject=Restock%20Inquiry"));
+    assert.ok(mailto.startsWith("mailto:support@japaika.com?subject=Restock%20Inquiry"));
     assert.ok(mailto.includes("JPK-5MUKHI"));
 
     const mkItem = (id) => ({ id });

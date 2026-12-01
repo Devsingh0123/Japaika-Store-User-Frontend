@@ -6,7 +6,7 @@ import {
   HeaderSkeleton,
   SiteHeader,
 } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
+import { FooterSkeleton, SiteFooter } from "@/components/layout/site-footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 
 interface CountryLayoutProps {
@@ -37,7 +37,7 @@ export default async function CountryLayout({
         {children}
       </main>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<FooterSkeleton />}>
         <SiteFooter country={country} />
       </Suspense>
 

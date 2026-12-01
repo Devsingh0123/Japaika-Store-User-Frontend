@@ -135,7 +135,6 @@ export interface MarketPricingCopy {
   standardDetail: string;
   standardManifestoPhrase: string;
   catalogSubtitle: string;
-  footerTrustItem: string;
   marqueePricingItem: string;
 }
 
@@ -150,7 +149,6 @@ export function getMarketPricingCopy(country: MarketCountry): MarketPricingCopy 
       standardManifestoPhrase: "transparent USD pricing",
       catalogSubtitle:
         "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, and sacred spiritual essentials—priced transparently in USD.",
-      footerTrustItem: "Transparent USD Pricing",
       marqueePricingItem: "Transparent USD Pricing",
     };
   }
@@ -164,7 +162,6 @@ export function getMarketPricingCopy(country: MarketCountry): MarketPricingCopy 
     standardManifestoPhrase: "transparent GST-inclusive pricing",
     catalogSubtitle:
       "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, and sacred spiritual essentials—priced transparently inclusive of GST.",
-    footerTrustItem: "Transparent GST-Inclusive Pricing",
     marqueePricingItem: "Transparent GST Pricing",
   };
 }
