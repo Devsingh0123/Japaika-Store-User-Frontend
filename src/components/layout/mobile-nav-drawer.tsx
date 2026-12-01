@@ -9,6 +9,7 @@ import {
   Gem,
   Heart,
   LogOut,
+  MapPin,
   Package,
   Search,
   ShoppingBag,
@@ -24,7 +25,6 @@ import {
   stripCountryPrefix,
   type MarketCountry,
 } from "@/lib/market";
-import { siteConfig } from "@/lib/site";
 import type { CategoryItem } from "@/types/catalog";
 import { useAuthSession, useLogoutMutation } from "@/hooks/use-auth";
 import { useCartBadge } from "@/hooks/use-cart";
@@ -66,15 +66,19 @@ export function MobileNavDrawer({
   const formattedWishlistCount = isWishlistHydrated
     ? formatBadgeCount(wishlistCount)
     : "";
-  const onClose = useCallback(() => {
-    dispatch(closeMobileNav());
-  }, [dispatch]);
-  const resolvedLoginHref = loginHref ?? localizePath("/login", country);
-  const searchBasePath = localizePath("/search", country);
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(
     null
   );
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const onClose = useCallback(() => {
+    setProfileMenuOpen(false);
+    dispatch(closeMobileNav());
+  }, [dispatch]);
+
+  const resolvedLoginHref = loginHref ?? localizePath("/login", country);
+  const searchBasePath = localizePath("/search", country);
 
   useEffect(() => {
     if (!isOpen) {
@@ -190,78 +194,6 @@ export function MobileNavDrawer({
                   />
                 </div>
               </form>
-
-              {authStatus === "authenticated" && user ? (
-                <div className="mb-5 space-y-2.5 rounded-xl border border-border bg-card p-3.5">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-foreground">
-                      {getCustomerInitials(user)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      {user.fullName?.trim() ? (
-                        <>
-                          <p className="truncate text-sm font-medium text-foreground">
-                            {user.fullName.trim()}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {user.email}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="truncate text-sm font-medium text-foreground">
-                          {user.email}
-                        </p>
-                      )}
-                    </div>
-                    {user.isEmailVerified ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium text-success">
-                        <CheckCircle2 aria-hidden="true" className="size-3" />
-                        <span>Verified</span>
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <Link
-                      href={localizePath("/account", country)}
-                      onClick={onClose}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
-                    >
-                      <User aria-hidden="true" className="size-3.5" />
-                      <span>Account</span>
-                    </Link>
-                    <Link
-                      href={localizePath("/account?tab=orders", country)}
-                      onClick={onClose}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-subtle px-3 text-xs font-semibold text-foreground transition-colors hover:border-foreground/25 hover:bg-secondary"
-                    >
-                      <Package aria-hidden="true" className="size-3.5" />
-                      <span>Orders</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void handleDrawerSignOut()}
-                      aria-label="Sign out"
-                      className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:border-destructive/40 hover:bg-destructive-soft hover:text-destructive"
-                    >
-                      <LogOut aria-hidden="true" className="size-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <Link
-                  href={resolvedLoginHref}
-                  onClick={onClose}
-                  className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-secondary/60"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <User aria-hidden="true" className="size-4 shrink-0 text-accent" />
-                    Sign In
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    Email OTP
-                  </span>
-                </Link>
-              )}
 
               <CountrySelector
                 country={country}
@@ -393,29 +325,128 @@ export function MobileNavDrawer({
                   onClick={onClose}
                   className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
                 >
-                  <Gem
-                    aria-hidden="true"
-                    className="size-4 text-accent"
-                  />
+                  <Gem aria-hidden="true" className="size-4 text-accent" />
                   The Japaika Standard
                 </Link>
               </div>
 
               <Separator className="my-5" />
 
-              <div className="px-2 text-xs leading-relaxed text-muted-foreground">
-                <p className="font-medium text-foreground">Customer Care</p>
-                <a
-                  href={`mailto:${siteConfig.supportEmail}`}
-                  className="mt-1 inline-flex min-h-9 items-center font-medium text-foreground underline-offset-4 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              {authStatus === "authenticated" && user ? (
+                <div className="rounded-xl border border-border bg-card">
+                  <button
+                    type="button"
+                    onClick={() => setProfileMenuOpen((open) => !open)}
+                    aria-expanded={profileMenuOpen}
+                    aria-controls="mobile-account-menu"
+                    className="flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-foreground">
+                      {getCustomerInitials(user)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      {user.fullName?.trim() ? (
+                        <>
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {user.fullName.trim()}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {user.email}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                    {user.isEmailVerified ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-medium text-success">
+                        <CheckCircle2 aria-hidden="true" className="size-3" />
+                        <span>Verified</span>
+                      </span>
+                    ) : null}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                        profileMenuOpen && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {profileMenuOpen ? (
+                      <motion.div
+                        id="mobile-account-menu"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.18, ease: "easeOut" }}
+                        className="overflow-hidden border-t border-border/80"
+                      >
+                        <div className="space-y-0.5 p-2">
+                          <Link
+                            href={localizePath("/account", country)}
+                            onClick={onClose}
+                            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
+                          >
+                            <User aria-hidden="true" className="size-4" />
+                            <span>My Account</span>
+                          </Link>
+                          <Link
+                            href={localizePath("/account?tab=orders", country)}
+                            onClick={onClose}
+                            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
+                          >
+                            <Package aria-hidden="true" className="size-4" />
+                            <span>My Orders</span>
+                          </Link>
+                          <Link
+                            href={localizePath(
+                              "/account?tab=addresses",
+                              country
+                            )}
+                            onClick={onClose}
+                            className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary hover:text-accent"
+                          >
+                            <MapPin aria-hidden="true" className="size-4" />
+                            <span>Saved Addresses</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => void handleDrawerSignOut()}
+                            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-foreground transition-colors hover:bg-destructive-soft hover:text-destructive"
+                          >
+                            <LogOut aria-hidden="true" className="size-4" />
+                            <span>Sign Out</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <Link
+                  href={resolvedLoginHref}
+                  onClick={onClose}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-foreground/20 hover:bg-secondary/60"
                 >
-                  {siteConfig.supportEmail}
-                </a>
-          <p className="mt-0.5">{siteConfig.supportHours}</p>
+                  <span className="flex items-center gap-2.5">
+                    <User
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-accent"
+                    />
+                    Sign In
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    Email OTP
+                  </span>
+                </Link>
+              )}
+            </div>
+          </motion.aside>
         </div>
-      </div>
-    </motion.aside>
-  </div>
       ) : null}
     </AnimatePresence>
   );
