@@ -58,7 +58,7 @@ const EMPTY_PAGINATION: PaginationMeta = {
   totalPages: 0,
 };
 
-async function fetchStorefrontJson<T>(
+export async function fetchStorefrontJson<T>(
   path: string,
   timeoutMs = 3000
 ): Promise<T | null> {
@@ -99,7 +99,7 @@ export const getStorefrontCategories = cache(
 const CATEGORY_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 const PRODUCT_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
-async function fetchDetailBySlug<T>(
+export async function fetchDetailBySlug<T>(
   path: string,
   timeoutMs: number
 ): Promise<{ data: T | null; isNotFound: boolean; isUnavailable: boolean }> {

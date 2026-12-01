@@ -14,7 +14,7 @@ function resolvePublicAssetPath(publicUrl) {
   return path.join(publicDir, publicUrl.replace(/^\//, ""));
 }
 
-describe("siteConfig footer assets and navigation structure", () => {
+describe("siteConfig footer assets and Coming Soon channels", () => {
   it("uses official customer support email and keeps required brandLogos assets on disk", () => {
     assert.equal(siteConfig.supportEmail, "support@japaika.com");
     assert.ok(existsSync(resolvePublicAssetPath(siteConfig.brandAssets.footerBg)));
@@ -35,29 +35,17 @@ describe("siteConfig footer assets and navigation structure", () => {
     }
   });
 
-  it("defines Corporate policy items and Download App stores", () => {
-    const policyLabels = siteConfig.footerCorporateLinks.map((item) => item.label);
-    assert.deepEqual(policyLabels, [
-      "Privacy Policy",
-      "Terms & Conditions",
-      "Shipping Policy",
-      "Return & Refund Policy",
-      "Ethical Disclaimer",
-    ]);
-
+  it("defines Download App stores without hardcoded legal pages", () => {
+    assert.equal("footerCorporateLinks" in siteConfig, false);
     const appLabels = siteConfig.appDownloadLinks.map((item) => item.label);
     assert.deepEqual(appLabels, ["App Store", "Google Play"]);
   });
 
-  it("maps unavailable features accurately to /coming-soon metadata", () => {
+  it("maps unlaunched social, support, and app channels to /coming-soon metadata", () => {
     assert.equal(
       buildComingSoonHref("app-store"),
       "/coming-soon?feature=app-store"
     );
-
-    const privacy = getComingSoonFeature("privacy-policy");
-    assert.equal(privacy.title, "Privacy Policy");
-    assert.ok(privacy.description.length > 0);
 
     const apple = getComingSoonFeature("app-store");
     assert.equal(apple.title, "Japaika on App Store");

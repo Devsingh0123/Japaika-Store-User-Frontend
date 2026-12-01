@@ -6,12 +6,6 @@ export interface SocialLinkItem {
   href: string | null;
 }
 
-export interface CorporatePolicyItem {
-  id: string;
-  label: string;
-  href: string | null;
-}
-
 export interface AppDownloadItem {
   id: string;
   store: string;
@@ -76,17 +70,6 @@ export const siteConfig = {
       href: null,
     },
   ] satisfies SocialLinkItem[],
-  footerCorporateLinks: [
-    { id: "privacy-policy", label: "Privacy Policy", href: null },
-    { id: "terms-and-conditions", label: "Terms & Conditions", href: null },
-    { id: "shipping-policy", label: "Shipping Policy", href: null },
-    {
-      id: "return-and-refund-policy",
-      label: "Return & Refund Policy",
-      href: null,
-    },
-    { id: "ethical-disclaimer", label: "Ethical Disclaimer", href: null },
-  ] satisfies CorporatePolicyItem[],
   appDownloadLinks: [
     {
       id: "app-store",
@@ -117,18 +100,6 @@ export function getComingSoonFeature(
   const featureId = Array.isArray(rawFeature)
     ? rawFeature[0]?.trim().toLowerCase() ?? ""
     : rawFeature?.trim().toLowerCase() ?? "";
-
-  const matchedPolicy = siteConfig.footerCorporateLinks.find(
-    (item) => item.id === featureId
-  );
-  if (matchedPolicy) {
-    return {
-      id: matchedPolicy.id,
-      title: matchedPolicy.label,
-      description:
-        "This policy page is launching soon. Shop with confidence—every order is backed by transparent pricing and personal support.",
-    };
-  }
 
   const matchedSocial = siteConfig.socialLinks.find(
     (item) => item.id === featureId

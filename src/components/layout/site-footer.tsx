@@ -2,12 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { getStorefrontCategories } from "@/lib/api/server-catalog";
+import { getStorefrontLegalPages } from "@/lib/api/server-legal";
 import {
   DEFAULT_COUNTRY,
   localizePath,
   type MarketCountry,
 } from "@/lib/market";
 import { buildComingSoonHref, siteConfig } from "@/lib/site";
+import { cn } from "@/lib/utils";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -26,7 +28,10 @@ export interface SiteFooterProps {
 export async function SiteFooter({
   country = DEFAULT_COUNTRY,
 }: SiteFooterProps) {
-  const { categories } = await getStorefrontCategories(country);
+  const [{ categories }, { items: legalPages }] = await Promise.all([
+    getStorefrontCategories(country),
+    getStorefrontLegalPages(),
+  ]);
   const visibleCategories = categories.slice(0, MAX_FOOTER_CATEGORIES);
   const homeHref = localizePath("/", country);
   const comingSoonPath = (featureId: string) =>
@@ -43,14 +48,11 @@ export async function SiteFooter({
     })),
   ];
 
-  const corporateLinks: FooterNavLink[] = siteConfig.footerCorporateLinks.map(
-    (policy) => ({
-      label: policy.label,
-      href: policy.href
-        ? localizePath(policy.href, country)
-        : comingSoonPath(policy.id),
-    })
-  );
+  const corporateLinks: FooterNavLink[] = legalPages.map((page) => ({
+    label: page.title,
+    href: localizePath(`/legal/${page.slug}`, country),
+  }));
+  const hasCorporateLinks = corporateLinks.length > 0;
 
   const whatsappTargetHref = siteConfig.whatsappHref ?? comingSoonPath("whatsapp");
   const isWhatsappExternal = Boolean(siteConfig.whatsappHref);
@@ -77,7 +79,14 @@ export async function SiteFooter({
       {/* Seamless Upper Atelier Canvas (Borderless & Unified with Horizon) */}
       <div className="relative z-10 bg-gradient-to-b from-background via-[#faf8f4] to-[#f7f5ef] pt-10 pb-2 sm:pt-14 sm:pb-4">
         <Container>
-          <div className="grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-x-10 md:gap-y-8 lg:grid-cols-[1.35fr_0.85fr_0.95fr_1.25fr_1.1fr] lg:gap-8">
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-x-10 md:gap-y-8 lg:gap-8",
+              hasCorporateLinks
+                ? "lg:grid-cols-[1.35fr_0.85fr_0.95fr_1.25fr_1.1fr]"
+                : "lg:grid-cols-[1.35fr_0.95fr_1.25fr_1.1fr]"
+            )}
+          >
             {/* Brand Identity & Social Navigation */}
             <div className="space-y-4 md:col-span-2 md:flex md:items-center md:justify-between md:gap-8 md:space-y-0 lg:col-span-1 lg:block lg:space-y-4">
               <div className="space-y-3">
@@ -146,12 +155,14 @@ export async function SiteFooter({
               links={shopLinks}
             />
 
-            {/* Corporate Column (Policies) */}
-            <FooterNavGroup
-              title="Corporate"
-              ariaLabel="Footer corporate policies"
-              links={corporateLinks}
-            />
+            {/* Corporate Column (Dynamic Published Legal Pages) */}
+            {hasCorporateLinks ? (
+              <FooterNavGroup
+                title="Corporate"
+                ariaLabel="Footer corporate policies"
+                links={corporateLinks}
+              />
+            ) : null}
 
             {/* Contact Us Column */}
             <div className="space-y-3">
