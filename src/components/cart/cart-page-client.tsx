@@ -168,7 +168,7 @@ export function CartPageClient({ country }: CartPageClientProps) {
           {/* Page Header */}
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
             <div className="space-y-1">
-              <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 Shopping Cart
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -321,7 +321,7 @@ export function CartPageClient({ country }: CartPageClientProps) {
             >
               <h2
                 id="order-summary-heading"
-                className="font-heading text-2xl font-medium text-foreground"
+                className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
               >
                 Order Summary
               </h2>

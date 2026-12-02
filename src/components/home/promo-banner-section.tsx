@@ -82,9 +82,9 @@ function PromoBannerCard({
 
           <h2
             className={cn(
-              "font-heading font-normal leading-[1.08] text-primary-foreground",
+              "font-editorial leading-[1.08] text-primary-foreground",
               single
-                ? "text-3xl sm:text-4xl lg:text-[2.75rem]"
+                ? "text-3xl sm:text-4xl lg:text-[2.9rem]"
                 : "text-2xl sm:text-3xl"
             )}
           >

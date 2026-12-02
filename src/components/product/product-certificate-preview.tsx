@@ -179,7 +179,7 @@ export function ProductCertificateTrigger({
               <div className="min-w-0">
                 <h2
                   id="certificate-dialog-title"
-                  className="truncate font-heading text-xl font-medium text-foreground"
+                  className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg"
                 >
                   {label}
                 </h2>

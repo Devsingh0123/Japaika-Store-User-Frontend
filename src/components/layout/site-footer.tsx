@@ -166,7 +166,7 @@ export async function SiteFooter({
 
             {/* Contact Us Column */}
             <div className="space-y-3">
-              <h2 className="font-heading text-xl font-medium text-foreground">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
                 Contact Us
               </h2>
               <div className="space-y-2.5 text-sm text-muted-foreground">
@@ -221,7 +221,7 @@ export async function SiteFooter({
 
             {/* Download App Column */}
             <div className="space-y-3">
-              <h2 className="font-heading text-xl font-medium text-foreground">
+              <h2 className="text-base font-semibold tracking-tight text-foreground">
                 Download App
               </h2>
               <div className="space-y-2.5">

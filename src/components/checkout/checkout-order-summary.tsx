@@ -254,7 +254,7 @@ export function CheckoutOrderSummary({
       >
         <h2
           id="checkout-summary-heading"
-          className="font-heading text-2xl font-medium text-foreground"
+          className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
         >
           Order Summary
         </h2>

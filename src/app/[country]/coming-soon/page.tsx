@@ -91,7 +91,7 @@ export default async function ComingSoonPage({
             Coming Soon
           </p>
 
-          <h1 className="mt-2 font-heading text-4xl font-normal tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-editorial mt-2 text-4xl leading-[1.08] text-foreground sm:text-5xl">
             {featureInfo.title}
           </h1>
 

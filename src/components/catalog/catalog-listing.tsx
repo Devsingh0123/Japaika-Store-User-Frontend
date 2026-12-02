@@ -122,7 +122,7 @@ export async function CatalogListing({
                 }
               >
                 <div className="flex flex-wrap items-baseline gap-3">
-                  <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
+                  <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
                     {category.name}
                   </h1>
                   <span className="text-xs font-medium text-muted-foreground tabular-nums sm:text-sm">
@@ -174,7 +174,7 @@ export async function CatalogListing({
           ) : mode === "search" ? (
             <div className="max-w-3xl space-y-5">
               <div className="space-y-2">
-                <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
+                <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
                   {state.q
                     ? `Search results for "${state.q}"`
                     : "Search Collection"}
@@ -232,7 +232,7 @@ export async function CatalogListing({
             <div className="space-y-5">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <div className="max-w-2xl space-y-2">
-                  <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem]">
+                  <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
                     Shop Collection
                   </h1>
                   <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">

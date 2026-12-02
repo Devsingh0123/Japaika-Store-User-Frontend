@@ -225,7 +225,7 @@ export function AuthFlow({
           <div className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-8 lg:p-10">
             {/* Header */}
             <div className="mb-6 border-b border-border/80 pb-5">
-              <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+              <h1 className="font-editorial text-3xl leading-[1.1] text-foreground sm:text-4xl">
                 {step === "otp" ? "Enter Verification Code" : "Sign In"}
               </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
@@ -482,13 +482,13 @@ export function AuthFlow({
                 height={32}
                 className="size-8 shrink-0"
               />
-              <span className="font-heading text-lg tracking-wide text-gold">
+              <span className="text-sm font-semibold uppercase tracking-[0.14em] text-gold">
                 {siteConfig.fullName}
               </span>
             </div>
 
             <div className="space-y-3">
-              <h2 className="font-heading text-2xl font-normal leading-tight text-primary-foreground sm:text-3xl">
+              <h2 className="font-editorial text-3xl leading-[1.1] text-primary-foreground sm:text-4xl">
                 Welcome to the Japaika Atelier
               </h2>
               <p className="text-sm leading-relaxed text-primary-foreground/80">

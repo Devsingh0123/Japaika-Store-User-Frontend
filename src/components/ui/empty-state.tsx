@@ -32,7 +32,7 @@ function EmptyState({
           {icon}
         </div>
       ) : null}
-      <h2 className="font-heading text-2xl font-semibold text-foreground">
+      <h2 className="text-xl font-semibold tracking-tight text-foreground">
         {title}
       </h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">

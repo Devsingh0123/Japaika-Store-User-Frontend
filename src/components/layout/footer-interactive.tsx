@@ -77,7 +77,7 @@ export function FooterNavGroup({
           aria-controls={panelId}
           className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
-          <span className="font-heading text-xl font-medium text-foreground">
+          <span className="text-base font-semibold tracking-tight text-foreground">
             {title}
           </span>
           <ChevronDown
@@ -114,7 +114,7 @@ export function FooterNavGroup({
 
       {/* Tablet & Desktop Static Editorial Column */}
       <div className="hidden md:block">
-        <h2 className="font-heading text-xl font-medium text-foreground">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           {title}
         </h2>
         <ul className="mt-3 space-y-1">

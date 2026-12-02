@@ -476,7 +476,7 @@ export function CatalogFiltersSidebar({
         )}
       >
         <div className="mb-5 flex items-center justify-between gap-2 border-b border-border pb-3.5">
-          <h2 className="font-heading text-xl font-medium text-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
             Refine Collection
           </h2>
           {activeFilterCount > 0 ? (
@@ -616,7 +616,7 @@ export function CatalogMobileFilters({
             className="animate-in slide-in-from-left duration-200 fixed inset-y-0 left-0 flex w-[88vw] max-w-sm flex-col bg-background shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-              <h2 className="font-heading text-xl font-medium text-foreground">
+              <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 Filter Collection
               </h2>
               <Button

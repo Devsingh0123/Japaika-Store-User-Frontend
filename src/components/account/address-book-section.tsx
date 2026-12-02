@@ -126,7 +126,7 @@ export function AddressBookSection({
           <div className="space-y-1">
             <h2
               id="address-book-heading"
-              className="font-heading text-2xl font-medium text-foreground sm:text-3xl"
+              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               Saved Addresses
             </h2>

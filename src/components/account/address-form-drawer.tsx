@@ -295,7 +295,7 @@ function AddressFormDrawerBody({
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div className="flex items-center gap-2.5">
           <MapPin aria-hidden="true" className="size-5 text-accent" />
-          <h2 className="font-heading text-2xl font-medium text-foreground">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
             {isEditing ? "Edit Address" : "Add New Address"}
           </h2>
         </div>

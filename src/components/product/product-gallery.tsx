@@ -385,7 +385,7 @@ export function ProductGallery({
         >
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
             <div className="min-w-0">
-              <p className="truncate font-heading text-lg font-medium text-foreground sm:text-xl">
+              <p className="truncate text-base font-semibold tracking-tight text-foreground sm:text-lg">
                 {productName}
               </p>
               {mediaCount > 1 ? (

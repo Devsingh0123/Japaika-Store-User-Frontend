@@ -502,7 +502,7 @@ export function CheckoutClient({
                 <AlertTriangle aria-hidden="true" className="size-5" />
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
-                <h1 className="font-heading text-3xl font-medium text-foreground">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                   Complete Your Payment
                 </h1>
                 <p className="text-sm text-muted-foreground">
@@ -680,7 +680,7 @@ export function CheckoutClient({
           {/* Checkout Header */}
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
             <div className="space-y-1">
-              <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                 Secure Checkout
               </h1>
               <p className="text-sm text-muted-foreground">

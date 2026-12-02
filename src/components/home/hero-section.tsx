@@ -92,7 +92,7 @@ export async function HeroSection({
 
                 <h1
                   id="hero-heading"
-                  className="max-w-2xl font-heading text-4xl font-normal leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.9rem]"
+                  className="font-editorial max-w-2xl text-4xl leading-[1.05] text-foreground sm:text-5xl lg:text-[4rem]"
                 >
                   Thoughtfully curated gemstones, Rudraksha, and sacred craft.
                 </h1>
@@ -181,7 +181,7 @@ export async function HeroSection({
                         <p className="text-xs font-medium text-muted-foreground">
                           {spotlightProduct.category.name}
                         </p>
-                        <h2 className="truncate font-heading text-2xl font-medium text-foreground">
+                        <h2 className="truncate font-sans text-lg font-semibold leading-snug text-foreground sm:text-xl">
                           <Link
                             href={localizePath(`/products/${spotlightProduct.slug}`, country)}
                             className="transition-colors hover:text-accent"

@@ -26,7 +26,7 @@ function MarqueeTrack({
           key={decorative ? `dup-${item}` : item}
           className="flex shrink-0 items-center gap-6 pr-6 sm:gap-8 sm:pr-8"
         >
-          <span className="whitespace-nowrap font-heading text-base font-normal tracking-[0.04em] text-primary-foreground/95 sm:text-[1.125rem]">
+          <span className="font-editorial whitespace-nowrap text-lg tracking-[0.02em] text-primary-foreground/95 sm:text-xl">
             {item}
           </span>
           <span

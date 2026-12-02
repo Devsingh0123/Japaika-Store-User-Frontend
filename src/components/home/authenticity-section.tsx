@@ -72,7 +72,7 @@ export function AuthenticitySection({
 
             <h2
               id="authenticity-heading"
-              className="font-heading text-3xl font-normal leading-[1.08] text-primary-foreground sm:text-4xl lg:text-[2.85rem]"
+              className="font-editorial text-3xl leading-[1.08] text-primary-foreground sm:text-4xl lg:text-[3rem]"
             >
               Curated with care, presented with clarity.
             </h2>
@@ -112,7 +112,7 @@ export function AuthenticitySection({
                       <Icon className="size-4.5" />
                     </div>
                     <div className="space-y-1.5">
-                      <h3 className="font-heading text-xl font-medium text-primary-foreground sm:text-2xl">
+                      <h3 className="font-sans text-lg font-semibold leading-snug text-primary-foreground sm:text-xl">
                         {entry.title}
                       </h3>
                       <p className="max-w-xl text-sm leading-relaxed text-primary-foreground/75">

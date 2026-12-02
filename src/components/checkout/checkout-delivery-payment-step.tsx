@@ -63,7 +63,7 @@ export function CheckoutDeliveryPaymentStep({
           <div>
             <h2
               id="checkout-delivery-heading"
-              className="font-heading text-2xl font-medium text-foreground"
+              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               Delivery & Notes
             </h2>
@@ -187,7 +187,7 @@ export function CheckoutDeliveryPaymentStep({
           <div>
             <h2
               id="checkout-payment-heading"
-              className="font-heading text-2xl font-medium text-foreground"
+              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               Payment Method
             </h2>

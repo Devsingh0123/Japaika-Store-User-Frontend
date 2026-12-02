@@ -116,7 +116,7 @@ export function CartDrawer({ country }: CartDrawerProps) {
                     aria-hidden="true"
                     className="size-5 text-accent"
                   />
-                  <h2 className="font-heading text-xl font-medium text-foreground">
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
                     Shopping Cart
                   </h2>
                   {totalCount > 0 ? (
@@ -208,7 +208,7 @@ export function CartDrawer({ country }: CartDrawerProps) {
                     <div className="flex size-14 items-center justify-center rounded-full bg-surface-subtle text-accent">
                       <ShoppingBag aria-hidden="true" className="size-6" />
                     </div>
-                    <h3 className="mt-4 font-heading text-2xl font-medium text-foreground">
+                    <h3 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
                       Your cart is empty
                     </h3>
                     <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">

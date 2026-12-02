@@ -417,10 +417,10 @@ export function FaqSection({
             <HeadingTag
               id={headingId}
               className={cn(
-                "font-heading font-normal tracking-tight text-foreground",
+                "font-editorial leading-[1.08] text-foreground",
                 isCompact
                   ? "text-2xl sm:text-3xl"
-                  : "text-3xl sm:text-4xl lg:text-[2.5rem]"
+                  : "text-3xl sm:text-4xl lg:text-[2.75rem]"
               )}
             >
               {title}

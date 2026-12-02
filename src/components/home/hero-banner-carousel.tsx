@@ -191,7 +191,7 @@ export function HeroBannerCarousel({
               </div>
             ) : null}
 
-            <h1 className="font-heading text-4xl font-normal leading-[1.06] tracking-tight text-primary-foreground sm:text-5xl lg:text-[3.85rem]">
+            <h1 className="font-editorial text-4xl leading-[1.06] text-primary-foreground sm:text-5xl lg:text-[4rem]">
               {currentBanner.title}
             </h1>
 

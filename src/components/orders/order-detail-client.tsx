@@ -461,7 +461,7 @@ export function OrderDetailClient({
               </div>
 
               <div className="space-y-1.5">
-                <h1 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                   Order {order.orderNumber}
                 </h1>
 
@@ -589,7 +589,7 @@ export function OrderDetailClient({
             >
               <h2
                 id="order-items-heading"
-                className="font-heading text-2xl font-medium text-foreground"
+                className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
               >
                 Items Ordered ({order.items.reduce((s, i) => s + i.quantity, 0)})
               </h2>
@@ -678,7 +678,7 @@ export function OrderDetailClient({
                   <Truck aria-hidden="true" className="size-5 text-accent" />
                   <h2
                     id="order-tracking-heading"
-                    className="font-heading text-2xl font-medium text-foreground"
+                    className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
                   >
                     Shipment Tracking
                   </h2>
@@ -765,7 +765,7 @@ export function OrderDetailClient({
               >
                 <h2
                   id="order-next-steps-heading"
-                  className="font-heading text-xl font-medium text-foreground"
+                  className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
                 >
                   What Happens Next
                 </h2>
@@ -806,7 +806,7 @@ export function OrderDetailClient({
           <aside className="space-y-6 lg:col-span-4">
             {/* Pricing Breakdown */}
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="font-heading text-2xl font-medium text-foreground">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 Payment Summary
               </h2>
 
@@ -888,7 +888,7 @@ export function OrderDetailClient({
               <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                 <div className="flex items-center gap-2">
                   <MapPin aria-hidden="true" className="size-4 text-accent" />
-                  <h2 className="font-heading text-xl font-medium text-foreground">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                     Shipping Address
                   </h2>
                 </div>

@@ -269,7 +269,7 @@ export function AccountDashboard({
               </Badge>
             </div>
 
-            <h1 className="font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               My Account
             </h1>
 
@@ -429,7 +429,7 @@ export function AccountDashboard({
                   />
                   <h2
                     id="account-security-heading"
-                    className="font-heading text-2xl font-medium text-foreground"
+                    className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
                   >
                     Sessions &amp; Security
                   </h2>

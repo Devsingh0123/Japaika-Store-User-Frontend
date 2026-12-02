@@ -137,7 +137,7 @@ export function ProductDetailsTabs({
                 return (
                   <h3
                     key={index}
-                    className="pt-2 font-heading text-xl font-medium text-foreground first:pt-0 sm:text-2xl"
+                    className="pt-2 text-lg font-semibold tracking-tight text-foreground first:pt-0 sm:text-xl"
                   >
                     {block.text}
                   </h3>
@@ -228,7 +228,7 @@ export function ProductDetailsTabs({
           <div className="grid max-w-4xl grid-cols-1 gap-4 sm:gap-6">
             {product.traditionalSignificance?.trim() ? (
               <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-                <h3 className="font-heading text-xl font-medium text-foreground">
+                <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                   Traditional Significance
                 </h3>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -239,7 +239,7 @@ export function ProductDetailsTabs({
 
             {product.wearingInstructions?.trim() ? (
               <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-                <h3 className="font-heading text-xl font-medium text-foreground">
+                <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                   Wearing &amp; Ritual Practice
                 </h3>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -250,7 +250,7 @@ export function ProductDetailsTabs({
 
             {product.careInstructions?.trim() ? (
               <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-                <h3 className="font-heading text-xl font-medium text-foreground">
+                <h3 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                   Care &amp; Handling
                 </h3>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -335,7 +335,7 @@ export function ProductDetailsTabs({
             className="group px-4 py-1"
           >
             <summary className="flex min-h-12 list-none items-center justify-between gap-3 py-2 text-base font-medium text-foreground [&::-webkit-details-marker]:hidden">
-              <span className="font-heading text-xl">{tab.label}</span>
+              <span className="text-base font-semibold tracking-tight">{tab.label}</span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180"

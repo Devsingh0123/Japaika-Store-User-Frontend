@@ -83,7 +83,7 @@ function CategoryLookbookTile({
               {category.productCount}{" "}
               {category.productCount === 1 ? "piece" : "pieces"}
             </p>
-            <h3 className="mt-1 truncate font-heading text-2xl font-medium text-primary-foreground sm:text-[1.75rem]">
+            <h3 className="font-editorial mt-1 truncate text-2xl leading-[1.12] text-primary-foreground sm:text-[1.85rem]">
               {category.name}
             </h3>
             {category.description ? (
@@ -138,7 +138,7 @@ export async function CategoryShowcase({
           <div className="max-w-2xl space-y-2">
             <h2
               id="categories-heading"
-              className="font-heading text-3xl font-medium sm:text-4xl"
+              className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]"
             >
               Shop by Collection
             </h2>
@@ -226,7 +226,7 @@ export async function CategoryShowcase({
                       ? "piece available"
                       : "pieces available"}
                   </p>
-                  <h3 className="mt-2 font-heading text-3xl font-medium text-foreground sm:text-4xl">
+                  <h3 className="font-editorial mt-2 text-3xl leading-[1.1] text-foreground sm:text-4xl">
                     <Link
                       href={localizePath(`/categories/${visibleCategories[0].slug}`, country)}
                       className="transition-colors hover:text-accent"

@@ -101,7 +101,7 @@ function HorizontalProductDuetCard({
           ) : null}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 font-heading text-2xl font-medium leading-snug text-foreground xl:text-[1.65rem]">
+        <h3 className="mt-1.5 line-clamp-2 font-sans text-lg font-semibold leading-snug text-foreground sm:text-xl">
           <Link
             href={productHref}
             className="transition-colors hover:text-accent"
@@ -225,7 +225,7 @@ function SingleProductSpotlight({
             ) : null}
           </div>
 
-          <h3 className="mt-2 font-heading text-3xl font-medium leading-tight text-foreground sm:text-4xl">
+          <h3 className="font-editorial mt-2 text-3xl leading-[1.1] text-foreground sm:text-4xl">
             <Link
               href={localizePath(`/products/${slug}`, pricing.country)}
               className="transition-colors hover:text-accent"

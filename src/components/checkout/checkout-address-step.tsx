@@ -53,7 +53,7 @@ export function CheckoutAddressStep({
           <div>
             <h2
               id="checkout-address-heading"
-              className="font-heading text-2xl font-medium text-foreground"
+              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               Shipping Address
             </h2>

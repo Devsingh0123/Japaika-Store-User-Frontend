@@ -77,7 +77,7 @@ export function ThankYouClient({
           Order Confirmed
         </p>
 
-        <h1 className="mt-2 font-heading text-3xl font-normal tracking-tight text-foreground sm:text-4xl">
+        <h1 className="font-editorial mt-2 text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]">
           Thank You for Your Order
         </h1>
 

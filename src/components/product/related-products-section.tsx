@@ -63,7 +63,7 @@ export async function RelatedProductsSection({
           <div>
             <h2
               id="related-pieces-heading"
-              className="font-heading text-2xl font-normal tracking-tight text-foreground sm:text-3xl"
+              className="font-editorial text-3xl leading-[1.1] text-foreground sm:text-4xl"
             >
               {isSameCategoryOnly
                 ? `More in ${categoryName}`

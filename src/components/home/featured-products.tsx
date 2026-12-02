@@ -55,7 +55,7 @@ export async function FeaturedProductsSection({
           <div className="max-w-2xl space-y-2">
             <h2
               id="featured-products-heading"
-              className="font-heading text-3xl font-medium sm:text-4xl"
+              className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]"
             >
               {heading}
             </h2>

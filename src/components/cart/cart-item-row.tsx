@@ -108,8 +108,8 @@ export function CartItemRow({
 
             <h3
               className={cn(
-                "font-heading font-medium leading-snug text-foreground",
-                isDrawer ? "line-clamp-2 text-base" : "text-lg sm:text-xl"
+                "font-semibold leading-snug text-foreground",
+                isDrawer ? "line-clamp-2 text-sm" : "text-base sm:text-lg"
               )}
             >
               <Link

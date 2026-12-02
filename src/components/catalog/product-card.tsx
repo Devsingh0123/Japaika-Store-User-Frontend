@@ -196,7 +196,7 @@ export function ProductCard({
           ) : null}
         </div>
 
-        <h3 className="mt-1 line-clamp-2 font-heading text-lg font-medium leading-snug text-foreground sm:text-[1.35rem]">
+        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:text-base">
           <Link
             href={productHref}
             className="transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"

@@ -125,7 +125,7 @@ export function WishlistItemCard({
           </p>
         ) : null}
 
-        <h2 className="mt-1 line-clamp-2 font-heading text-lg font-medium leading-snug text-foreground">
+        <h2 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:text-base">
           <Link
             href={productHref}
             className="transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"

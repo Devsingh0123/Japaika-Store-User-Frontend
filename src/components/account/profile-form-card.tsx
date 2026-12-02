@@ -110,7 +110,7 @@ export function ProfileFormCard({
           <div>
             <h2
               id="profile-form-heading"
-              className="font-heading text-2xl font-medium text-foreground"
+              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
             >
               Personal Information
             </h2>
@@ -307,7 +307,7 @@ export function ProfileFormCard({
               <MapPin aria-hidden="true" className="size-5 text-accent" />
               <h2
                 id="default-address-summary-heading"
-                className="font-heading text-2xl font-medium text-foreground"
+                className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
               >
                 Default Address
               </h2>
