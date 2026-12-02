@@ -1,7 +1,11 @@
 import { isApiClientError } from "./api/axios";
 import { parseCouponError } from "./coupon-helpers";
 import { formatPrice } from "./format";
-import type { MarketCurrency } from "./market";
+import {
+  localizePath,
+  type MarketCountry,
+  type MarketCurrency,
+} from "./market";
 import type {
   InvoiceStatus,
   InvoiceType,
@@ -516,4 +520,34 @@ export function parseCheckoutError(
     isSuspended: false,
     isGatewayError: false,
   };
+}
+
+const ORDER_NUMBER_PARAM_PATTERN = /^[A-Za-z0-9_-]{3,64}$/;
+
+/**
+ * Builds the localized Thank You route path after payment confirmation.
+ */
+export function buildThankYouPath(
+  country: MarketCountry,
+  orderNumber?: string | null
+): string {
+  const basePath = localizePath("/thank-you", country);
+  const trimmed = orderNumber?.trim();
+  if (!trimmed) {
+    return basePath;
+  }
+  return `${basePath}?order=${encodeURIComponent(trimmed)}`;
+}
+
+/**
+ * Validates and normalizes an optional `order` query parameter for the Thank You page.
+ */
+export function parseThankYouOrderParam(
+  rawOrder: string | null | undefined
+): string | null {
+  const trimmed = rawOrder?.trim();
+  if (!trimmed || !ORDER_NUMBER_PARAM_PATTERN.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
 }

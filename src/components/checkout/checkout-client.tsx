@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { checkoutApi } from "@/lib/api/checkout.api";
 import {
+  buildThankYouPath,
   calculateEstimatedShipping,
   parseCheckoutError,
 } from "@/lib/checkout-helpers";
@@ -298,9 +299,7 @@ export function CheckoutClient({
             razorpaySignature: outcome.response.razorpay_signature,
           });
           setPaymentStage("idle");
-          router.replace(
-            `${localizePath(`/orders/${encodeURIComponent(verified.order.orderNumber)}`, country)}?confirmed=1`
-          );
+          router.replace(buildThankYouPath(country, verified.order.orderNumber));
           return;
         } catch (verifyErr) {
           const parsed = parseCheckoutError(verifyErr, currency);
@@ -391,9 +390,7 @@ export function CheckoutClient({
     } catch (error) {
       const parsed = parseCheckoutError(error, currency);
       if (parsed.code === "ORDER_ALREADY_PAID") {
-        router.replace(
-          `${localizePath(`/orders/${encodeURIComponent(pendingOrder.orderNumber)}`, country)}?confirmed=1`
-        );
+        router.replace(buildThankYouPath(country, pendingOrder.orderNumber));
         return;
       }
       setPendingNotice(parsed.message);
@@ -414,9 +411,7 @@ export function CheckoutClient({
       );
       setPendingOrder(order);
       if (order.paymentStatus === "paid" || order.status === "confirmed") {
-        router.replace(
-          `${localizePath(`/orders/${encodeURIComponent(order.orderNumber)}`, country)}?confirmed=1`
-        );
+        router.replace(buildThankYouPath(country, order.orderNumber));
         return;
       }
       setPendingNotice(

@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   Copy,
   ExternalLink,
   FileDown,
@@ -26,6 +25,7 @@ import {
 } from "lucide-react";
 import { isApiClientError } from "@/lib/api/axios";
 import {
+  buildThankYouPath,
   canCancelOrder,
   canRetryOrderPayment,
   formatOrderDate,
@@ -64,7 +64,6 @@ export interface OrderDetailClientProps {
   orderNumber: string;
   initialUser: CustomerUser | null;
   initialSuspended?: boolean;
-  showConfirmation?: boolean;
 }
 
 function formatOptionPairs(
@@ -114,7 +113,6 @@ export function OrderDetailClient({
   orderNumber,
   initialUser,
   initialSuspended = false,
-  showConfirmation = false,
 }: OrderDetailClientProps) {
   const router = useRouter();
   const {
@@ -237,9 +235,8 @@ export function OrderDetailClient({
           razorpayPaymentId: outcome.response.razorpay_payment_id,
           razorpaySignature: outcome.response.razorpay_signature,
         });
-        setActionSuccess(
-          `Payment confirmed for order ${verified.order.orderNumber}.`
-        );
+        router.replace(buildThankYouPath(country, verified.order.orderNumber));
+        return;
       } else if (outcome.status === "failed") {
         setActionError(outcome.message);
       } else {
@@ -250,8 +247,8 @@ export function OrderDetailClient({
     } catch (error) {
       const parsed = parseCheckoutError(error, order.currency);
       if (parsed.code === "ORDER_ALREADY_PAID") {
-        setActionSuccess("This order has already been paid and confirmed.");
-        void orderQuery.refetch();
+        router.replace(buildThankYouPath(country, order.orderNumber));
+        return;
       } else {
         setActionError(parsed.message);
       }
@@ -259,10 +256,11 @@ export function OrderDetailClient({
       setIsPaymentBusy(false);
     }
   }, [
+    country,
     isPaymentBusy,
     order,
-    orderQuery,
     retryPaymentMutation,
+    router,
     verifyPaymentMutation,
   ]);
 
@@ -357,9 +355,6 @@ export function OrderDetailClient({
   const retryAllowed = canRetryOrderPayment(order);
   const cancelAllowed = canCancelOrder(order);
   const invoiceAvailable = isOrderInvoiceAvailable(order);
-  const isConfirmedSuccess =
-    showConfirmation &&
-    (order.paymentStatus === "paid" || order.status === "confirmed");
   const hasSafeTrackingUrl = isSafeExternalTrackingUrl(
     order.tracking.trackingUrl
   );
@@ -439,33 +434,24 @@ export function OrderDetailClient({
           </div>
         </div>
 
-        {/* Celebratory Confirmation Banner or Standard Header */}
+        {/* Order Status Header */}
         <section
           aria-live="polite"
-          className={cn(
-            "rounded-2xl border p-6 sm:p-8",
-            isConfirmedSuccess
-              ? "border-success/30 bg-success-soft/60"
-              : "border-border bg-card"
-          )}
+          className="rounded-2xl border border-border bg-card p-6 sm:p-8"
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3.5">
               <div
                 className={cn(
                   "flex size-11 shrink-0 items-center justify-center rounded-full",
-                  isConfirmedSuccess
-                    ? "bg-success text-success-foreground"
-                    : order.status === "pending_payment"
-                      ? "bg-warning-soft text-warning"
-                      : order.status === "cancelled"
-                        ? "bg-destructive-soft text-destructive"
-                        : "bg-accent-soft text-accent"
+                  order.status === "pending_payment"
+                    ? "bg-warning-soft text-warning"
+                    : order.status === "cancelled"
+                      ? "bg-destructive-soft text-destructive"
+                      : "bg-accent-soft text-accent"
                 )}
               >
-                {isConfirmedSuccess ? (
-                  <CheckCircle2 aria-hidden="true" className="size-5" />
-                ) : order.status === "pending_payment" ? (
+                {order.status === "pending_payment" ? (
                   <AlertTriangle aria-hidden="true" className="size-5" />
                 ) : order.status === "cancelled" ? (
                   <XCircle aria-hidden="true" className="size-5" />
@@ -476,9 +462,7 @@ export function OrderDetailClient({
 
               <div className="space-y-1.5">
                 <h1 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
-                  {isConfirmedSuccess
-                    ? "Order Confirmed"
-                    : `Order ${order.orderNumber}`}
+                  Order {order.orderNumber}
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -515,11 +499,9 @@ export function OrderDetailClient({
                 </div>
 
                 <p className="text-sm text-muted-foreground">
-                  {isConfirmedSuccess
-                    ? `Thank you for your order! A confirmation email has been sent to ${sessionUser?.email ?? "your email"}.`
-                    : order.createdAt
-                      ? `Placed on ${formatOrderDate(order.createdAt)} · ${order.country} (${order.currency})`
-                      : `${order.country} (${order.currency})`}
+                  {order.createdAt
+                    ? `Placed on ${formatOrderDate(order.createdAt)} · ${order.country} (${order.currency})`
+                    : `${order.country} (${order.currency})`}
                 </p>
               </div>
             </div>

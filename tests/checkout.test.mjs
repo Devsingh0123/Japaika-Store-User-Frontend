@@ -4,6 +4,7 @@ import "./register-ts.mjs";
 
 const { ApiClientError } = await import("@/lib/api/axios");
 const {
+  buildThankYouPath,
   calculateEstimatedShipping,
   canCancelOrder,
   canRetryOrderPayment,
@@ -17,6 +18,7 @@ const {
   isOrderInvoiceAvailable,
   isSafeExternalTrackingUrl,
   parseCheckoutError,
+  parseThankYouOrderParam,
   sanitizeInvoiceFilename,
 } = await import("@/lib/checkout-helpers");
 
@@ -270,5 +272,18 @@ describe("invoice helpers", () => {
       "invoice-1.pdf"
     );
     assert.equal(extractFilenameFromContentDisposition(null), null);
+  });
+
+  it("builds and validates Thank You route paths and order parameters cleanly", () => {
+    assert.equal(
+      buildThankYouPath("IN", "JPK-2026-0001"),
+      "/in/thank-you?order=JPK-2026-0001"
+    );
+    assert.equal(buildThankYouPath("US", null), "/us/thank-you");
+
+    assert.equal(parseThankYouOrderParam("  JPK-2026-0001  "), "JPK-2026-0001");
+    assert.equal(parseThankYouOrderParam("bad/<script>"), null);
+    assert.equal(parseThankYouOrderParam(""), null);
+    assert.equal(parseThankYouOrderParam(undefined), null);
   });
 });
