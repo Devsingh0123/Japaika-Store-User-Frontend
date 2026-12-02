@@ -20,6 +20,7 @@ import {
 import { PromoBannerSection } from "@/components/home/promo-banner-section";
 import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
 import { AuthenticitySection } from "@/components/home/authenticity-section";
+import { FaqSectionSkeleton, ServerFaqSection } from "@/components/faq";
 
 interface CountryHomePageProps {
   params: Promise<{ country: string }>;
@@ -90,6 +91,36 @@ export default async function HomePage({ params }: CountryHomePageProps) {
       </Suspense>
 
       <AuthenticitySection country={country} />
+
+      <Suspense
+        fallback={
+          <FaqSectionSkeleton
+            layout="split"
+            count={5}
+            showCategoryFilter={false}
+            className="bg-background"
+          />
+        }
+      >
+        <ServerFaqSection
+          id="faq"
+          eyebrow="Questions & Clarity"
+          title="Common Questions"
+          description="Quick answers on authenticity, regional pricing, ordering, and care for your sacred pieces."
+          layout="split"
+          limit={5}
+          showCategoryFilter={false}
+          showSearch={false}
+          showCategoryBadge={false}
+          defaultOpenFirst={true}
+          allowMultiple={false}
+          hideWhenEmpty={true}
+          includeJsonLd={false}
+          ctaHref={localizePath("/faq", country)}
+          ctaLabel="View All FAQs"
+          className="bg-background"
+        />
+      </Suspense>
     </>
   );
 }

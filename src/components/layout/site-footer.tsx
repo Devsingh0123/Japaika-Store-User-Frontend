@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Mail } from "lucide-react";
+import { HelpCircle, Mail } from "lucide-react";
 import { getStorefrontCategories } from "@/lib/api/server-catalog";
 import { getStorefrontLegalPages } from "@/lib/api/server-legal";
 import {
@@ -71,7 +71,7 @@ export async function SiteFooter({
       <span>WhatsApp</span>
     </>
   );
-  const whatsappLinkClassName =
+  const contactLinkClassName =
     "group relative inline-flex min-h-9 items-center gap-2 py-1 text-sm text-muted-foreground transition-colors duration-200 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
 
   return (
@@ -190,18 +190,31 @@ export async function SiteFooter({
                       href={whatsappTargetHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={whatsappLinkClassName}
+                      className={contactLinkClassName}
                     >
                       {whatsappContent}
                     </a>
                   ) : (
                     <Link
                       href={whatsappTargetHref}
-                      className={whatsappLinkClassName}
+                      className={contactLinkClassName}
                     >
                       {whatsappContent}
                     </Link>
                   )}
+                </div>
+
+                <div>
+                  <Link
+                    href={localizePath("/faq", country)}
+                    className={contactLinkClassName}
+                  >
+                    <HelpCircle
+                      aria-hidden="true"
+                      className="size-[18px] shrink-0 text-accent"
+                    />
+                    <span>FAQs</span>
+                  </Link>
                 </div>
               </div>
             </div>

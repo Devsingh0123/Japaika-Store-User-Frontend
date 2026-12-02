@@ -1,5 +1,6 @@
 import type { MarketCountry } from "@/lib/market";
 import type { ProductsQueryParams } from "@/types/catalog";
+import type { FaqsQueryParams } from "@/types/faq";
 
 export const queryKeys = {
   auth: {
@@ -59,5 +60,12 @@ export const queryKeys = {
       [...queryKeys.orders.all, "detail", orderNumber.trim().toUpperCase()] as const,
     invoice: (orderNumber: string) =>
       [...queryKeys.orders.all, "invoice", orderNumber.trim().toUpperCase()] as const,
+  },
+  faqs: {
+    all: ["faqs"] as const,
+    list: (params: FaqsQueryParams = {}) =>
+      [...queryKeys.faqs.all, "list", params] as const,
+    detail: (id: string) =>
+      [...queryKeys.faqs.all, "detail", id.trim()] as const,
   },
 } as const;

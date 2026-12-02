@@ -362,4 +362,127 @@
   .legal-rich-text td {
     color: var(--muted-foreground);
   }
+
+  .faq-rich-text {
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+
+  .faq-rich-text > :first-child {
+    margin-top: 0;
+  }
+
+  .faq-rich-text > :last-child {
+    margin-bottom: 0;
+  }
+
+  .faq-rich-text h3,
+  .faq-rich-text h4,
+  .faq-rich-text h5,
+  .faq-rich-text h6 {
+    margin-top: 1rem;
+    margin-bottom: 0.4rem;
+    font-family: var(--font-heading);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .faq-rich-text p {
+    margin-top: 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .faq-rich-text strong,
+  .faq-rich-text b {
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .faq-rich-text ul,
+  .faq-rich-text ol {
+    margin-top: 0.6rem;
+    margin-bottom: 0.7rem;
+    padding-left: 1.35rem;
+  }
+
+  .faq-rich-text ul {
+    list-style-type: disc;
+  }
+
+  .faq-rich-text ol {
+    list-style-type: decimal;
+  }
+
+  .faq-rich-text li {
+    margin-top: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .faq-rich-text li::marker {
+    color: var(--accent);
+  }
+
+  .faq-rich-text a {
+    color: var(--accent);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 150ms ease;
+  }
+
+  .faq-rich-text a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .faq-rich-text blockquote {
+    margin-top: 0.75rem;
+    margin-bottom: 0.75rem;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background-color: var(--surface-subtle);
+    border-radius: 0 0.5rem 0.5rem 0;
+    padding: 0.6rem 0.9rem;
+    font-style: italic;
+  }
+
+  .faq-rich-text code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    background-color: var(--surface-subtle);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    color: var(--foreground);
+  }
+
+  .faq-rich-text table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 0.85rem;
+    margin-bottom: 0.85rem;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .faq-rich-text table {
+      display: table;
+    }
+  }
+
+  .faq-rich-text th,
+  .faq-rich-text td {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .faq-rich-text th {
+    background-color: var(--surface-subtle);
+    font-weight: 600;
+    color: var(--foreground);
+  }
 }
