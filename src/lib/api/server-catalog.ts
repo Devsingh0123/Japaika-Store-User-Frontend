@@ -218,6 +218,16 @@ export async function getStorefrontProducts(
   };
 }
 
+export const getBestSellerHomepageProducts = cache(
+  async (country: MarketCountry = DEFAULT_COUNTRY) =>
+    getStorefrontProducts({
+      country,
+      bestSeller: true,
+      sort: "best_seller",
+      limit: 8,
+    })
+);
+
 export const getFeaturedHomepageProducts = cache(
   async (country: MarketCountry = DEFAULT_COUNTRY) =>
     getStorefrontProducts({ country, featured: true, sort: "featured", limit: 8 })
@@ -226,6 +236,11 @@ export const getFeaturedHomepageProducts = cache(
 export const getNewestHomepageProducts = cache(
   async (country: MarketCountry = DEFAULT_COUNTRY) =>
     getStorefrontProducts({ country, sort: "newest", limit: 12 })
+);
+
+export const getInitialExploreHomepageProducts = cache(
+  async (country: MarketCountry = DEFAULT_COUNTRY) =>
+    getStorefrontProducts({ country, page: 1, limit: 8, sort: "newest" })
 );
 
 export async function getStorefrontBanners(

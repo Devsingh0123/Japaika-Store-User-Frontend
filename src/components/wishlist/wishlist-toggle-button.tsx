@@ -84,8 +84,8 @@ export function WishlistToggleButton({
       aria-label={label}
       onClick={handleClick}
       className={cn(
-        "absolute right-2.5 bottom-2.5 z-20 inline-flex size-11 items-center justify-center rounded-full border border-border/80 bg-card/92 text-foreground shadow-xs backdrop-blur-xs transition-colors hover:border-foreground/25 hover:bg-card focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-        isSaved && "border-destructive/30 bg-card text-destructive",
+        "absolute top-2.5 right-2.5 z-20 inline-flex size-8.5 items-center justify-center rounded-full bg-white/80 text-foreground/75 backdrop-blur-md transition-all duration-200 before:absolute before:-inset-1.5 hover:bg-white hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:top-3 sm:right-3",
+        isSaved && "bg-white text-destructive hover:text-destructive",
         className
       )}
     >
@@ -98,7 +98,7 @@ export function WishlistToggleButton({
       >
         <Heart
           aria-hidden="true"
-          className={cn("size-4.5", isSaved && "fill-current")}
+          className={cn("size-4", isSaved && "fill-current")}
         />
       </motion.span>
     </button>

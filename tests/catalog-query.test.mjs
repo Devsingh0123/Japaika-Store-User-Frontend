@@ -143,6 +143,7 @@ describe("buildCatalogHref & toProductsApiParams", () => {
       category: "rudraksha",
       productType: undefined,
       featured: undefined,
+      bestSeller: undefined,
       inStock: true,
       onSale: undefined,
       minPrice: undefined,
@@ -151,6 +152,23 @@ describe("buildCatalogHref & toProductsApiParams", () => {
     });
 
     assert.equal(toProductsApiParams(state, 12, "IN").country, "IN");
+
+    const bestSellerState = parseCatalogSearchParams({
+      bestSeller: "true",
+      sort: "best_seller",
+    });
+    assert.equal(bestSellerState.bestSeller, true);
+    assert.equal(bestSellerState.sort, "best_seller");
+    assert.equal(
+      buildCatalogHref("/products", bestSellerState),
+      "/products?bestSeller=true&sort=best_seller"
+    );
+    assert.equal(
+      getActiveFilterChips(bestSellerState, sampleCategories, {
+        basePath: "/products",
+      })[0]?.label,
+      "Best Sellers"
+    );
   });
 });
 

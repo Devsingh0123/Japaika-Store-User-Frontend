@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, FileCheck2, Gem } from "lucide-react";
+import { Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 import {
@@ -9,22 +9,20 @@ import {
 } from "@/lib/homepage";
 import { localizePath } from "@/lib/market";
 import type { ProductListItem } from "@/types/catalog";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProductCardAction } from "@/components/catalog/product-card-action";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
-const BADGE_WRAPPER_CLASSES = {
-  sm: "inset-x-3 top-3 gap-2",
-  "sm-compact": "inset-x-2.5 top-2.5 gap-1 sm:inset-x-3 sm:top-3 sm:gap-2",
-  md: "inset-x-4 top-4 gap-2",
+const BADGE_INSET_CLASSES = {
+  sm: "top-2.5 left-2.5 sm:top-3 sm:left-3",
+  md: "top-4 left-4",
 } as const;
 
 export interface ProductCardBadgesProps {
   isOutOfStock: boolean;
   hasSale: boolean;
   discountPercent: number;
-  showCertificateBadge: boolean;
-  compactCertificate?: boolean;
+  showBestSellerBadge?: boolean;
   discountPrefix?: string;
   inset?: "sm" | "md";
 }
@@ -33,69 +31,35 @@ export function ProductCardBadges({
   isOutOfStock,
   hasSale,
   discountPercent,
-  showCertificateBadge,
-  compactCertificate = false,
+  showBestSellerBadge = false,
   discountPrefix = "-",
   inset = "sm",
 }: ProductCardBadgesProps) {
-  const hasLeftBadge = isOutOfStock || hasSale;
-  if (!hasLeftBadge && !showCertificateBadge) {
+  const hasBadge = isOutOfStock || hasSale || showBestSellerBadge;
+  if (!hasBadge) {
     return null;
   }
-
-  const wrapperClasses =
-    inset === "sm" && compactCertificate
-      ? BADGE_WRAPPER_CLASSES["sm-compact"]
-      : BADGE_WRAPPER_CLASSES[inset];
-  const compactBadgeSizing = compactCertificate
-    ? "gap-1 px-1.5 py-0.5 text-[10px] [&_svg]:size-3 sm:gap-1.5 sm:px-2.5 sm:text-xs sm:[&_svg]:size-3.5"
-    : undefined;
 
   return (
     <div
       className={cn(
-        "pointer-events-none absolute z-10 flex flex-wrap items-start",
-        wrapperClasses,
-        hasLeftBadge ? "justify-between" : "justify-end"
+        "pointer-events-none absolute z-10 flex items-start pr-11",
+        BADGE_INSET_CLASSES[inset]
       )}
     >
       {isOutOfStock ? (
-        <Badge
-          variant="default"
-          className={cn(
-            "bg-primary/90 text-primary-foreground backdrop-blur-xs",
-            compactBadgeSizing
-          )}
-        >
-          Out of Stock
-        </Badge>
+        <span className="inline-flex items-center rounded-md bg-primary/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-primary-foreground backdrop-blur-sm">
+          Sold Out
+        </span>
       ) : hasSale ? (
-        <Badge
-          variant="default"
-          className={cn("bg-accent text-accent-foreground", compactBadgeSizing)}
-        >
+        <span className="inline-flex items-center rounded-md bg-white/92 px-2 py-0.5 text-[10px] font-semibold tracking-[0.03em] text-accent backdrop-blur-sm">
           {discountPrefix}
           {discountPercent}%
-        </Badge>
-      ) : null}
-
-      {showCertificateBadge ? (
-        <Badge
-          variant="outline"
-          className={cn(
-            "border-border/80 bg-card/92 text-primary backdrop-blur-xs",
-            compactBadgeSizing
-          )}
-        >
-          <FileCheck2 aria-hidden="true" className="text-accent" />
-          {compactCertificate ? (
-            <span>
-              <span className="hidden sm:inline">With </span>Certificate
-            </span>
-          ) : (
-            "With Certificate"
-          )}
-        </Badge>
+        </span>
+      ) : showBestSellerBadge ? (
+        <span className="inline-flex items-center rounded-md bg-primary/88 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-gold backdrop-blur-sm">
+          Best Seller
+        </span>
       ) : null}
     </div>
   );
@@ -112,16 +76,14 @@ export function ProductCard({
   preload = false,
   className,
 }: ProductCardProps) {
-  const { name, slug, shortDescription, productType, category, pricing, availability } =
-    product;
+  const { name, slug, productType, category, pricing, availability } = product;
   const {
     isOutOfStock,
     hasSale,
     hasPriceRange,
     imageUrl,
     imageAlt,
-    showCertificateBadge,
-    statusNote,
+    showBestSellerBadge,
   } = getProductCardViewModel(product);
 
   const imageLoadProps = preload
@@ -129,35 +91,37 @@ export function ProductCard({
     : { loading: "lazy" as const };
 
   const productHref = localizePath(`/products/${slug}`, pricing.country);
-  const categoryHref = localizePath(`/categories/${category.slug}`, pricing.country);
 
   return (
-    <article className={cn("group relative flex flex-col", className)}>
-      {/* Studio Portrait Frame */}
-      <div className="relative overflow-hidden rounded-xl border border-border/85 bg-surface-warm/70 transition-colors duration-200 group-hover:border-foreground/20">
+    <article
+      className={cn(
+        "group relative flex h-full w-full min-w-0 flex-col",
+        className
+      )}
+    >
+      {/* Editorial Full-Bleed Square Studio Image Frame (1:1) */}
+      <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-xl bg-surface-warm/70 ring-1 ring-inset ring-black/[0.045]">
         <Link
           href={productHref}
           aria-label={`View ${name}`}
-          className="relative block aspect-square w-full overflow-hidden p-3 sm:p-4 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/40"
+          className="relative block h-full w-full focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/40"
         >
           {imageUrl ? (
-            <div className="relative h-full w-full overflow-hidden rounded-lg bg-white">
-              <Image
-                src={imageUrl}
-                alt={imageAlt}
-                fill
-                {...imageLoadProps}
-                unoptimized={!isNextOptimizedImageUrl(imageUrl)}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className={cn(
-                  "object-contain transition-transform duration-700 ease-out group-hover:scale-[1.04]",
-                  isOutOfStock && "opacity-75 grayscale-[20%]"
-                )}
-              />
-            </div>
+            <Image
+              src={imageUrl}
+              alt={imageAlt}
+              fill
+              {...imageLoadProps}
+              unoptimized={!isNextOptimizedImageUrl(imageUrl)}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className={cn(
+                "object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]",
+                isOutOfStock && "opacity-70 grayscale-[20%]"
+              )}
+            />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg bg-surface-subtle/80 p-6 text-muted-foreground">
-              <Gem aria-hidden="true" className="size-8 text-accent/70" />
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-surface-subtle p-6 text-muted-foreground">
+              <Gem aria-hidden="true" className="size-7 text-accent/65" />
               <span className="text-xs font-medium">{category.name}</span>
             </div>
           )}
@@ -167,8 +131,7 @@ export function ProductCard({
           isOutOfStock={isOutOfStock}
           hasSale={hasSale}
           discountPercent={pricing.discountPercent}
-          showCertificateBadge={showCertificateBadge}
-          compactCertificate
+          showBestSellerBadge={showBestSellerBadge}
         />
 
         <WishlistToggleButton
@@ -180,23 +143,9 @@ export function ProductCard({
         />
       </div>
 
-      {/* Aligned Editorial Metadata Body */}
-      <div className="flex flex-1 flex-col pt-3.5 sm:pt-4">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <Link
-            href={categoryHref}
-            className="truncate transition-colors hover:text-accent"
-          >
-            {category.name}
-          </Link>
-          {productType === "variant" && availability.variantCount > 1 ? (
-            <span className="shrink-0 tabular-nums">
-              {availability.variantCount} options
-            </span>
-          ) : null}
-        </div>
-
-        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground sm:text-base">
+      {/* Minimal Typography-Led Details & Quiet Action */}
+      <div className="flex min-w-0 flex-1 flex-col pt-3.5">
+        <h3 className="line-clamp-2 min-h-[2.45rem] text-[13.5px] font-medium leading-[1.38] tracking-[-0.01em] text-foreground sm:min-h-[2.65rem] sm:text-[15px]">
           <Link
             href={productHref}
             className="transition-colors hover:text-accent focus-visible:outline-none focus-visible:underline"
@@ -205,51 +154,30 @@ export function ProductCard({
           </Link>
         </h3>
 
-        {shortDescription ? (
-          <p className="mt-1 line-clamp-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            {shortDescription}
-          </p>
-        ) : null}
-
-        <div className="mt-auto pt-3">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
-            <span className="text-base font-semibold text-foreground sm:text-[1.0625rem]">
+        <div className="mt-1.5 flex min-h-5 items-baseline justify-between gap-2 overflow-hidden tabular-nums">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate text-[14.5px] font-semibold tracking-tight text-foreground sm:text-[15px]">
               {hasPriceRange
                 ? `From ${formatPrice(pricing.minPrice, pricing.currency)}`
                 : formatPrice(pricing.effectivePrice, pricing.currency)}
             </span>
 
             {hasSale && !hasPriceRange ? (
-              <span className="text-xs text-muted-foreground line-through sm:text-sm">
+              <span className="shrink-0 text-xs font-normal text-muted-foreground/75 line-through">
                 {formatPrice(pricing.price, pricing.currency)}
               </span>
             ) : null}
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">
-              {statusNote}
+          {productType === "variant" && availability.variantCount > 1 ? (
+            <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
+              {availability.variantCount} options
             </span>
+          ) : null}
+        </div>
 
-            <Link
-              href={productHref}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:min-h-9",
-                isOutOfStock
-                  ? "text-muted-foreground hover:text-foreground"
-                  : "text-primary hover:bg-secondary/80 hover:text-accent"
-              )}
-            >
-              <span>
-                {isOutOfStock
-                  ? "View Details"
-                  : productType === "variant"
-                    ? "Select Option"
-                    : "Explore"}
-              </span>
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          </div>
+        <div className="mt-auto pt-3">
+          <ProductCardAction product={product} isOutOfStock={isOutOfStock} />
         </div>
       </div>
     </article>
@@ -258,15 +186,15 @@ export function ProductCard({
 
 export function ProductCardSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col">
+    <div aria-hidden="true" className="flex h-full w-full flex-col">
       <Skeleton className="aspect-square w-full rounded-xl" />
-      <div className="space-y-2.5 pt-3.5 sm:pt-4">
-        <Skeleton className="h-3 w-20" />
-        <Skeleton className="h-6 w-4/5" />
-        <Skeleton className="h-3.5 w-3/4" />
-        <div className="pt-2">
-          <Skeleton className="h-5 w-24" />
+      <div className="flex flex-1 flex-col pt-3.5">
+        <div className="space-y-1.5">
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-4 w-3/5" />
         </div>
+        <Skeleton className="mt-2 h-4 w-24" />
+        <Skeleton className="mt-3.5 h-9 w-full rounded-lg sm:h-10" />
       </div>
     </div>
   );

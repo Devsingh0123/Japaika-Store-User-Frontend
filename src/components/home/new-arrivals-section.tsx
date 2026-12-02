@@ -1,36 +1,40 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
+  getBestSellerHomepageProducts,
   getFeaturedHomepageProducts,
   getNewestHomepageProducts,
 } from "@/lib/api/server-catalog";
-import { selectHomepageProductSets } from "@/lib/homepage";
+import { selectNewArrivalsForHomepage } from "@/lib/homepage";
 import {
   DEFAULT_COUNTRY,
   localizePath,
   type MarketCountry,
 } from "@/lib/market";
 import { Container } from "@/components/ui/container";
-import { ProductCollectionLayout } from "@/components/home/product-collection-layout";
+import { ProductShelf } from "@/components/home/product-shelf";
 
 /**
- * Renders New Arrivals strictly deduplicated against Featured items.
- * Automatically stays quiet when no distinct new arrivals exist so small catalogs
- * never display duplicate product rows back-to-back.
+ * Separate, visible New Arrivals rail placed after The Japaika Standard.
+ * Prioritizes newly published pieces not already showcased above, and still
+ * surfaces recent arrivals cleanly for compact catalogs.
  */
 export async function NewArrivalsSection({
   country = DEFAULT_COUNTRY,
 }: {
   country?: MarketCountry;
 }) {
-  const [featuredResult, newestResult] = await Promise.all([
+  const [bestSellersResult, featuredResult, newestResult] = await Promise.all([
+    getBestSellerHomepageProducts(country),
     getFeaturedHomepageProducts(country),
     getNewestHomepageProducts(country),
   ]);
 
-  const { newArrivals } = selectHomepageProductSets(
+  const newArrivals = selectNewArrivalsForHomepage(
+    newestResult.items,
     featuredResult.items,
-    newestResult.items
+    bestSellersResult.items,
+    10
   );
 
   if (newArrivals.length === 0) {
@@ -41,38 +45,31 @@ export async function NewArrivalsSection({
     <section
       id="new-arrivals"
       aria-labelledby="new-arrivals-heading"
-      className="scroll-mt-20 border-t border-border bg-background py-14 lg:py-20"
+      className="scroll-mt-20 bg-background py-14 lg:py-20"
     >
       <Container>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <h2
-              id="new-arrivals-heading"
-              className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]"
-            >
-              New Arrivals
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              The latest gemstones, Rudraksha, bracelets, and sacred pieces
-              added to Japaika.
-            </p>
-          </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="new-arrivals-heading"
+            className="font-editorial text-[2rem] leading-[1.08] tracking-[-0.015em] text-foreground sm:text-[2.4rem]"
+          >
+            New Arrivals
+          </h2>
 
           <Link
             href={localizePath("/products?sort=newest", country)}
-            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary transition-colors hover:text-accent sm:min-h-0 sm:self-auto"
+            className="group inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span>Shop All New Arrivals</span>
-            <ArrowRight aria-hidden="true" className="size-4" />
+            <span>View all</span>
+            <ArrowRight
+              aria-hidden="true"
+              className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+            />
           </Link>
         </div>
 
-        <div className="mt-8 lg:mt-10">
-          <ProductCollectionLayout
-            products={newArrivals}
-            variant="shelf"
-            shelfLabel="New arrivals"
-          />
+        <div className="mt-7 lg:mt-9">
+          <ProductShelf products={newArrivals} label="New arrivals" />
         </div>
       </Container>
     </section>

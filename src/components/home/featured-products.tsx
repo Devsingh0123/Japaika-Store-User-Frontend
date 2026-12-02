@@ -10,12 +10,15 @@ import {
   localizePath,
   type MarketCountry,
 } from "@/lib/market";
+import { cn } from "@/lib/utils";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
-import { ProductCardSkeleton } from "@/components/catalog/product-card";
-import { ProductCollectionLayout } from "@/components/home/product-collection-layout";
+import {
+  ProductCard,
+  ProductCardSkeleton,
+} from "@/components/catalog/product-card";
 
 export async function FeaturedProductsSection({
   country = DEFAULT_COUNTRY,
@@ -40,40 +43,41 @@ export async function FeaturedProductsSection({
   const heading = isUsingNewestFallback
     ? "Curated Collection"
     : "Featured Collection";
-  const subtitle = isUsingNewestFallback
-    ? "Recently published gemstones, Rudraksha, bracelets, and sacred craft available now."
-    : "Selected gemstones, Rudraksha, and sacred pieces highlighted from our collection.";
+  const ctaHref = isUsingNewestFallback
+    ? localizePath("/products", country)
+    : localizePath("/products?featured=true&sort=featured", country);
+
+  const gridClass =
+    "grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4";
 
   return (
     <section
       id="featured-collection"
       aria-labelledby="featured-products-heading"
-      className="scroll-mt-20 border-t border-border bg-surface-subtle/55 py-14 lg:py-20"
+      className="scroll-mt-20 border-y border-border/60 bg-surface-subtle/45 py-14 lg:py-20"
     >
       <Container>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <h2
-              id="featured-products-heading"
-              className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]"
-            >
-              {heading}
-            </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              {subtitle}
-            </p>
-          </div>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2
+            id="featured-products-heading"
+            className="font-editorial text-[2rem] leading-[1.08] tracking-[-0.015em] text-foreground sm:text-[2.4rem]"
+          >
+            {heading}
+          </h2>
 
           <Link
-            href={localizePath("/products", country)}
-            className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-primary transition-colors hover:text-accent sm:min-h-0 sm:self-auto"
+            href={ctaHref}
+            className="group inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <span>Explore All Products</span>
-            <ArrowRight aria-hidden="true" className="size-4" />
+            <span>View all</span>
+            <ArrowRight
+              aria-hidden="true"
+              className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+            />
           </Link>
         </div>
 
-        <div className="mt-8 lg:mt-10">
+        <div className="mt-7 lg:mt-9">
           {catalogUnavailable ? (
             <StatusBanner
               variant="warning"
@@ -97,10 +101,11 @@ export async function FeaturedProductsSection({
               }
             />
           ) : (
-            <ProductCollectionLayout
-              products={primaryProducts}
-              variant="grid"
-            />
+            <div className={cn(gridClass)}>
+              {primaryProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
           )}
         </div>
       </Container>
@@ -113,14 +118,14 @@ export function ProductGridSkeleton({ count = 4 }: { count?: number }) {
     <section
       aria-busy="true"
       aria-label="Loading products"
-      className="border-t border-border bg-surface-subtle/55 py-14 lg:py-20"
+      className="border-y border-border/60 bg-surface-subtle/45 py-14 lg:py-20"
     >
       <Container>
-        <div className="space-y-2">
-          <Skeleton className="h-9 w-60" />
-          <Skeleton className="h-4 w-96 max-w-full" />
+        <div className="flex items-baseline justify-between gap-4">
+          <Skeleton className="h-9 w-52" />
+          <Skeleton className="h-4 w-16" />
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+        <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:grid-cols-3 lg:mt-9 lg:grid-cols-4">
           {Array.from({ length: count }).map((_, index) => (
             <ProductCardSkeleton key={index} />
           ))}

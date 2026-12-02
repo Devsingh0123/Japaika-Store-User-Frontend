@@ -17,6 +17,7 @@ export interface ProductCardViewModel {
   imageUrl: string | null;
   imageAlt: string;
   showCertificateBadge: boolean;
+  showBestSellerBadge: boolean;
   statusNote: string;
   actionLabel: string;
 }
@@ -41,6 +42,8 @@ export function getProductCardViewModel(
   const imageUrl = rawImageUrl?.trim() ? rawImageUrl.trim() : null;
   const imageAlt = product.primaryMedia?.altText?.trim() || product.name;
   const showCertificateBadge = product.hasCertificate && !isOutOfStock;
+  const showBestSellerBadge =
+    Boolean(product.isBestSeller) && !isOutOfStock && !hasSale;
 
   const statusNote = isOutOfStock
     ? "Currently unavailable"
@@ -61,6 +64,7 @@ export function getProductCardViewModel(
     imageUrl,
     imageAlt,
     showCertificateBadge,
+    showBestSellerBadge,
     statusNote,
     actionLabel,
   };
@@ -167,6 +171,72 @@ export function selectHomepageProductSets(
     newArrivals: [],
     spotlightProduct: primaryProducts[0] ?? null,
   };
+}
+
+/**
+ * Selects visible items for the New Arrivals homepage section:
+ * prioritizes newest products not already showcased in Featured/Best Sellers,
+ * and ensures small catalogs still surface recent arrivals cleanly without duplicates.
+ */
+export function selectNewArrivalsForHomepage(
+  newest: ProductListItem[],
+  featured: ProductListItem[],
+  bestSellers: ProductListItem[] = [],
+  limit = 10
+): ProductListItem[] {
+  if (newest.length === 0) {
+    return [];
+  }
+
+  const prioritizedIds = new Set([
+    ...featured.map((item) => item.id),
+    ...bestSellers.map((item) => item.id),
+  ]);
+
+  const distinctNewest = newest.filter((item) => !prioritizedIds.has(item.id));
+  if (distinctNewest.length >= 4 || distinctNewest.length === newest.length) {
+    return distinctNewest.slice(0, limit);
+  }
+
+  const combined = [...distinctNewest];
+  const includedIds = new Set(combined.map((item) => item.id));
+  for (const item of newest) {
+    if (!includedIds.has(item.id)) {
+      combined.push(item);
+      includedIds.add(item.id);
+    }
+    if (combined.length >= limit) {
+      break;
+    }
+  }
+
+  return combined;
+}
+
+/**
+ * Picks the strongest editorial spotlight candidate when no promo banner is active:
+ * Certified Best Seller -> Certified Featured -> In-stock Best Seller -> In-stock Featured -> Any product.
+ */
+export function selectEditorialSpotlightProduct(
+  bestSellers: ProductListItem[],
+  featured: ProductListItem[],
+  newest: ProductListItem[]
+): ProductListItem | null {
+  const isAvailable = (item: ProductListItem) =>
+    !item.availability.isOutOfStock && item.availability.isPurchasable;
+
+  return (
+    bestSellers.find((item) => item.hasCertificate && isAvailable(item)) ??
+    featured.find((item) => item.hasCertificate && isAvailable(item)) ??
+    bestSellers.find(isAvailable) ??
+    featured.find(isAvailable) ??
+    newest.find((item) => item.hasCertificate && isAvailable(item)) ??
+    newest.find(isAvailable) ??
+    bestSellers[0] ??
+    featured[0] ??
+    newest[0] ??
+    null
+  );
 }
 
 const BASE_MARQUEE_MESSAGES = [

@@ -7,7 +7,9 @@ const {
   getProductCardViewModel,
   isNextOptimizedImageUrl,
   resolveSafeCtaHref,
+  selectEditorialSpotlightProduct,
   selectHomepageProductSets,
+  selectNewArrivalsForHomepage,
 } = await import("../src/lib/homepage.ts");
 
 function makeProduct(id, isFeatured = false) {
@@ -282,5 +284,87 @@ describe("getProductCardViewModel", () => {
     assert.equal(vm.hasPriceRange, true);
     assert.equal(vm.statusNote, "Ready to dispatch");
     assert.equal(vm.actionLabel, "Select Option");
+    assert.equal(vm.showBestSellerBadge, false);
+  });
+
+  it("prioritizes Out of Stock > Sale > Best Seller for product card badges", () => {
+    const bestSeller = { ...makeProduct("bs1"), isBestSeller: true };
+    assert.equal(getProductCardViewModel(bestSeller).showBestSellerBadge, true);
+
+    const bestSellerOnSale = {
+      ...bestSeller,
+      pricing: {
+        ...bestSeller.pricing,
+        salePrice: "8000.00",
+        effectivePrice: "8000.00",
+        discountPercent: 20,
+      },
+    };
+    assert.equal(
+      getProductCardViewModel(bestSellerOnSale).showBestSellerBadge,
+      false
+    );
+  });
+});
+
+describe("selectNewArrivalsForHomepage & selectEditorialSpotlightProduct", () => {
+  it("prioritizes distinct new arrivals while preserving visibility on compact catalogs", () => {
+    const featured = [makeProduct("f1", true), makeProduct("f2", true)];
+    const bestSellers = [makeProduct("b1")];
+    const newest = [makeProduct("n1"), makeProduct("f1", true), makeProduct("n2")];
+
+    const distinctSmall = selectNewArrivalsForHomepage(
+      newest,
+      featured,
+      bestSellers,
+      10
+    );
+    assert.deepEqual(
+      distinctSmall.map((p) => p.id),
+      ["n1", "n2", "f1"]
+    );
+
+    const largeNewest = [
+      makeProduct("n1"),
+      makeProduct("n2"),
+      makeProduct("f1", true),
+      makeProduct("n3"),
+      makeProduct("n4"),
+      makeProduct("n5"),
+    ];
+    const distinctLarge = selectNewArrivalsForHomepage(
+      largeNewest,
+      featured,
+      bestSellers,
+      10
+    );
+    assert.deepEqual(
+      distinctLarge.map((p) => p.id),
+      ["n1", "n2", "n3", "n4", "n5"]
+    );
+  });
+
+  it("picks certified in-stock best sellers first for spotlight fallback", () => {
+    const uncertifiedBest = {
+      ...makeProduct("b-uncert"),
+      isBestSeller: true,
+      hasCertificate: false,
+    };
+    const certifiedBest = {
+      ...makeProduct("b-cert"),
+      isBestSeller: true,
+      hasCertificate: true,
+    };
+    const featured = [makeProduct("f1", true)];
+
+    assert.equal(
+      selectEditorialSpotlightProduct(
+        [uncertifiedBest, certifiedBest],
+        featured,
+        []
+      )?.id,
+      "b-cert"
+    );
+    assert.equal(selectEditorialSpotlightProduct([], [], []), null);
   });
 });

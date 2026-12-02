@@ -5,7 +5,7 @@
 @theme inline {
   /* Typography */
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-playfair-display), Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Core Surfaces & Ink */
@@ -195,9 +195,8 @@
 @layer utilities {
   .font-editorial {
     font-family: var(--font-serif);
-    font-weight: 400;
-    font-synthesis-weight: none;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    letter-spacing: -0.015em;
   }
 }
 

@@ -21,6 +21,7 @@ export interface CatalogQueryState {
   category?: string;
   productType?: ProductType;
   featured?: true;
+  bestSeller?: true;
   inStock?: true;
   onSale?: true;
   minPrice?: number;
@@ -46,6 +47,7 @@ export const CATALOG_SORT_OPTIONS: readonly {
   label: string;
 }[] = [
   { value: "newest", label: "Newest Arrivals" },
+  { value: "best_seller", label: "Best Sellers" },
   { value: "featured", label: "Featured" },
   { value: "price_asc", label: "Price: Low to High" },
   { value: "price_desc", label: "Price: High to Low" },
@@ -85,6 +87,7 @@ export function getPricePresets(
 const VALID_SORT_VALUES = new Set<ProductSortOption>([
   "newest",
   "featured",
+  "best_seller",
   "price_asc",
   "price_desc",
   "name_asc",
@@ -177,6 +180,8 @@ export function parseCatalogSearchParams(
     rawType === "simple" || rawType === "variant" ? rawType : undefined;
 
   const featured = readFirstParam(raw.featured) === "true" ? true : undefined;
+  const bestSeller =
+    readFirstParam(raw.bestSeller) === "true" ? true : undefined;
   const inStock = readFirstParam(raw.inStock) === "true" ? true : undefined;
   const onSale = readFirstParam(raw.onSale) === "true" ? true : undefined;
 
@@ -197,6 +202,7 @@ export function parseCatalogSearchParams(
     ...(category ? { category } : {}),
     ...(productType ? { productType } : {}),
     ...(featured ? { featured: true } : {}),
+    ...(bestSeller ? { bestSeller: true } : {}),
     ...(inStock ? { inStock: true } : {}),
     ...(onSale ? { onSale: true } : {}),
     ...(minPrice !== undefined ? { minPrice } : {}),
@@ -218,6 +224,7 @@ export function toProductsApiParams(
     category: state.category,
     productType: state.productType,
     featured: state.featured,
+    bestSeller: state.bestSeller,
     inStock: state.inStock,
     onSale: state.onSale,
     minPrice: state.minPrice,
@@ -267,6 +274,9 @@ export function buildCatalogHref(
   if (next.featured) {
     params.set("featured", "true");
   }
+  if (next.bestSeller) {
+    params.set("bestSeller", "true");
+  }
   if (next.inStock) {
     params.set("inStock", "true");
   }
@@ -302,6 +312,7 @@ export function countActiveFilters(
   if (state.inStock) count += 1;
   if (state.onSale) count += 1;
   if (state.featured) count += 1;
+  if (state.bestSeller) count += 1;
   if (state.productType) count += 1;
   if (state.minPrice !== undefined || state.maxPrice !== undefined) count += 1;
 
@@ -417,6 +428,19 @@ export function getActiveFilterChips(
         options.basePath,
         state,
         { featured: undefined },
+        buildOpts
+      ),
+    });
+  }
+
+  if (state.bestSeller) {
+    chips.push({
+      key: "bestSeller",
+      label: "Best Sellers",
+      removeHref: buildCatalogHref(
+        options.basePath,
+        state,
+        { bestSeller: undefined },
         buildOpts
       ),
     });

@@ -55,6 +55,8 @@ export function ProductShelf({
     el.scrollBy({ left: delta, behavior: "smooth" });
   };
 
+  const isScrollable = canScrollPrev || canScrollNext;
+
   return (
     <div
       role="region"
@@ -62,51 +64,53 @@ export function ProductShelf({
       aria-label={label}
       className="relative"
     >
-      {/* Desktop Controls */}
-      <div className="mb-4 hidden items-center justify-end gap-2 md:flex">
-        <button
-          type="button"
-          onClick={() => scrollByViewport(-1)}
-          disabled={!canScrollPrev}
-          aria-label={`Previous ${label.toLowerCase()}`}
-          className={cn(
-            "inline-flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
-            canScrollPrev
-              ? "hover:border-foreground/25 hover:bg-secondary/70"
-              : "opacity-40"
-          )}
-        >
-          <ChevronLeft aria-hidden="true" className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollByViewport(1)}
-          disabled={!canScrollNext}
-          aria-label={`Next ${label.toLowerCase()}`}
-          className={cn(
-            "inline-flex size-11 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
-            canScrollNext
-              ? "hover:border-foreground/25 hover:bg-secondary/70"
-              : "opacity-40"
-          )}
-        >
-          <ChevronRight aria-hidden="true" className="size-4" />
-        </button>
-      </div>
+      {/* Desktop Navigation Controls (rendered only when track overflows) */}
+      {isScrollable ? (
+        <div className="mb-3 hidden items-center justify-end gap-1.5 md:flex">
+          <button
+            type="button"
+            onClick={() => scrollByViewport(-1)}
+            disabled={!canScrollPrev}
+            aria-label={`Previous ${label.toLowerCase()}`}
+            className={cn(
+              "inline-flex size-8.5 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
+              canScrollPrev
+                ? "hover:border-foreground/30 hover:bg-surface-subtle"
+                : "opacity-30"
+            )}
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollByViewport(1)}
+            disabled={!canScrollNext}
+            aria-label={`Next ${label.toLowerCase()}`}
+            className={cn(
+              "inline-flex size-8.5 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
+              canScrollNext
+                ? "hover:border-foreground/30 hover:bg-surface-subtle"
+                : "opacity-30"
+            )}
+          >
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      ) : null}
 
-      {/* Snap-Scroll Track (1.25-card mobile peek hint for intuitive swipe) */}
+      {/* Uniform-Scale Snap-Scroll Rail (matches 4-column desktop grid widths & equal card heights) */}
       <div
         ref={trackRef}
         tabIndex={0}
         aria-label={`${label} items`}
-        className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:gap-6"
+        className="no-scrollbar flex items-stretch snap-x snap-mandatory gap-4 overflow-x-auto pb-2 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35 sm:gap-5 lg:gap-6"
       >
         {products.map((product) => (
           <div
             key={product.id}
-            className="w-[72vw] shrink-0 snap-start sm:w-[44vw] md:w-[31vw] lg:w-[272px] xl:w-[300px] 2xl:w-[320px]"
+            className="flex w-[68%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2.2)] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-4.5rem)/4)]"
           >
-            <ProductCard product={product} />
+            <ProductCard product={product} className="h-full w-full" />
           </div>
         ))}
       </div>

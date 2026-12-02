@@ -53,6 +53,7 @@ export type ProductMediaType = "image" | "video";
 export type ProductSortOption =
   | "newest"
   | "featured"
+  | "best_seller"
   | "price_asc"
   | "price_desc"
   | "name_asc";
@@ -101,6 +102,7 @@ export interface ProductListItem {
   shortDescription: string | null;
   productType: ProductType;
   isFeatured: boolean;
+  isBestSeller?: boolean;
   category: ProductCategoryRef;
   primaryMedia: ProductMediaItem | null;
   pricing: ProductPricing;
@@ -165,6 +167,7 @@ export interface ProductDetail {
   slug: string;
   productType: ProductType;
   isFeatured: boolean;
+  isBestSeller?: boolean;
   shortDescription: string | null;
   description: string | null;
   traditionalSignificance: string | null;
@@ -202,6 +205,7 @@ export interface ProductsQueryParams {
   categoryId?: string;
   productType?: ProductType;
   featured?: boolean;
+  bestSeller?: boolean;
   inStock?: boolean;
   onSale?: boolean;
   minPrice?: number;

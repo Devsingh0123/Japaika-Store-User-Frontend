@@ -465,7 +465,7 @@ export async function CatalogListing({
                 />
               ) : (
                 <>
-                  <div className="grid grid-cols-2 gap-x-3.5 gap-y-7 sm:gap-x-5 sm:gap-y-9 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-6">
+                  <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 xl:grid-cols-4 xl:gap-6">
                     {productsResult.items.map((product, index) => (
                       <ProductCard
                         key={product.id}
@@ -516,7 +516,7 @@ export function CatalogPageSkeleton() {
               <Skeleton className="h-5 w-44" />
               <Skeleton className="h-11 w-44 rounded-lg" />
             </div>
-            <div className="grid grid-cols-2 gap-x-3.5 gap-y-7 sm:gap-x-5 sm:gap-y-9 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-6">
+            <div className="grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 xl:grid-cols-4 xl:gap-6">
               {Array.from({ length: 8 }).map((_, index) => (
                 <ProductCardSkeleton key={index} />
               ))}

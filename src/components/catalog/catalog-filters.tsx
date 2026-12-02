@@ -251,6 +251,24 @@ function FilterSections({
             className="size-4 rounded border-input accent-accent"
           />
         </label>
+
+        <label
+          htmlFor={`${idPrefix}-best-seller`}
+          className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 text-sm text-foreground/90 transition-colors hover:bg-secondary/60"
+        >
+          <span>Best Sellers</span>
+          <input
+            id={`${idPrefix}-best-seller`}
+            type="checkbox"
+            checked={Boolean(state.bestSeller)}
+            onChange={() =>
+              onUpdateFilter({
+                bestSeller: state.bestSeller ? undefined : true,
+              })
+            }
+            className="size-4 rounded border-input accent-accent"
+          />
+        </label>
       </fieldset>
 
       <Separator />

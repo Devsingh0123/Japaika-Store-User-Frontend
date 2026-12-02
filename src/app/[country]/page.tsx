@@ -13,13 +13,15 @@ import {
   CategoryShowcase,
   CategoryShowcaseSkeleton,
 } from "@/components/home/category-showcase";
+import { BestSellersSection } from "@/components/home/best-sellers-section";
+import { EditorialSpotlightSection } from "@/components/home/editorial-spotlight-section";
 import {
   FeaturedProductsSection,
   ProductGridSkeleton,
 } from "@/components/home/featured-products";
-import { PromoBannerSection } from "@/components/home/promo-banner-section";
-import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
 import { AuthenticitySection } from "@/components/home/authenticity-section";
+import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
+import { ExploreProductsSection } from "@/components/home/explore-products-section";
 import { FaqSectionSkeleton, ServerFaqSection } from "@/components/faq";
 
 interface CountryHomePageProps {
@@ -74,23 +76,31 @@ export default async function HomePage({ params }: CountryHomePageProps) {
         <HeroSection country={country} />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <BestSellersSection country={country} />
+      </Suspense>
+
       <Suspense fallback={<CategoryShowcaseSkeleton />}>
         <CategoryShowcase country={country} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <EditorialSpotlightSection country={country} />
       </Suspense>
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <FeaturedProductsSection country={country} />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <PromoBannerSection country={country} />
-      </Suspense>
+      <AuthenticitySection country={country} />
 
       <Suspense fallback={null}>
         <NewArrivalsSection country={country} />
       </Suspense>
 
-      <AuthenticitySection country={country} />
+      <Suspense fallback={<ProductGridSkeleton count={4} />}>
+        <ExploreProductsSection country={country} />
+      </Suspense>
 
       <Suspense
         fallback={
@@ -98,15 +108,15 @@ export default async function HomePage({ params }: CountryHomePageProps) {
             layout="split"
             count={5}
             showCategoryFilter={false}
-            className="bg-background"
+            className="border-t border-border/60 bg-background py-14 lg:py-20"
           />
         }
       >
         <ServerFaqSection
           id="faq"
-          eyebrow="Questions & Clarity"
+          eyebrow=""
           title="Common Questions"
-          description="Quick answers on authenticity, regional pricing, ordering, and care for your sacred pieces."
+          description="Answers on product details, regional pricing, and care."
           layout="split"
           limit={5}
           showCategoryFilter={false}
@@ -118,7 +128,7 @@ export default async function HomePage({ params }: CountryHomePageProps) {
           includeJsonLd={false}
           ctaHref={localizePath("/faq", country)}
           ctaLabel="View All FAQs"
-          className="bg-background"
+          className="border-t border-border/60 bg-background py-14 lg:py-20"
         />
       </Suspense>
     </>

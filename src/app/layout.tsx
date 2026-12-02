@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Manrope } from "next/font/google";
+import { Manrope, Playfair_Display } from "next/font/google";
 import { publicEnv } from "@/lib/env";
 import { siteConfig } from "@/lib/site";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -11,11 +11,11 @@ const manrope = Manrope({
   display: "swap",
 });
 
-const instrumentSerif = Instrument_Serif({
+const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
-  weight: "400",
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
+  variable: "--font-playfair-display",
   display: "swap",
 });
 
@@ -65,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${manrope.variable} ${instrumentSerif.variable} h-full`}
+      className={`${manrope.variable} ${playfairDisplay.variable} h-full`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <AppProviders>

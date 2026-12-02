@@ -42,8 +42,7 @@ export function FaqAccordionList({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(26,35,50,0.03)]",
-        compact ? "px-4 sm:px-5" : "px-5 sm:px-7",
+        "border-y border-border/75",
         className
       )}
     >
