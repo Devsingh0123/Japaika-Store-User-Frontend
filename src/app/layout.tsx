@@ -27,16 +27,6 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.fullName,
-  icons: {
-    icon: [
-      {
-        url: siteConfig.brandAssets.emblem,
-        type: "image/svg+xml",
-      },
-    ],
-    shortcut: [siteConfig.brandAssets.emblem],
-    apple: ["/japaikaLogo.jpeg"],
-  },
   openGraph: {
     type: "website",
     siteName: siteConfig.fullName,
