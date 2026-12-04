@@ -7,21 +7,36 @@ on:
 
 jobs:
   deploy:
-    name: Upload files via FTP
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Deploy files to Hosteaisa cPanel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+
+      - name: Copy static assets
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
+
+      - name: Deploy via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.4
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # Optional if your host requires explicit FTPS or a non-default port:
-          # protocol: ftps
-          # port: 21
-          # Path relative to your FTP account root (must end with '/'):
+          local-dir: .next/standalone/
           server-dir: japaika-shop-user-frontend/
+          exclude: |
+            **/.git*
+            **/.git*/**
