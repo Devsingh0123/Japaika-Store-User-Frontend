@@ -33,7 +33,9 @@ export const siteConfig = {
     "Traditional spiritual and astrological significance is shared for cultural and personal guidance only and does not represent medical, legal, or guaranteed outcome claims.",
   supportEmail: "support@japaika.com",
   supportHours: "Mon – Sat, 10:00 AM – 7:00 PM IST",
-  whatsappHref: null as string | null,
+  whatsappHref: `https://wa.me/919485628238?text=${encodeURIComponent(
+    "Namaste Japaika! I would like to connect regarding Vedic astrology readings and guidance."
+  )}` as string | null,
   brandAssets: {
     emblem: "/japaikaLogo.svg",
     wordmark: "/japaikaName.svg",
@@ -53,7 +55,7 @@ export const siteConfig = {
       name: "Facebook",
       ariaLabel: "Follow Japaika on Facebook",
       iconSrc: "/brandLogos/facebook.svg",
-      href: null,
+      href: "https://www.facebook.com/profile.php?id=61597119579147",
     },
     {
       id: "x",
@@ -67,7 +69,7 @@ export const siteConfig = {
       name: "LinkedIn",
       ariaLabel: "Follow Japaika on LinkedIn",
       iconSrc: "/brandLogos/linkedin-badge.svg",
-      href: null,
+      href: "https://www.linkedin.com/company/veltex-services-private-limited-japaika/",
     },
   ] satisfies SocialLinkItem[],
   appDownloadLinks: [

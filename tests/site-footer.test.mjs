@@ -41,6 +41,28 @@ describe("siteConfig footer assets and Coming Soon channels", () => {
     assert.deepEqual(appLabels, ["App Store", "Google Play"]);
   });
 
+  it("configures official WhatsApp, Facebook, and canonical LinkedIn URLs", () => {
+    assert.ok(siteConfig.whatsappHref);
+    const waUrl = new URL(siteConfig.whatsappHref);
+    assert.equal(waUrl.origin + waUrl.pathname, "https://wa.me/919485628238");
+    assert.equal(
+      waUrl.searchParams.get("text"),
+      "Namaste Japaika! I would like to connect regarding Vedic astrology readings and guidance."
+    );
+
+    const byId = Object.fromEntries(
+      siteConfig.socialLinks.map((social) => [social.id, social.href])
+    );
+    assert.equal(
+      byId.facebook,
+      "https://www.facebook.com/profile.php?id=61597119579147"
+    );
+    assert.equal(
+      byId.linkedin,
+      "https://www.linkedin.com/company/veltex-services-private-limited-japaika/"
+    );
+  });
+
   it("maps unlaunched social, support, and app channels to /coming-soon metadata", () => {
     assert.equal(
       buildComingSoonHref("app-store"),
