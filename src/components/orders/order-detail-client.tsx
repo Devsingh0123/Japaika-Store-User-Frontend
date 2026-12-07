@@ -843,10 +843,25 @@ export function OrderDetailClient({
                   </dd>
                 </div>
 
-                {order.country === "IN" &&
-                Number(order.pricing.taxAmount) > 0 ? (
+                {Number(order.pricing.taxAmount) > 0 ? (
                   <div className="flex items-baseline justify-between gap-4 text-xs text-muted-foreground">
-                    <dt>Included GST</dt>
+                    <dt>
+                      Included{" "}
+                      {(() => {
+                        const labels = Array.from(
+                          new Set(
+                            order.items
+                              .map((item) => item.taxLabel?.trim())
+                              .filter(Boolean)
+                          )
+                        );
+                        return labels.length === 1
+                          ? labels[0]
+                          : order.country === "IN"
+                            ? "GST"
+                            : "Tax";
+                      })()}
+                    </dt>
                     <dd className="tabular-nums">
                       {formatPrice(order.pricing.taxAmount, order.currency)}
                     </dd>

@@ -79,8 +79,9 @@ export interface ProductPricing {
   minPrice: string;
   maxPrice: string;
   discountPercent: number;
-  gstInclusive: boolean;
-  gstRate: string;
+  taxInclusive: boolean;
+  taxLabel: string;
+  taxRate: string;
 }
 
 export interface ProductAvailability {
@@ -128,8 +129,9 @@ export interface ProductCertificate {
 }
 
 export interface ProductTaxInfo {
-  gstInclusive: boolean;
-  gstRate: string;
+  taxInclusive: boolean;
+  label: string;
+  rate: string;
   hsnCode: string | null;
 }
 

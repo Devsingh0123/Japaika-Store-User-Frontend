@@ -423,8 +423,9 @@ export function reconcileCartWithCatalog(
         salePrice: null,
         effectivePrice: 0,
         discountPercent: 0,
-        gstInclusive: country === "IN",
-        gstRate: "0",
+        taxInclusive: true,
+        taxLabel: "Tax",
+        taxRate: "0.00",
         stockQuantity: 0,
         isLowStock: false,
       });
@@ -456,8 +457,9 @@ export function reconcileCartWithCatalog(
         salePrice: null,
         effectivePrice: 0,
         discountPercent: 0,
-        gstInclusive: liveProduct.tax.gstInclusive,
-        gstRate: liveProduct.tax.gstRate,
+        taxInclusive: liveProduct.tax.taxInclusive,
+        taxLabel: liveProduct.tax.label,
+        taxRate: liveProduct.tax.rate,
         stockQuantity: 0,
         isLowStock: false,
       });
@@ -498,8 +500,9 @@ export function reconcileCartWithCatalog(
         salePrice,
         effectivePrice,
         discountPercent: variant.discountPercent,
-        gstInclusive: liveProduct.tax.gstInclusive,
-        gstRate: liveProduct.tax.gstRate,
+        taxInclusive: liveProduct.tax.taxInclusive,
+        taxLabel: liveProduct.tax.label,
+        taxRate: liveProduct.tax.rate,
         stockQuantity: 0,
         isLowStock: false,
       });
@@ -540,8 +543,9 @@ export function reconcileCartWithCatalog(
       salePrice,
       effectivePrice,
       discountPercent: variant.discountPercent,
-      gstInclusive: liveProduct.tax.gstInclusive,
-      gstRate: liveProduct.tax.gstRate,
+      taxInclusive: liveProduct.tax.taxInclusive,
+      taxLabel: liveProduct.tax.label,
+      taxRate: liveProduct.tax.rate,
       stockQuantity: variant.stockQuantity,
       isLowStock: variant.isLowStock,
       ...(adjustedFromQuantity && adjustedFromQuantity > effectiveQuantity
@@ -625,4 +629,42 @@ export function formatCartVariantLabel(
   }
 
   return null;
+}
+
+function formatCleanTaxRate(rate: number): string {
+  return Number.isInteger(rate)
+    ? String(rate)
+    : rate.toFixed(2).replace(/\.?0+$/, "");
+}
+
+/**
+ * Formats a concise tax-inclusive summary from backend-resolved cart items
+ * without hardcoding country tax rates or duplicating tax calculations.
+ */
+export function formatCartTaxSummary(
+  items: readonly Pick<ResolvedCartItem, "status" | "taxLabel" | "taxRate">[]
+): string {
+  const available = items.filter((item) => item.status === "available");
+  const pool = available.length > 0 ? available : items;
+
+  const labels = Array.from(
+    new Set(pool.map((item) => item.taxLabel?.trim()).filter(Boolean))
+  );
+
+  if (labels.length === 1) {
+    const label = labels[0];
+    const rates = Array.from(
+      new Set(
+        pool
+          .map((item) => Number(item.taxRate))
+          .filter((rate) => Number.isFinite(rate) && rate > 0)
+      )
+    );
+    if (rates.length === 1 && pool.every((item) => Number(item.taxRate) === rates[0])) {
+      return `Inclusive of ${formatCleanTaxRate(rates[0])}% ${label}`;
+    }
+    return `Inclusive of ${label}`;
+  }
+
+  return "Inclusive of taxes";
 }

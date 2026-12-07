@@ -15,7 +15,7 @@ export interface VariantPricingSummary {
   hasSale: boolean;
   savingsAmount: number;
   discountPercent: number;
-  gstLabel: string;
+  taxLabel: string;
 }
 
 export interface StockStatusSummary {
@@ -191,14 +191,15 @@ function formatCleanPercent(rate: number): string {
 }
 
 /**
- * Derives clean variant pricing metrics, savings amount, and truthful GST label.
+ * Derives clean variant pricing metrics, savings amount, and truthful tax-inclusive label
+ * directly from backend-provided country tax metadata.
  */
 export function getVariantPricingSummary(
   variant: Pick<
     ProductVariantItem,
     "price" | "salePrice" | "effectivePrice" | "discountPercent"
   > & { currency?: ProductVariantItem["currency"] },
-  tax: Pick<ProductTaxInfo, "gstInclusive" | "gstRate">
+  tax: Pick<ProductTaxInfo, "taxInclusive" | "label" | "rate">
 ): VariantPricingSummary {
   const priceNum = Number(variant.price) || 0;
   const saleNum = variant.salePrice !== null ? Number(variant.salePrice) : null;
@@ -211,20 +212,19 @@ export function getVariantPricingSummary(
     variant.discountPercent > 0;
   const savingsAmount = hasSale ? Math.max(0, priceNum - effectiveNum) : 0;
 
-  const gstRateNum = Number(tax.gstRate);
-  const hasExplicitRate = Number.isFinite(gstRateNum) && gstRateNum > 0;
+  const rateNum = Number(tax.rate);
+  const hasExplicitRate = Number.isFinite(rateNum) && rateNum > 0;
+  const resolvedLabel = tax.label?.trim() || "Tax";
 
-  let gstLabel: string;
-  if (tax.gstInclusive) {
-    gstLabel = hasExplicitRate
-      ? `Inclusive of ${formatCleanPercent(gstRateNum)}% GST`
-      : "Inclusive of GST";
-  } else if (variant.currency === "USD") {
-    gstLabel = "Priced in USD";
+  let taxLabel: string;
+  if (tax.taxInclusive !== false) {
+    taxLabel = hasExplicitRate
+      ? `Inclusive of ${formatCleanPercent(rateNum)}% ${resolvedLabel}`
+      : `Inclusive of ${resolvedLabel}`;
   } else {
-    gstLabel = hasExplicitRate
-      ? `Plus ${formatCleanPercent(gstRateNum)}% GST`
-      : "Applicable taxes shown at inquiry";
+    taxLabel = hasExplicitRate
+      ? `Plus ${formatCleanPercent(rateNum)}% ${resolvedLabel}`
+      : "Applicable taxes shown at checkout";
   }
 
   return {
@@ -234,7 +234,7 @@ export function getVariantPricingSummary(
     hasSale,
     savingsAmount,
     discountPercent: variant.discountPercent,
-    gstLabel,
+    taxLabel,
   };
 }
 

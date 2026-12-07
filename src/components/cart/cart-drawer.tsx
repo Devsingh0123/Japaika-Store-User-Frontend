@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Lock, RotateCcw, ShoppingBag, X } from "lucide-react";
+import { formatCartTaxSummary } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
@@ -329,9 +330,7 @@ export function CartDrawer({ country }: CartDrawerProps) {
                     ) : null}
 
                     <p className="text-xs text-muted-foreground">
-                      {country === "IN"
-                        ? "Inclusive of GST · Shipping calculated at checkout."
-                        : "Priced in USD · Shipping calculated at checkout."}
+                      {formatCartTaxSummary(resolvedItems)} · Shipping calculated at checkout.
                     </p>
                   </div>
 

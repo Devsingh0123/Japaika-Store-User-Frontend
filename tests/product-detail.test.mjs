@@ -120,29 +120,37 @@ describe("variant option matrix helpers", () => {
   });
 });
 
-describe("pricing, GST, and stock summaries", () => {
-  it("calculates savings and formats zero vs explicit GST rates accurately", () => {
+describe("pricing, tax, and stock summaries", () => {
+  it("calculates savings and formats zero vs explicit country tax labels and rates accurately", () => {
     const withZeroGst = getVariantPricingSummary(sampleVariants[0], {
-      gstInclusive: true,
-      gstRate: "0.00",
+      taxInclusive: true,
+      label: "GST",
+      rate: "0.00",
     });
     assert.equal(withZeroGst.hasSale, true);
     assert.equal(withZeroGst.savingsAmount, 2000);
-    assert.equal(withZeroGst.gstLabel, "Inclusive of GST");
+    assert.equal(withZeroGst.taxLabel, "Inclusive of GST");
 
     const withThreePercentGst = getVariantPricingSummary(sampleVariants[1], {
-      gstInclusive: true,
-      gstRate: "3.00",
+      taxInclusive: true,
+      label: "GST",
+      rate: "3.00",
     });
     assert.equal(withThreePercentGst.hasSale, false);
     assert.equal(withThreePercentGst.savingsAmount, 0);
-    assert.equal(withThreePercentGst.gstLabel, "Inclusive of 3% GST");
+    assert.equal(withThreePercentGst.taxLabel, "Inclusive of 3% GST");
 
     const usdVariant = getVariantPricingSummary(
       { ...sampleVariants[0], currency: "USD" },
-      { gstInclusive: false, gstRate: "3.00" }
+      { taxInclusive: true, label: "Sales Tax", rate: "8.25" }
     );
-    assert.equal(usdVariant.gstLabel, "Priced in USD");
+    assert.equal(usdVariant.taxLabel, "Inclusive of 8.25% Sales Tax");
+
+    const zeroUsVariant = getVariantPricingSummary(
+      { ...sampleVariants[0], currency: "USD" },
+      { taxInclusive: true, label: "Sales Tax", rate: "0.00" }
+    );
+    assert.equal(zeroUsVariant.taxLabel, "Inclusive of Sales Tax");
   });
 
   it("maps low-stock, in-stock, and out-of-stock states accurately", () => {

@@ -45,10 +45,11 @@ export function getProductCardViewModel(
   const showBestSellerBadge =
     Boolean(product.isBestSeller) && !isOutOfStock && !hasSale;
 
+  const taxLabel = product.pricing.taxLabel?.trim() || "taxes";
   const statusNote = isOutOfStock
     ? "Currently unavailable"
-    : product.pricing.gstInclusive
-      ? "Inclusive of GST"
+    : product.pricing.taxInclusive
+      ? `Inclusive of ${taxLabel}`
       : "Ready to dispatch";
 
   const actionLabel = isOutOfStock

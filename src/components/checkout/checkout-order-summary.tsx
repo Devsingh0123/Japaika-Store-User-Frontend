@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { ChevronDown, Loader2, Lock, ShoppingBag } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { formatCartVariantLabel } from "@/lib/cart";
+import { formatCartTaxSummary, formatCartVariantLabel } from "@/lib/cart";
 import type { EstimatedShippingSummary } from "@/lib/checkout-helpers";
 import { formatPrice } from "@/lib/format";
 import { isNextOptimizedImageUrl } from "@/lib/homepage";
@@ -184,7 +184,7 @@ export function CheckoutOrderSummary({
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted-foreground">Tax</dt>
           <dd className="text-xs font-medium text-muted-foreground">
-            {country === "IN" ? "Inclusive of GST" : "Priced in USD"}
+            {formatCartTaxSummary(purchasableItems)}
           </dd>
         </div>
       </dl>

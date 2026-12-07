@@ -69,7 +69,13 @@ function formatAddressLines(addr: {
 function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
   const statusMeta = getInvoiceStatusMeta(invoice.invoiceStatus);
   const isIndia = invoice.country === "IN";
+  const isGstRegime =
+    invoice.taxRegime === "gst_intra_state" ||
+    invoice.taxRegime === "gst_inter_state";
   const isIntraState = invoice.taxRegime === "gst_intra_state";
+  const isCountryTaxInclusive = invoice.taxRegime === "country_tax_inclusive";
+  const invoiceTaxLabel =
+    invoice.taxLabel?.trim() || (isGstRegime || isIndia ? "GST" : "Tax");
   const sellerLines = formatAddressLines(invoice.seller);
   const buyerLines = formatAddressLines(invoice.buyer);
   const hasDiscount = Number(invoice.totals.discountAmount) > 0;
@@ -175,7 +181,7 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
               {hasDiscount ? (
                 <th className="px-3 py-2.5 text-right">Discount</th>
               ) : null}
-              {isIndia ? (
+              {isGstRegime ? (
                 <>
                   <th className="px-3 py-2.5 text-right">Taxable</th>
                   {isIntraState ? (
@@ -186,6 +192,11 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                   ) : (
                     <th className="px-3 py-2.5 text-right">IGST</th>
                   )}
+                </>
+              ) : isCountryTaxInclusive ? (
+                <>
+                  <th className="px-3 py-2.5 text-right">Taxable</th>
+                  <th className="px-3 py-2.5 text-right">{invoiceTaxLabel}</th>
                 </>
               ) : null}
               <th className="px-3 py-2.5 text-right">Total</th>
@@ -222,7 +233,7 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                       : "—"}
                   </td>
                 ) : null}
-                {isIndia ? (
+                {isGstRegime ? (
                   <>
                     <td className="px-3 py-2.5 text-right">
                       {formatPrice(item.taxableValue, invoice.currency)}
@@ -250,6 +261,18 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                         </span>
                       </td>
                     )}
+                  </>
+                ) : isCountryTaxInclusive ? (
+                  <>
+                    <td className="px-3 py-2.5 text-right">
+                      {formatPrice(item.taxableValue, invoice.currency)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      {formatPrice(item.taxAmount, invoice.currency)}
+                      <span className="block text-[10px] text-muted-foreground">
+                        ({Number(item.taxRate)}%)
+                      </span>
+                    </td>
                   </>
                 ) : null}
                 <td className="px-3 py-2.5 text-right font-semibold text-foreground">
@@ -287,10 +310,10 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
               </thead>
               <tbody className="divide-y divide-border/70 bg-card tabular-nums">
                 {invoice.hsnSummary.map((row) => (
-                  <tr key={`${row.hsnCode}-${row.gstRate}`}>
+                  <tr key={`${row.hsnCode}-${row.taxRate}`}>
                     <td className="px-3 py-2 font-mono">{row.hsnCode}</td>
                     <td className="px-3 py-2 text-right">
-                      {Number(row.gstRate)}%
+                      {Number(row.taxRate)}%
                     </td>
                     <td className="px-3 py-2 text-right">
                       {formatPrice(row.taxableValue, invoice.currency)}
@@ -370,9 +393,9 @@ function InvoiceDocumentBody({ invoice }: { invoice: OrderInvoice }) {
                 </dd>
               </div>
             ) : null}
-            {isIndia && Number(invoice.totals.taxAmount) > 0 ? (
+            {Number(invoice.totals.taxAmount) > 0 ? (
               <div className="flex justify-between gap-2 text-muted-foreground">
-                <dt>Included GST</dt>
+                <dt>Included {invoiceTaxLabel}</dt>
                 <dd>
                   {formatPrice(invoice.totals.taxAmount, invoice.currency)}
                 </dd>

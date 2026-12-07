@@ -63,7 +63,7 @@ function makeVariantProduct() {
       resourceType: "raw",
       label: "IGI Certified",
     },
-    tax: { gstInclusive: true, gstRate: "3.00", hsnCode: "7103" },
+    tax: { taxInclusive: true, label: "GST", rate: "3.00", hsnCode: "7103" },
     shipping: null,
     seo: { title: null, description: null },
     pricing: {
@@ -75,8 +75,9 @@ function makeVariantProduct() {
       minPrice: "18000.00",
       maxPrice: "25000.00",
       discountPercent: 10,
-      gstInclusive: true,
-      gstRate: "3.00",
+      taxInclusive: true,
+      taxLabel: "GST",
+      taxRate: "3.00",
     },
     availability: {
       inStock: true,
@@ -147,8 +148,9 @@ function makeSimpleProduct() {
       minPrice: "1500.00",
       maxPrice: "1500.00",
       discountPercent: 0,
-      gstInclusive: true,
-      gstRate: "5.00",
+      taxInclusive: true,
+      taxLabel: "GST",
+      taxRate: "5.00",
     },
     variants: [
       {

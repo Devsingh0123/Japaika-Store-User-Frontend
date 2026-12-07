@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { formatCartTaxSummary } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
@@ -395,7 +396,7 @@ export function CartPageClient({ country }: CartPageClientProps) {
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">Tax</dt>
                   <dd className="text-xs font-medium text-muted-foreground">
-                    {country === "IN" ? "Inclusive of GST" : "Priced in USD"}
+                    {formatCartTaxSummary(resolvedItems)}
                   </dd>
                 </div>
               </dl>

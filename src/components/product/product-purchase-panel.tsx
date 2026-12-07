@@ -262,7 +262,7 @@ export function ProductPurchasePanel({
           </div>
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-            <span>{pricing.gstLabel}</span>
+            <span>{pricing.taxLabel}</span>
             <span className="font-mono text-[11px] uppercase tracking-wide text-foreground/80">
               SKU: {selectedVariant.sku}
             </span>

@@ -122,7 +122,8 @@ export interface OrderItemDetail {
   optionValues: Record<string, string> | null;
   imageUrl: string | null;
   hsnCode: string | null;
-  gstRate: string;
+  taxLabel: string;
+  taxRate: string;
   quantity: number;
   unitPrice: string;
   unitSalePrice: string | null;
@@ -227,6 +228,7 @@ export type InvoiceStatus = "issued" | "cancelled" | "refunded";
 export type InvoiceTaxRegime =
   | "gst_intra_state"
   | "gst_inter_state"
+  | "country_tax_inclusive"
   | "export_zero_rated";
 
 export interface InvoiceSellerProfile {
@@ -268,7 +270,8 @@ export interface InvoiceLineItem {
   grossLineTotal: string;
   discountAmount: string;
   taxableValue: string;
-  gstRate: string;
+  taxLabel: string;
+  taxRate: string;
   cgstRate: string;
   cgstAmount: string;
   sgstRate: string;
@@ -281,7 +284,7 @@ export interface InvoiceLineItem {
 
 export interface InvoiceHsnSummaryRow {
   hsnCode: string;
-  gstRate: string;
+  taxRate: string;
   taxableValue: string;
   cgstAmount: string;
   sgstAmount: string;
@@ -314,7 +317,8 @@ export interface OrderInvoice {
   country: MarketCountry;
   currency: MarketCurrency;
   taxRegime: InvoiceTaxRegime;
-  gstInclusive: boolean;
+  taxInclusive: boolean;
+  taxLabel: string;
   placeOfSupply: string | null;
   seller: InvoiceSellerProfile;
   buyer: InvoiceBuyerProfile;

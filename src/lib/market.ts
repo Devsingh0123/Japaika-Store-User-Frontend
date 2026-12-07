@@ -142,13 +142,13 @@ export function getMarketPricingCopy(country: MarketCountry): MarketPricingCopy 
   if (country === "US") {
     return {
       announcement:
-        "Curated Gemstones, Rudraksha & Spiritual Essentials — Transparent USD Pricing",
-      standardTitle: "Transparent USD Pricing",
+        "Curated Gemstones, Rudraksha & Spiritual Essentials — Transparent Tax-Inclusive USD Pricing",
+      standardTitle: "Transparent Tax-Inclusive Pricing",
       standardDetail:
-        "All prices are shown clearly in USD alongside live stock availability for every item.",
-      standardManifestoPhrase: "transparent USD pricing",
+        "All prices are shown clearly in USD inclusive of applicable taxes, alongside live stock availability for every item.",
+      standardManifestoPhrase: "transparent tax-inclusive USD pricing",
       catalogSubtitle:
-        "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, and sacred spiritual essentials—priced transparently in USD.",
+        "Explore Japaika's curated collection of gemstones, Rudraksha, bracelets, and sacred spiritual essentials—priced transparently in USD inclusive of applicable taxes.",
       marqueePricingItem: "Transparent USD Pricing",
     };
   }

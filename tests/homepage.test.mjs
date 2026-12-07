@@ -34,8 +34,9 @@ function makeProduct(id, isFeatured = false) {
       minPrice: "10000.00",
       maxPrice: "10000.00",
       discountPercent: 0,
-      gstInclusive: true,
-      gstRate: "3.00",
+      taxInclusive: true,
+      taxLabel: "GST",
+      taxRate: "3.00",
     },
     availability: {
       inStock: true,
@@ -196,8 +197,9 @@ describe("getProductCardViewModel", () => {
         minPrice: "2499.00",
         maxPrice: "2499.00",
         discountPercent: 29,
-        gstInclusive: true,
-        gstRate: "3.00",
+        taxInclusive: true,
+        taxLabel: "GST",
+        taxRate: "3.00",
       },
     };
 
@@ -238,8 +240,9 @@ describe("getProductCardViewModel", () => {
         minPrice: "999.00",
         maxPrice: "1499.00",
         discountPercent: 0,
-        gstInclusive: true,
-        gstRate: "5.00",
+        taxInclusive: true,
+        taxLabel: "GST",
+        taxRate: "5.00",
       },
       availability: {
         inStock: false,
@@ -275,8 +278,9 @@ describe("getProductCardViewModel", () => {
         minPrice: "1000.00",
         maxPrice: "1500.00",
         discountPercent: 0,
-        gstInclusive: false,
-        gstRate: "3.00",
+        taxInclusive: false,
+        taxLabel: "Sales Tax",
+        taxRate: "8.25",
       },
     };
 

@@ -45,8 +45,9 @@ export interface ResolvedCartItem {
   salePrice: number | null;
   effectivePrice: number;
   discountPercent: number;
-  gstInclusive: boolean;
-  gstRate: string;
+  taxInclusive: boolean;
+  taxLabel: string;
+  taxRate: string;
   stockQuantity: number;
   isLowStock: boolean;
   adjustedFromQuantity?: number;

@@ -6,6 +6,7 @@ const {
   CART_STORAGE_VERSION,
   addStoredCartEntry,
   computeCartSummary,
+  formatCartTaxSummary,
   formatCartVariantLabel,
   parseStoredCart,
   reconcileCartWithCatalog,
@@ -77,8 +78,9 @@ function makeSampleProduct(overrides = {}) {
       label: "IGI Certified",
     },
     tax: {
-      gstInclusive: true,
-      gstRate: "3.00",
+      taxInclusive: true,
+      label: "GST",
+      rate: "3.00",
       hsnCode: "7103",
     },
     shipping: null,
@@ -92,8 +94,9 @@ function makeSampleProduct(overrides = {}) {
       minPrice: "18000.00",
       maxPrice: "25000.00",
       discountPercent: 10,
-      gstInclusive: true,
-      gstRate: "3.00",
+      taxInclusive: true,
+      taxLabel: "GST",
+      taxRate: "3.00",
     },
     availability: {
       inStock: true,
@@ -434,5 +437,37 @@ describe("Redux store — cartSlice auth independence & overlay coordination", (
     assert.equal(store.getState().cart.isDrawerOpen, false);
     assert.equal(store.getState().ui.mobileNavOpen, false);
     assert.equal(store.getState().ui.searchPanelOpen, false);
+  });
+});
+
+describe("formatCartTaxSummary", () => {
+  it("formats uniform and mixed backend tax labels and rates cleanly", () => {
+    assert.equal(
+      formatCartTaxSummary([
+        { status: "available", taxLabel: "GST", taxRate: "3.00" },
+      ]),
+      "Inclusive of 3% GST"
+    );
+    assert.equal(
+      formatCartTaxSummary([
+        { status: "available", taxLabel: "Sales Tax", taxRate: "8.25" },
+        { status: "available", taxLabel: "Sales Tax", taxRate: "8.25" },
+      ]),
+      "Inclusive of 8.25% Sales Tax"
+    );
+    assert.equal(
+      formatCartTaxSummary([
+        { status: "available", taxLabel: "GST", taxRate: "3.00" },
+        { status: "available", taxLabel: "GST", taxRate: "12.00" },
+      ]),
+      "Inclusive of GST"
+    );
+    assert.equal(
+      formatCartTaxSummary([
+        { status: "available", taxLabel: "Sales Tax", taxRate: "0.00" },
+      ]),
+      "Inclusive of Sales Tax"
+    );
+    assert.equal(formatCartTaxSummary([]), "Inclusive of taxes");
   });
 });
