@@ -1,6 +1,11 @@
 import type { MarketCountry } from "@/lib/market";
 import type { ProductsQueryParams } from "@/types/catalog";
 import type { FaqsQueryParams } from "@/types/faq";
+import type {
+  GlobalReviewsQueryParams,
+  MyReviewsQueryParams,
+  ProductReviewsQueryParams,
+} from "@/types/review";
 
 export const queryKeys = {
   auth: {
@@ -67,5 +72,25 @@ export const queryKeys = {
       [...queryKeys.faqs.all, "list", params] as const,
     detail: (id: string) =>
       [...queryKeys.faqs.all, "detail", id.trim()] as const,
+  },
+  reviews: {
+    all: ["reviews"] as const,
+    productList: (slug: string, params: ProductReviewsQueryParams = {}) =>
+      [
+        ...queryKeys.reviews.all,
+        "product",
+        slug.trim().toLowerCase(),
+        params,
+      ] as const,
+    globalList: (params: GlobalReviewsQueryParams = {}) =>
+      [...queryKeys.reviews.all, "global", params] as const,
+    myProductStatus: (slug: string) =>
+      [
+        ...queryKeys.reviews.all,
+        "my-product",
+        slug.trim().toLowerCase(),
+      ] as const,
+    myList: (params: MyReviewsQueryParams = {}) =>
+      [...queryKeys.reviews.all, "my-list", params] as const,
   },
 } as const;

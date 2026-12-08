@@ -22,6 +22,7 @@ import {
 import { AuthenticitySection } from "@/components/home/authenticity-section";
 import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
 import { ExploreProductsSection } from "@/components/home/explore-products-section";
+import { StorefrontReviewsSection } from "@/components/reviews/storefront-reviews-section";
 import { FaqSectionSkeleton, ServerFaqSection } from "@/components/faq";
 
 interface CountryHomePageProps {
@@ -100,6 +101,10 @@ export default async function HomePage({ params }: CountryHomePageProps) {
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
         <ExploreProductsSection country={country} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <StorefrontReviewsSection country={country} />
       </Suspense>
 
       <Suspense

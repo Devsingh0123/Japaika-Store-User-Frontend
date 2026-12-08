@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,13 +17,16 @@ import {
   Lock,
   MapPin,
   Package,
+  Pencil,
   Printer,
   RefreshCw,
   ShoppingBag,
+  Star,
   Truck,
   XCircle,
 } from "lucide-react";
 import { isApiClientError } from "@/lib/api/axios";
+import { getReviewStatusMeta, parseReviewError } from "@/lib/api/reviews.api";
 import {
   buildThankYouPath,
   canCancelOrder,
@@ -49,11 +52,25 @@ import {
   useRetryPaymentMutation,
   useVerifyPaymentMutation,
 } from "@/hooks/use-checkout";
+import {
+  useCreateProductReviewMutation,
+  useMyReviewsQuery,
+  useUpdateReviewMutation,
+} from "@/hooks/use-reviews";
 import type { CustomerUser } from "@/types/auth";
+import type { CustomerOwnReview, ReviewFormSubmitValues } from "@/types/review";
 import { OrderInvoiceModal } from "@/components/orders/order-invoice-modal";
+import { ReviewForm } from "@/components/reviews/review-form";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -197,8 +214,88 @@ export function OrderDetailClient({
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [reviewTarget, setReviewTarget] = useState<{
+    productSlug: string;
+    productName: string;
+    imageUrl: string | null;
+    existingReview: CustomerOwnReview | null;
+  } | null>(null);
+  const [reviewSubmitError, setReviewSubmitError] = useState<string | null>(null);
 
   const order = orderQuery.data?.order ?? null;
+  const isDeliveredOrder = order?.status === "delivered";
+
+  const myReviewsQuery = useMyReviewsQuery(
+    { page: 1, limit: 50 },
+    isAuthReady && isDeliveredOrder
+  );
+  const createReviewMutation = useCreateProductReviewMutation(
+    reviewTarget?.productSlug ?? ""
+  );
+  const updateReviewMutation = useUpdateReviewMutation();
+  const isReviewSubmitting =
+    createReviewMutation.isPending || updateReviewMutation.isPending;
+
+  const { reviewsByProductId, reviewsBySlug } = useMemo(() => {
+    const byId = new Map<string, CustomerOwnReview>();
+    const bySlug = new Map<string, CustomerOwnReview>();
+    for (const rev of myReviewsQuery.data?.items ?? []) {
+      if (rev.productId) {
+        byId.set(rev.productId, rev);
+      }
+      if (rev.product?.slug) {
+        bySlug.set(rev.product.slug.toLowerCase(), rev);
+      }
+    }
+    return { reviewsByProductId: byId, reviewsBySlug: bySlug };
+  }, [myReviewsQuery.data?.items]);
+
+  async function handleSubmitOrderReview(
+    values: ReviewFormSubmitValues
+  ): Promise<boolean> {
+    if (!reviewTarget) {
+      return false;
+    }
+    setReviewSubmitError(null);
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      if (reviewTarget.existingReview) {
+        await updateReviewMutation.mutateAsync({
+          reviewId: reviewTarget.existingReview.id,
+          payload: {
+            rating: values.rating,
+            title: values.title,
+            comment: values.comment,
+            images:
+              values.retainedImages.length > 0 ? values.retainedImages : null,
+          },
+          files: values.files,
+        });
+        setActionSuccess(
+          `Your review for ${reviewTarget.productName} was updated and moved back to Pending Review for re-moderation.`
+        );
+      } else {
+        await createReviewMutation.mutateAsync({
+          payload: {
+            rating: values.rating,
+            title: values.title,
+            comment: values.comment,
+          },
+          files: values.files,
+        });
+        setActionSuccess(
+          `Thank you for reviewing ${reviewTarget.productName}! Your review is pending moderation.`
+        );
+      }
+      setReviewTarget(null);
+      return true;
+    } catch (error) {
+      setReviewSubmitError(parseReviewError(error));
+      return false;
+    }
+  }
 
   const handleCopyOrderNumber = useCallback(async () => {
     if (!order) {
@@ -601,6 +698,17 @@ export function OrderDetailClient({
                     item.variantTitle
                   );
                   const optimize = isNextOptimizedImageUrl(item.imageUrl);
+                  const existingReview =
+                    (item.productId
+                      ? reviewsByProductId.get(item.productId)
+                      : undefined) ??
+                    (item.productSlug
+                      ? reviewsBySlug.get(item.productSlug.toLowerCase())
+                      : undefined) ??
+                    null;
+                  const reviewStatusMeta = existingReview
+                    ? getReviewStatusMeta(existingReview.status)
+                    : null;
 
                   return (
                     <li key={item.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
@@ -644,6 +752,56 @@ export function OrderDetailClient({
                             <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                               SKU: {item.sku} · Qty {item.quantity}
                             </p>
+                            {isDeliveredOrder && item.productSlug ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-2 print:hidden">
+                                {existingReview && reviewStatusMeta ? (
+                                  <>
+                                    <Badge variant={reviewStatusMeta.variant}>
+                                      {reviewStatusMeta.label}
+                                    </Badge>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setReviewSubmitError(null);
+                                        setReviewTarget({
+                                          productSlug: item.productSlug,
+                                          productName: item.productName,
+                                          imageUrl: item.imageUrl,
+                                          existingReview,
+                                        });
+                                      }}
+                                      className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                                    >
+                                      <Pencil
+                                        aria-hidden="true"
+                                        className="size-3.5"
+                                      />
+                                      <span>Edit Review</span>
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReviewSubmitError(null);
+                                      setReviewTarget({
+                                        productSlug: item.productSlug,
+                                        productName: item.productName,
+                                        imageUrl: item.imageUrl,
+                                        existingReview: null,
+                                      });
+                                    }}
+                                    className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                                  >
+                                    <Star
+                                      aria-hidden="true"
+                                      className="size-3.5 fill-accent text-accent"
+                                    />
+                                    <span>Write a Review</span>
+                                  </button>
+                                )}
+                              </div>
+                            ) : null}
                           </div>
 
                           <div className="text-right tabular-nums">
@@ -1043,6 +1201,71 @@ export function OrderDetailClient({
           onClose={() => setIsInvoiceModalOpen(false)}
         />
       ) : null}
+
+      <Dialog
+        open={Boolean(reviewTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isReviewSubmitting) {
+            setReviewTarget(null);
+            setReviewSubmitError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-xl">
+          {reviewTarget ? (
+            <>
+              <DialogHeader className="pr-8">
+                <div className="flex items-center gap-3">
+                  {reviewTarget.imageUrl ? (
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-warm">
+                      <Image
+                        src={reviewTarget.imageUrl}
+                        alt={reviewTarget.productName}
+                        fill
+                        sizes="48px"
+                        unoptimized={
+                          !isNextOptimizedImageUrl(reviewTarget.imageUrl)
+                        }
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="min-w-0 space-y-1">
+                    <DialogTitle className="text-lg font-semibold text-foreground">
+                      {reviewTarget.existingReview
+                        ? "Edit Your Review"
+                        : "Write a Review"}
+                    </DialogTitle>
+                    <DialogDescription className="truncate text-xs text-muted-foreground">
+                      {reviewTarget.productName} ·{" "}
+                      {reviewTarget.existingReview
+                        ? "Updates return your review to Pending Review for re-moderation."
+                        : "Verified buyer reviews are moderated before appearing publicly."}
+                    </DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+
+              <ReviewForm
+                key={
+                  reviewTarget.existingReview?.id ?? reviewTarget.productSlug
+                }
+                embedded
+                mode={reviewTarget.existingReview ? "edit" : "create"}
+                productName={reviewTarget.productName}
+                initialReview={reviewTarget.existingReview}
+                isSubmitting={isReviewSubmitting}
+                submitError={reviewSubmitError}
+                onSubmit={handleSubmitOrderReview}
+                onCancel={() => {
+                  setReviewTarget(null);
+                  setReviewSubmitError(null);
+                }}
+              />
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Container>
   );
 }

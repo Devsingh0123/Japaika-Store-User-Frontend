@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ProductCertificateTrigger } from "@/components/product/product-certificate-preview";
+import { StarRatingDisplay } from "@/components/reviews/star-rating";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
 export interface ProductPurchasePanelProps {
@@ -263,6 +264,28 @@ export function ProductPurchasePanel({
           <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]">
             {product.name}
           </h1>
+
+          {product.ratingSummary && product.ratingSummary.totalReviews > 0 ? (
+            <a
+              href="#reviews"
+              className="inline-flex w-fit items-center gap-2 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            >
+              <StarRatingDisplay
+                rating={product.ratingSummary.averageRating}
+                size="sm"
+              />
+              <span className="font-semibold text-foreground tabular-nums">
+                {product.ratingSummary.averageRating.toFixed(1)}
+              </span>
+              <span className="underline underline-offset-4 tabular-nums">
+                ({product.ratingSummary.totalReviews}{" "}
+                {product.ratingSummary.totalReviews === 1
+                  ? "review"
+                  : "reviews"}
+                )
+              </span>
+            </a>
+          ) : null}
 
           {product.shortDescription ? (
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">

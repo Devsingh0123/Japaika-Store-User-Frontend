@@ -1,4 +1,5 @@
 import type { MarketCountry, MarketCurrency } from "../lib/market";
+import type { ProductRatingSummary, RatingSummary } from "./review";
 
 export interface CategorySeo {
   title: string | null;
@@ -54,6 +55,7 @@ export type ProductSortOption =
   | "newest"
   | "featured"
   | "best_seller"
+  | "rating"
   | "price_asc"
   | "price_desc"
   | "name_asc";
@@ -108,6 +110,7 @@ export interface ProductListItem {
   primaryMedia: ProductMediaItem | null;
   pricing: ProductPricing;
   availability: ProductAvailability;
+  ratingSummary?: ProductRatingSummary;
   hasCertificate: boolean;
   publishedAt: string | null;
 }
@@ -185,6 +188,7 @@ export interface ProductDetail {
   seo: CategorySeo;
   pricing: ProductPricing;
   availability: ProductAvailability;
+  ratingSummary?: RatingSummary;
   defaultVariantId: string | null;
   variants: ProductVariantItem[];
   publishedAt: string | null;

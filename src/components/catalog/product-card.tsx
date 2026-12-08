@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Gem } from "lucide-react";
+import { Gem, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 import {
@@ -153,6 +153,21 @@ export function ProductCard({
             {name}
           </Link>
         </h3>
+
+        {product.ratingSummary && product.ratingSummary.totalReviews > 0 ? (
+          <div className="mt-1 inline-flex items-center gap-1 text-xs tabular-nums">
+            <Star
+              aria-hidden="true"
+              className="size-3.5 fill-accent text-accent"
+            />
+            <span className="font-semibold text-foreground">
+              {product.ratingSummary.averageRating.toFixed(1)}
+            </span>
+            <span className="text-muted-foreground">
+              ({product.ratingSummary.totalReviews})
+            </span>
+          </div>
+        ) : null}
 
         <div className="mt-1.5 flex min-h-5 items-baseline justify-between gap-2 overflow-hidden tabular-nums">
           <div className="flex min-w-0 items-baseline gap-2">

@@ -11,6 +11,7 @@ import {
   Package,
   ShieldAlert,
   ShieldCheck,
+  Star,
   User,
 } from "lucide-react";
 import { isApiClientError } from "@/lib/api/axios";
@@ -31,13 +32,19 @@ import type { CustomerUser } from "@/types/auth";
 import { AddressBookSection } from "@/components/account/address-book-section";
 import { ProfileFormCard } from "@/components/account/profile-form-card";
 import { OrderHistorySection } from "@/components/orders/order-history-section";
+import { MyReviewsSection } from "@/components/reviews/my-reviews-section";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
 
-export type AccountTab = "profile" | "orders" | "addresses" | "security";
+export type AccountTab =
+  | "profile"
+  | "orders"
+  | "reviews"
+  | "addresses"
+  | "security";
 
 export interface AccountDashboardProps {
   country?: MarketCountry;
@@ -325,6 +332,12 @@ export function AccountDashboard({
                 badge: null,
               },
               {
+                id: "reviews" as const,
+                label: "My Reviews",
+                icon: Star,
+                badge: null,
+              },
+              {
                 id: "addresses" as const,
                 label: "Address Book",
                 icon: MapPin,
@@ -397,6 +410,16 @@ export function AccountDashboard({
             aria-labelledby="account-tab-orders"
           >
             <OrderHistorySection country={country} />
+          </div>
+        ) : null}
+
+        {activeTab === "reviews" ? (
+          <div
+            role="tabpanel"
+            id="account-panel-reviews"
+            aria-labelledby="account-tab-reviews"
+          >
+            <MyReviewsSection country={country} />
           </div>
         ) : null}
 

@@ -45,6 +45,17 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
     name: siteConfig.name,
   };
 
+  const aggregateRating =
+    product.ratingSummary && product.ratingSummary.totalReviews > 0
+      ? {
+          "@type": "AggregateRating",
+          ratingValue: Number(product.ratingSummary.averageRating.toFixed(1)),
+          reviewCount: product.ratingSummary.totalReviews,
+          bestRating: 5,
+          worstRating: 1,
+        }
+      : undefined;
+
   if (product.productType === "variant" && product.variants.length > 1) {
     const productGroupSchema = {
       "@context": "https://schema.org",
@@ -56,6 +67,7 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
       category: product.category.name,
       productGroupID: product.id,
       url: productUrl,
+      ...(aggregateRating ? { aggregateRating } : {}),
       hasVariant: product.variants.map((variant) => {
         const variantLabel = variant.title?.trim();
         const variantName =
@@ -108,6 +120,7 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
     brand,
     category: product.category.name,
     url: productUrl,
+    ...(aggregateRating ? { aggregateRating } : {}),
     offers: {
       "@type": "Offer",
       url: productUrl,

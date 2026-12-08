@@ -26,6 +26,7 @@ import { ProductJsonLd } from "@/components/seo/product-jsonld";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
 import { ProductDetailsTabs } from "@/components/product/product-details-tabs";
+import { ProductReviewsSection } from "@/components/reviews/product-reviews-section";
 import {
   RelatedProductsSection,
   RelatedProductsSkeleton,
@@ -208,6 +209,9 @@ export default async function ProductDetailPage({
           />
         </Container>
       </section>
+
+      {/* Product Ratings & Reviews */}
+      <ProductReviewsSection product={product} country={country} />
 
       {/* Related Pieces */}
       <Suspense fallback={<RelatedProductsSkeleton />}>
