@@ -23,7 +23,7 @@ import {
   undoRemoveCartEntry,
   updateCartEntryQuantity,
 } from "@/store/slices/cart.slice";
-import type { CartMutationResult } from "@/types/cart";
+import type { CartMutationResult, StoredCartEntry } from "@/types/cart";
 import type { ProductDetail, ProductVariantItem } from "@/types/catalog";
 
 /**
@@ -182,13 +182,21 @@ export function useCartActions(country: MarketCountry) {
  */
 export function useCartLiveItems(
   country: MarketCountry,
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean; overrideEntries?: readonly StoredCartEntry[] }
 ) {
   const dispatch = useAppDispatch();
-  const isHydrated = useAppSelector((state) => state.cart.isHydrated);
-  const entries = useAppSelector((state) => state.cart.carts[country]);
+  const hasOverride = options?.overrideEntries !== undefined;
+  const reduxIsHydrated = useAppSelector((state) => state.cart.isHydrated);
+  const reduxEntries = useAppSelector((state) => state.cart.carts[country]);
   const stockAdjustments = useAppSelector(
     (state) => state.cart.stockAdjustments
+  );
+
+  const isHydrated = hasOverride ? true : reduxIsHydrated;
+  const entries = options?.overrideEntries ?? reduxEntries;
+  const activeStockAdjustments = useMemo(
+    () => (hasOverride ? {} : stockAdjustments),
+    [hasOverride, stockAdjustments]
   );
 
   const uniqueSlugs = useMemo(() => {
@@ -257,15 +265,15 @@ export function useCartLiveItems(
       entries,
       productsBySlug,
       country,
-      stockAdjustments
+      activeStockAdjustments
     );
-  }, [isHydrated, entries, productsBySlug, country, stockAdjustments]);
+  }, [isHydrated, entries, productsBySlug, country, activeStockAdjustments]);
 
   useEffect(() => {
-    if (clamps.length > 0) {
+    if (!hasOverride && clamps.length > 0) {
       dispatch(applyStockClamps({ country, clamps }));
     }
-  }, [clamps, country, dispatch]);
+  }, [clamps, country, dispatch, hasOverride]);
 
   const summary = useMemo(
     () => computeCartSummary(resolvedItems, country),

@@ -44,25 +44,31 @@ export function usePublicCoupons(
 }
 
 /**
- * Manages single-coupon application, live backend re-validation on cart changes,
- * and structured error/auto-invalidation handling for a regional market cart.
+ * Manages single-coupon application, live backend re-validation on item changes,
+ * and structured error/auto-invalidation handling for a regional market cart or ephemeral Buy Now checkout.
  */
 export function useCartCoupon(
   country: MarketCountry,
   resolvedItems: readonly ResolvedCartItem[],
-  options?: { enabled?: boolean }
+  options?: { enabled?: boolean; ephemeral?: boolean }
 ) {
   const enabled = options?.enabled ?? true;
+  const isEphemeral = Boolean(options?.ephemeral);
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
   const currency = getCurrencyForCountry(country);
 
-  const appliedCouponCode = useAppSelector(
+  const reduxAppliedCouponCode = useAppSelector(
     (state) => state.cart.appliedCoupons[country]
   );
-  const couponNotice = useAppSelector(
+  const reduxCouponNotice = useAppSelector(
     (state) => state.cart.couponNotice[country]
   );
+
+  const [localCode, setLocalCode] = useState<string | null>(null);
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+
+  const queryCouponCode = isEphemeral ? localCode : reduxAppliedCouponCode;
 
   const [applyError, setApplyError] = useState<string | null>(null);
   const [applyingCode, setApplyingCode] = useState<string | null>(null);
@@ -85,20 +91,20 @@ export function useCartCoupon(
   );
 
   const shouldValidateApplied = Boolean(
-    enabled && appliedCouponCode && purchasableItems.length > 0
+    enabled && queryCouponCode && purchasableItems.length > 0
   );
 
   const validationQuery = useQuery({
     queryKey: queryKeys.coupons.validate(
       country,
-      appliedCouponCode ?? "",
+      queryCouponCode ?? "",
       itemsSignature
     ),
     queryFn: ({ signal }) =>
       couponsApi.validateCartAndCoupon(
         {
           country,
-          couponCode: appliedCouponCode,
+          couponCode: queryCouponCode,
           items: purchasableItems,
         },
         signal
@@ -111,9 +117,32 @@ export function useCartCoupon(
     },
   });
 
+  const parsedValidationError = useMemo(() => {
+    if (!queryCouponCode || !validationQuery.isError) {
+      return null;
+    }
+    return parseCouponError(validationQuery.error, currency);
+  }, [currency, queryCouponCode, validationQuery.error, validationQuery.isError]);
+
+  const isEphemeralInvalidated = Boolean(
+    isEphemeral && localCode && parsedValidationError?.isDeterministicInvalidation
+  );
+
+  const appliedCouponCode = isEphemeral
+    ? isEphemeralInvalidated
+      ? null
+      : localCode
+    : reduxAppliedCouponCode;
+
+  const couponNotice = isEphemeral
+    ? isEphemeralInvalidated && !noticeDismissed
+      ? `${localCode} was removed: ${parsedValidationError?.message}`
+      : null
+    : reduxCouponNotice;
+
   // Automatically clear stale applied coupons if live cart changes invalidate them
   useEffect(() => {
-    if (!appliedCouponCode || !validationQuery.isError) {
+    if (isEphemeral || !reduxAppliedCouponCode || !validationQuery.isError) {
       return;
     }
 
@@ -125,15 +154,16 @@ export function useCartCoupon(
     dispatch(
       clearAppliedCoupon({
         country,
-        notice: `${appliedCouponCode} was removed: ${parsed.message}`,
-        announcement: `Coupon ${appliedCouponCode} was removed. ${parsed.message}`,
+        notice: `${reduxAppliedCouponCode} was removed: ${parsed.message}`,
+        announcement: `Coupon ${reduxAppliedCouponCode} was removed. ${parsed.message}`,
       })
     );
   }, [
-    appliedCouponCode,
     country,
     currency,
     dispatch,
+    isEphemeral,
+    reduxAppliedCouponCode,
     validationQuery.error,
     validationQuery.isError,
   ]);
@@ -158,7 +188,9 @@ export function useCartCoupon(
 
       if (purchasableItems.length === 0) {
         setApplyError(
-          "Add at least one available item to your cart before applying a coupon."
+          isEphemeral
+            ? "No available item to apply a coupon."
+            : "Add at least one available item to your cart before applying a coupon."
         );
         return false;
       }
@@ -178,13 +210,18 @@ export function useCartCoupon(
           data
         );
 
-        dispatch(
-          setAppliedCoupon({
-            country,
-            code: data.coupon.code,
-            announcement: `Applied coupon ${data.coupon.code}.`,
-          })
-        );
+        if (isEphemeral) {
+          setLocalCode(data.coupon.code);
+          setNoticeDismissed(false);
+        } else {
+          dispatch(
+            setAppliedCoupon({
+              country,
+              code: data.coupon.code,
+              announcement: `Applied coupon ${data.coupon.code}.`,
+            })
+          );
+        }
         return true;
       } catch (error) {
         const parsed = parseCouponError(error, currency);
@@ -199,6 +236,7 @@ export function useCartCoupon(
       country,
       currency,
       dispatch,
+      isEphemeral,
       itemsSignature,
       purchasableItems,
       queryClient,
@@ -207,16 +245,26 @@ export function useCartCoupon(
 
   const removeCoupon = useCallback(() => {
     setApplyError(null);
+    if (isEphemeral) {
+      setLocalCode(null);
+      setNoticeDismissed(false);
+      return;
+    }
     dispatch(clearAppliedCoupon({ country }));
-  }, [country, dispatch]);
+  }, [country, dispatch, isEphemeral]);
 
   const clearApplyError = useCallback(() => {
     setApplyError(null);
   }, []);
 
   const dismissNotice = useCallback(() => {
+    if (isEphemeral) {
+      setNoticeDismissed(true);
+      setLocalCode(null);
+      return;
+    }
     dispatch(dismissCouponNotice(country));
-  }, [country, dispatch]);
+  }, [country, dispatch, isEphemeral]);
 
   const retryValidation = useCallback(() => {
     void validationQuery.refetch();
@@ -250,12 +298,13 @@ export function useCartCoupon(
     : null;
 
   const networkValidationError = useMemo(() => {
-    if (!appliedCouponCode || !validationQuery.isError) {
+    if (!appliedCouponCode || !parsedValidationError) {
       return null;
     }
-    const parsed = parseCouponError(validationQuery.error, currency);
-    return parsed.isNetworkError ? parsed.message : null;
-  }, [appliedCouponCode, currency, validationQuery.error, validationQuery.isError]);
+    return parsedValidationError.isNetworkError
+      ? parsedValidationError.message
+      : null;
+  }, [appliedCouponCode, parsedValidationError]);
 
   return {
     appliedCouponCode,

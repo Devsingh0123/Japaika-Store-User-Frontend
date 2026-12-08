@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { checkoutApi } from "@/lib/api/checkout.api";
+import {
+  buildBuyNowCheckoutPath,
+  clearBuyNowItem,
+  getBuyNowServerSnapshot,
+  getBuyNowSnapshot,
+  subscribeBuyNow,
+  type CheckoutMode,
+} from "@/lib/buy-now";
 import {
   buildThankYouPath,
   calculateEstimatedShipping,
@@ -58,6 +66,7 @@ import { StatusBanner } from "@/components/ui/status-banner";
 
 export interface CheckoutClientProps {
   country: MarketCountry;
+  mode?: CheckoutMode;
   initialUser: CustomerUser | null;
   initialSuspended?: boolean;
 }
@@ -95,11 +104,16 @@ function CheckoutSkeleton() {
 
 export function CheckoutClient({
   country,
+  mode = "cart",
   initialUser,
   initialSuspended = false,
 }: CheckoutClientProps) {
   const router = useRouter();
   const currency = getCurrencyForCountry(country);
+  const isBuyNow = mode === "buy-now";
+  const checkoutPath = isBuyNow
+    ? buildBuyNowCheckoutPath(country)
+    : localizePath("/checkout", country);
 
   const {
     user: ctxUser,
@@ -147,17 +161,17 @@ export function CheckoutClient({
     };
   }, [initialUser, initialSuspended, restoreSession]);
 
-  // 3. Redirect unauthenticated visitors to login with ?next=/[country]/checkout
+  // 3. Redirect unauthenticated visitors to login preserving checkout mode
   useEffect(() => {
     if (initialUser || initialSuspended || !recoveryDone) {
       return;
     }
     if (!ctxUser && !isSuspended && ctxStatus === "unauthenticated") {
-      const checkoutPath = localizePath("/checkout", country);
       const loginPath = localizePath("/login", country);
       router.replace(`${loginPath}?next=${encodeURIComponent(checkoutPath)}`);
     }
   }, [
+    checkoutPath,
     country,
     ctxStatus,
     ctxUser,
@@ -168,17 +182,34 @@ export function CheckoutClient({
     router,
   ]);
 
-  // Cart & Live Catalog Hydration
+  // Cart / Buy Now & Live Catalog Hydration
   const { clearCart } = useCartActions(country);
+  const buyNowSnapshot = useSyncExternalStore(
+    subscribeBuyNow,
+    getBuyNowSnapshot,
+    getBuyNowServerSnapshot
+  );
+  const buyNowItem =
+    isBuyNow && buyNowSnapshot?.country === country ? buyNowSnapshot : null;
+  const buyNowEntries = useMemo(
+    () => (buyNowItem ? [buyNowItem] : []),
+    [buyNowItem]
+  );
+
   const {
-    isHydrated,
+    isHydrated: isCartHydrated,
     entries,
     resolvedItems,
     summary,
     isLoadingInitial,
     hasNetworkError,
     refetchAll,
-  } = useCartLiveItems(country, { enabled: isAuthReady });
+  } = useCartLiveItems(country, {
+    enabled: isAuthReady && (!isBuyNow || buyNowSnapshot !== undefined),
+    overrideEntries: isBuyNow ? buyNowEntries : undefined,
+  });
+
+  const isHydrated = isBuyNow ? buyNowSnapshot !== undefined : isCartHydrated;
 
   const purchasableItems = useMemo(
     () => resolvedItems.filter((item) => item.status === "available"),
@@ -210,6 +241,7 @@ export function CheckoutClient({
 
   const cartCoupon = useCartCoupon(country, resolvedItems, {
     enabled: hasActiveCart,
+    ephemeral: isBuyNow,
   });
 
   // Mutations
@@ -351,9 +383,13 @@ export function CheckoutClient({
         })),
       });
 
-      // Stock is now atomically reserved on backend — clear browser cart & hold pending order
+      // Stock is now atomically reserved on backend — clear active source & hold pending order
       setPendingOrder(created.order);
-      clearCart();
+      if (isBuyNow) {
+        clearBuyNowItem();
+      } else {
+        clearCart();
+      }
 
       await launchRazorpayFlow(created.order, created.razorpay);
     } catch (error) {
@@ -362,7 +398,6 @@ export function CheckoutClient({
       setPaymentStage("idle");
 
       if (parsed.isAuthError) {
-        const checkoutPath = localizePath("/checkout", country);
         const loginPath = localizePath("/login", country);
         router.replace(`${loginPath}?next=${encodeURIComponent(checkoutPath)}`);
         return;
@@ -635,15 +670,19 @@ export function CheckoutClient({
     );
   }
 
-  // Empty Cart State
+  // Empty Checkout State
   if (entries.length === 0) {
     return (
       <Container className="py-12 sm:py-16">
         <div className="mx-auto max-w-xl">
           <EmptyState
             icon={<ShoppingBag aria-hidden="true" className="size-6" />}
-            title="Your cart is empty"
-            description="Add gemstones, Rudraksha, bracelets, or sacred essentials to your cart before proceeding to checkout."
+            title={isBuyNow ? "No Buy Now item selected" : "Your cart is empty"}
+            description={
+              isBuyNow
+                ? "Select a product and click Buy Now to check out directly without modifying your cart."
+                : "Add gemstones, Rudraksha, bracelets, or sacred essentials to your cart before proceeding to checkout."
+            }
             action={
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Link
@@ -693,11 +732,18 @@ export function CheckoutClient({
             </div>
 
             <Link
-              href={localizePath("/products", country)}
+              href={
+                isBuyNow && buyNowItem
+                  ? localizePath(
+                      `/products/${buyNowItem.slug}?variant=${encodeURIComponent(buyNowItem.variantId)}`,
+                      country
+                    )
+                  : localizePath("/products", country)
+              }
               className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:text-accent hover:underline"
             >
               <ArrowLeft aria-hidden="true" className="size-4" />
-              <span>Continue Shopping</span>
+              <span>{isBuyNow ? "Back to Product" : "Continue Shopping"}</span>
             </Link>
           </div>
 
@@ -735,15 +781,29 @@ export function CheckoutClient({
           {summary.unavailableCount > 0 ? (
             <StatusBanner
               variant="warning"
-              title="Remove unavailable items before paying"
+              title={
+                isBuyNow
+                  ? "This item is currently unavailable"
+                  : "Remove unavailable items before paying"
+              }
             >
-              {summary.unavailableCount}{" "}
-              {summary.unavailableCount === 1 ? "item" : "items"} in your cart{" "}
-              {summary.unavailableCount === 1 ? "is" : "are"} out of stock or
-              unavailable in {country}. Open your Cart Drawer from the header to
-              remove{" "}
-              {summary.unavailableCount === 1 ? "it" : "them"} before placing
-              your order.
+              {isBuyNow ? (
+                <>
+                  This selected piece is currently out of stock or unavailable
+                  in {country}. Return to the product page to choose another
+                  available option.
+                </>
+              ) : (
+                <>
+                  {summary.unavailableCount}{" "}
+                  {summary.unavailableCount === 1 ? "item" : "items"} in your
+                  cart {summary.unavailableCount === 1 ? "is" : "are"} out of
+                  stock or unavailable in {country}. Open your Cart Drawer from
+                  the header to remove{" "}
+                  {summary.unavailableCount === 1 ? "it" : "them"} before
+                  placing your order.
+                </>
+              )}
             </StatusBanner>
           ) : null}
 

@@ -2,6 +2,8 @@
 
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   Minus,
@@ -9,10 +11,13 @@ import {
   Share2,
   ShoppingBag,
   Sparkles,
+  Zap,
 } from "lucide-react";
+import { buildBuyNowCheckoutPath, saveBuyNowItem } from "@/lib/buy-now";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 import { localizePath } from "@/lib/market";
+import { queryKeys } from "@/lib/query/query-keys";
 import {
   getOptionValueAvailability,
   getStockStatusSummary,
@@ -63,6 +68,8 @@ export function ProductPurchasePanel({
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
   const [showStickyBar, setShowStickyBar] = useState(false);
 
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const ctaSectionRef = useRef<HTMLDivElement>(null);
   const { addItem, getItemQuantity, openDrawer } = useCartActions(
     product.pricing.country
@@ -135,12 +142,14 @@ export function ProductPurchasePanel({
   const isOutOfStock = stock.tone === "out_of_stock";
 
   const existingInCartQty = getItemQuantity(selectedVariant.id);
-  const remainingAddableStock = isOutOfStock
+  const liveMaxStock = isOutOfStock
     ? 0
-    : Math.max(0, selectedVariant.stockQuantity - existingInCartQty);
-  const maxSelectableQty = Math.max(1, remainingAddableStock);
+    : Math.max(0, selectedVariant.stockQuantity);
+  const remainingAddableStock = Math.max(0, liveMaxStock - existingInCartQty);
+  const maxSelectableQty = Math.max(1, liveMaxStock);
   const safeQuantity = Math.min(quantity, maxSelectableQty);
   const isMaxInCart = !isOutOfStock && remainingAddableStock === 0;
+  const addableQuantity = Math.min(safeQuantity, remainingAddableStock);
 
   const formattedEffectivePrice = formatPrice(
     pricing.effectiveNum,
@@ -164,8 +173,28 @@ export function ProductPurchasePanel({
       openDrawer();
       return;
     }
-    addItem(product, selectedVariant, safeQuantity, { openDrawer: true });
+    addItem(product, selectedVariant, addableQuantity, { openDrawer: true });
     setQuantity(1);
+  };
+
+  const handleBuyNow = () => {
+    if (isOutOfStock) {
+      return;
+    }
+    const country = product.pricing.country;
+    queryClient.setQueryData(
+      queryKeys.catalog.productBySlug(country, product.slug),
+      product
+    );
+    saveBuyNowItem({
+      country,
+      productId: product.id,
+      variantId: selectedVariant.id,
+      slug: product.slug,
+      quantity: safeQuantity,
+      addedAt: new Date().toISOString(),
+    });
+    router.push(buildBuyNowCheckoutPath(country));
   };
 
   const handleShare = async () => {
@@ -412,10 +441,10 @@ export function ProductPurchasePanel({
           )
         ) : null}
 
-        {/* Add to Cart Purchase Form */}
+        {/* Add to Cart & Buy Now Purchase Form */}
         <div ref={ctaSectionRef} className="space-y-3 pt-1">
           <form onSubmit={handleAddToCart} className="space-y-3">
-            {!isOutOfStock && !isMaxInCart ? (
+            {!isOutOfStock ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-semibold tracking-wide text-foreground uppercase">
                   Quantity
@@ -466,24 +495,49 @@ export function ProductPurchasePanel({
               </div>
             ) : null}
 
-            <Button
-              type="submit"
-              variant={isOutOfStock ? "outline" : "default"}
-              size="lg"
-              disabled={isOutOfStock}
-              className="h-12 w-full gap-2 text-sm font-semibold"
-            >
-              <ShoppingBag aria-hidden="true" className="size-4" />
-              <span>
-                {isOutOfStock
-                  ? "Currently Out of Stock"
-                  : isMaxInCart
-                    ? "Max Stock in Cart — View Cart"
-                    : safeQuantity > 1
-                      ? `Add ${safeQuantity} to Cart`
-                      : "Add to Cart"}
-              </span>
-            </Button>
+            {isOutOfStock ? (
+              <Button
+                type="submit"
+                variant="outline"
+                size="lg"
+                disabled
+                className="h-12 w-full gap-2 text-sm font-semibold"
+              >
+                <ShoppingBag aria-hidden="true" className="size-4" />
+                <span>Currently Out of Stock</span>
+              </Button>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <Button
+                  type="submit"
+                  variant="default"
+                  size="lg"
+                  className="h-12 w-full gap-2 text-sm font-semibold"
+                >
+                  <ShoppingBag aria-hidden="true" className="size-4" />
+                  <span>
+                    {isMaxInCart
+                      ? "In Cart — View Cart"
+                      : addableQuantity > 1
+                        ? `Add ${addableQuantity} to Cart`
+                        : "Add to Cart"}
+                  </span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="lg"
+                  onClick={handleBuyNow}
+                  className="h-12 w-full gap-2 text-sm font-semibold"
+                >
+                  <Zap aria-hidden="true" className="size-4" />
+                  <span>
+                    {safeQuantity > 1 ? `Buy ${safeQuantity} Now` : "Buy Now"}
+                  </span>
+                </Button>
+              </div>
+            )}
           </form>
 
           {existingInCartQty > 0 ? (
@@ -577,11 +631,11 @@ export function ProductPurchasePanel({
         ) : null}
       </div>
 
-      {/* Mobile Sticky Bottom Add-to-Cart Bar */}
+      {/* Mobile Sticky Bottom Action Bar */}
       {showStickyBar ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(26,35,50,0.16)] backdrop-blur-md md:hidden">
           <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="truncate text-base font-semibold text-foreground tabular-nums">
                 {formattedEffectivePrice}
               </p>
@@ -589,23 +643,42 @@ export function ProductPurchasePanel({
                 {stock.label}
               </p>
             </div>
-            <Button
-              type="button"
-              variant={isOutOfStock ? "outline" : "default"}
-              size="lg"
-              disabled={isOutOfStock}
-              onClick={() => handleAddToCart()}
-              className="min-h-11 shrink-0 gap-2 px-5"
-            >
-              <ShoppingBag aria-hidden="true" className="size-4" />
-              <span>
-                {isOutOfStock
-                  ? "Out of Stock"
-                  : isMaxInCart
-                    ? "View Cart"
-                    : "Add to Cart"}
-              </span>
-            </Button>
+            {isOutOfStock ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled
+                className="min-h-11 shrink-0 gap-2 px-5"
+              >
+                <ShoppingBag aria-hidden="true" className="size-4" />
+                <span>Out of Stock</span>
+              </Button>
+            ) : (
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={() => handleAddToCart()}
+                  aria-label={isMaxInCart ? "View Cart" : "Add to Cart"}
+                  className="min-h-11 gap-1.5 px-3.5 text-xs font-semibold"
+                >
+                  <ShoppingBag aria-hidden="true" className="size-3.5" />
+                  <span>{isMaxInCart ? "Cart" : "Add"}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="accent"
+                  size="lg"
+                  onClick={handleBuyNow}
+                  className="min-h-11 gap-1.5 px-4 text-xs font-semibold"
+                >
+                  <Zap aria-hidden="true" className="size-3.5" />
+                  <span>Buy Now</span>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       ) : null}
