@@ -25,7 +25,6 @@ import {
 import { ProductJsonLd } from "@/components/seo/product-jsonld";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
-import { ProductDetailsTabs } from "@/components/product/product-details-tabs";
 import { ProductReviewsSection } from "@/components/reviews/product-reviews-section";
 import {
   RelatedProductsSection,
@@ -167,17 +166,19 @@ export default async function ProductDetailPage({
       <ProductJsonLd product={product} activeVariant={initialVariant} />
 
       {/* Breadcrumb Bar */}
-      <div className="border-b border-border/75 bg-surface-subtle/50">
-        <Container className="py-3 sm:py-3.5">
-          <Breadcrumbs items={breadcrumbItems} />
+      <div className="border-b border-border/70 bg-surface-subtle/40">
+        <Container className="py-2.5 sm:py-3">
+          <div className="mx-auto w-full max-w-[1320px]">
+            <Breadcrumbs items={breadcrumbItems} />
+          </div>
         </Container>
       </div>
 
-      {/* Primary Studio Gallery + Editorial Buy Box */}
-      <section aria-label={product.name} className="py-6 sm:py-8 lg:py-12">
+      {/* Split Product Showcase: Sticky Left Gallery + Scrollable Right Details */}
+      <section aria-label={product.name} className="py-5 sm:py-6 lg:py-8">
         <Container>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-14">
-            <div className="lg:col-span-7">
+          <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-6 lg:grid-cols-[minmax(0,min(52%,560px,calc(100vh-13.5rem)))_minmax(0,540px)] lg:items-start lg:justify-center lg:gap-10 xl:grid-cols-[minmax(0,min(54%,640px,calc(100vh-12.5rem)))_minmax(0,560px)] xl:gap-12 2xl:grid-cols-[minmax(0,min(54%,680px,calc(100vh-12.5rem)))_minmax(0,560px)] 2xl:gap-14">
+            <div className="lg:sticky lg:top-24 lg:self-start">
               <ProductGallery
                 media={product.media}
                 productName={product.name}
@@ -186,7 +187,7 @@ export default async function ProductDetailPage({
               />
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="min-w-0">
               <ProductPurchasePanel
                 product={product}
                 initialVariantId={initialVariant?.id ?? null}
@@ -197,23 +198,10 @@ export default async function ProductDetailPage({
         </Container>
       </section>
 
-      {/* Product Narrative, Specifications, Guidance & Certificate */}
-      <section
-        aria-label="Detailed product information"
-        className="border-t border-border/75 bg-surface-subtle/35 py-10 lg:py-14"
-      >
-        <Container>
-          <ProductDetailsTabs
-            product={product}
-            activeSku={initialVariant?.sku ?? null}
-          />
-        </Container>
-      </section>
-
-      {/* Product Ratings & Reviews */}
+      {/* Full-Width Ratings & Reviews Showcase */}
       <ProductReviewsSection product={product} country={country} />
 
-      {/* Related Pieces */}
+      {/* Explore More Pieces */}
       <Suspense fallback={<RelatedProductsSkeleton />}>
         <RelatedProductsSection
           currentProductId={product.id}

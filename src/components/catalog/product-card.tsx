@@ -115,7 +115,7 @@ export function ProductCard({
               unoptimized={!isNextOptimizedImageUrl(imageUrl)}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className={cn(
-                "object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]",
+                "object-cover object-center",
                 isOutOfStock && "opacity-70 grayscale-[20%]"
               )}
             />

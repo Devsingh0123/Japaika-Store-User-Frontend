@@ -4,11 +4,14 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  Lock,
   Minus,
   Plus,
   Share2,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Zap,
@@ -29,8 +32,7 @@ import type { ProductDetail } from "@/types/catalog";
 import { useCartActions } from "@/hooks/use-cart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { ProductCertificateTrigger } from "@/components/product/product-certificate-preview";
+import { ProductDetailsSections } from "@/components/product/product-details-sections";
 import { StarRatingDisplay } from "@/components/reviews/star-rating";
 import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 
@@ -41,8 +43,8 @@ export interface ProductPurchasePanelProps {
 }
 
 const TONE_BADGE_CLASSES = {
-  in_stock: "bg-success-soft text-success border-success/20",
-  low_stock: "bg-warning-soft text-warning border-warning/25",
+  in_stock: "bg-success-soft/80 text-success border-success/25",
+  low_stock: "bg-warning-soft/80 text-warning border-warning/30",
   out_of_stock: "bg-muted text-muted-foreground border-border",
 } as const;
 
@@ -57,6 +59,7 @@ export function ProductPurchasePanel({
   initialVariantId,
   canonicalUrl,
 }: ProductPurchasePanelProps) {
+  const prefersReducedMotion = useReducedMotion();
   const resolvedInitial = useMemo(
     () => resolveInitialVariant(product, initialVariantId),
     [product, initialVariantId]
@@ -67,6 +70,7 @@ export function ProductPurchasePanel({
   );
   const [quantity, setQuantity] = useState<number>(1);
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
+  const [justAdded, setJustAdded] = useState(false);
   const [showStickyBar, setShowStickyBar] = useState(false);
 
   const router = useRouter();
@@ -176,6 +180,8 @@ export function ProductPurchasePanel({
     }
     addItem(product, selectedVariant, addableQuantity, { openDrawer: true });
     setQuantity(1);
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1800);
   };
 
   const handleBuyNow = () => {
@@ -202,7 +208,10 @@ export function ProductPurchasePanel({
     const shareUrl =
       typeof window !== "undefined" ? window.location.href : canonicalUrl;
 
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
       try {
         await navigator.share({
           title: product.name,
@@ -226,19 +235,22 @@ export function ProductPurchasePanel({
     }
   };
 
-  const quickHighlights = product.specifications.slice(0, 4);
-
   return (
     <>
-      <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-        {/* Category & Merchandise Pills */}
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="space-y-4"
+      >
+        {/* Category & Editorial Pills */}
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={localizePath(
               `/categories/${product.category.slug}`,
               product.pricing.country
             )}
-            className="text-xs font-semibold tracking-wide text-accent uppercase underline-offset-4 hover:underline"
+            className="text-xs font-semibold tracking-[0.12em] text-accent uppercase underline-offset-4 hover:underline"
           >
             {product.category.name}
           </Link>
@@ -250,25 +262,23 @@ export function ProductPurchasePanel({
             </Badge>
           ) : null}
 
-          {product.certificate ? (
-            <ProductCertificateTrigger
-              certificate={product.certificate}
-              productName={product.name}
-              variant="pill"
-            />
+          {product.isBestSeller ? (
+            <Badge variant="secondary" className="gap-1">
+              <span>Best Seller</span>
+            </Badge>
           ) : null}
         </div>
 
-        {/* Title & Short Description */}
-        <div className="space-y-3">
-          <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.65rem]">
+        {/* Title, Rating Anchor & Editorial Lead */}
+        <div className="space-y-2">
+          <h1 className="font-editorial text-3xl leading-[1.06] tracking-[-0.015em] text-foreground sm:text-4xl lg:text-[2.75rem]">
             {product.name}
           </h1>
 
           {product.ratingSummary && product.ratingSummary.totalReviews > 0 ? (
             <a
               href="#reviews"
-              className="inline-flex w-fit items-center gap-2 rounded-lg text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex w-fit items-center gap-2 rounded-lg py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <StarRatingDisplay
                 rating={product.ratingSummary.averageRating}
@@ -288,55 +298,67 @@ export function ProductPurchasePanel({
           ) : null}
 
           {product.shortDescription ? (
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+            <p className="max-w-[58ch] text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
               {product.shortDescription}
             </p>
           ) : null}
         </div>
 
-        {/* Live Variant Price & Tax Block */}
-        <div className="rounded-xl border border-border/85 bg-surface-subtle/65 p-4 sm:p-5">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
-            <span className="text-3xl font-semibold tracking-tight text-foreground sm:text-[2.125rem]">
-              {formattedEffectivePrice}
-            </span>
+        {/* Open Architectural Price & Stock Architecture */}
+        <div className="space-y-2 border-y border-border/80 py-3">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={selectedVariant.id}
+              initial={prefersReducedMotion ? false : { opacity: 0.4, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0.4, y: -4 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 tabular-nums"
+            >
+              <span className="text-3xl font-semibold tracking-tight text-foreground sm:text-[2.25rem]">
+                {formattedEffectivePrice}
+              </span>
 
-            {pricing.hasSale ? (
-              <>
-                <span className="text-base text-muted-foreground line-through sm:text-lg">
-                  {formattedOriginalPrice}
-                </span>
-                <Badge variant="accent">
-                  Save {formattedSavings} ({pricing.discountPercent}% off)
-                </Badge>
-              </>
-            ) : null}
-          </div>
+              {pricing.hasSale ? (
+                <>
+                  <span className="text-base text-muted-foreground/80 line-through sm:text-lg">
+                    {formattedOriginalPrice}
+                  </span>
+                  <Badge variant="accent">
+                    Save {formattedSavings} ({pricing.discountPercent}% off)
+                  </Badge>
+                </>
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-            <span>{pricing.taxLabel}</span>
-            <span className="font-mono text-[11px] uppercase tracking-wide text-foreground/80">
-              SKU: {selectedVariant.sku}
-            </span>
-          </div>
-        </div>
+          <p className="text-xs text-muted-foreground">{pricing.taxLabel}</p>
 
-        {/* Live Availability Indicator */}
-        <div className="flex flex-wrap items-center gap-3">
-          <span
-            aria-live="polite"
-            className={cn(
-              "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
-              TONE_BADGE_CLASSES[stock.tone]
-            )}
-          >
+          {/* Live Availability Indicator */}
+          <div className="flex flex-wrap items-center gap-3 pt-0.5">
             <span
-              aria-hidden="true"
-              className={cn("size-2 rounded-full", TONE_DOT_CLASSES[stock.tone])}
-            />
-            <span>{stock.label}</span>
-          </span>
-          <span className="text-xs text-muted-foreground">{stock.detail}</span>
+              aria-live="polite"
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium",
+                TONE_BADGE_CLASSES[stock.tone]
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-2 rounded-full",
+                  TONE_DOT_CLASSES[stock.tone],
+                  stock.tone === "low_stock" &&
+                    !prefersReducedMotion &&
+                    "animate-pulse"
+                )}
+              />
+              <span>{stock.label}</span>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {stock.detail}
+            </span>
+          </div>
         </div>
 
         {/* Multi-Variant Selection */}
@@ -374,16 +396,27 @@ export function ProductPurchasePanel({
                             key={value}
                             htmlFor={inputId}
                             className={cn(
-                              "relative inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 text-sm font-medium transition-colors",
+                              "relative inline-flex min-h-11 items-center justify-center overflow-hidden rounded-xl border px-4 py-2 text-sm font-medium transition-colors",
                               isDisabled
                                 ? "cursor-not-allowed border-border/60 bg-muted/50 text-muted-foreground/60 line-through"
                                 : isSelected
-                                  ? "cursor-pointer border-accent bg-accent-soft text-accent-soft-foreground ring-2 ring-accent/25"
+                                  ? "cursor-pointer border-accent text-accent-soft-foreground"
                                   : status === "out_of_stock"
                                     ? "cursor-pointer border-dashed border-border bg-card text-muted-foreground hover:border-foreground/30"
                                     : "cursor-pointer border-border bg-card text-foreground hover:border-foreground/35 hover:bg-secondary/60"
                             )}
                           >
+                            {isSelected && !isDisabled ? (
+                              <motion.span
+                                layoutId={`variant-pill-${option.name}`}
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 420,
+                                  damping: 34,
+                                }}
+                                className="pointer-events-none absolute inset-0 bg-accent-soft"
+                              />
+                            ) : null}
                             <input
                               id={inputId}
                               type="radio"
@@ -392,20 +425,21 @@ export function ProductPurchasePanel({
                               checked={isSelected}
                               disabled={isDisabled}
                               onChange={() => {
-                                const targetVariant = selectVariantForOptionChange(
-                                  product.variants,
-                                  optionNames,
-                                  selectedOptions,
-                                  option.name,
-                                  value
-                                );
+                                const targetVariant =
+                                  selectVariantForOptionChange(
+                                    product.variants,
+                                    optionNames,
+                                    selectedOptions,
+                                    option.name,
+                                    value
+                                  );
                                 if (targetVariant) {
                                   handleSelectVariantId(targetVariant.id);
                                 }
                               }}
                               className="sr-only"
                             />
-                            <span>{value}</span>
+                            <span className="relative z-10">{value}</span>
                           </label>
                         );
                       })}
@@ -419,24 +453,24 @@ export function ProductPurchasePanel({
               <legend className="text-xs font-semibold tracking-wide text-foreground uppercase">
                 Select Option:{" "}
                 <span className="font-medium text-muted-foreground normal-case">
-                  {selectedVariant.title || selectedVariant.sku}
+                  {selectedVariant.title?.trim() || "Standard"}
                 </span>
               </legend>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {product.variants.map((variant) => {
+                {product.variants.map((variant, index) => {
                   const isSelected = variant.id === selectedVariant.id;
+                  const label = variant.title?.trim() || `Option ${index + 1}`;
                   const inputId = `variant-choice-${variant.id}`;
-                  const label = variant.title?.trim() || variant.sku;
 
                   return (
                     <label
                       key={variant.id}
                       htmlFor={inputId}
                       className={cn(
-                        "flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm transition-colors",
+                        "relative flex min-h-12 cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-xl border px-3.5 py-2.5 text-sm transition-colors",
                         isSelected
-                          ? "border-accent bg-accent-soft text-accent-soft-foreground ring-2 ring-accent/25"
+                          ? "border-accent bg-accent-soft text-accent-soft-foreground ring-1 ring-accent/35"
                           : !variant.inStock
                             ? "border-dashed border-border bg-card text-muted-foreground hover:border-foreground/30"
                             : "border-border bg-card text-foreground hover:border-foreground/35"
@@ -465,10 +499,10 @@ export function ProductPurchasePanel({
         ) : null}
 
         {/* Add to Cart & Buy Now Purchase Form */}
-        <div ref={ctaSectionRef} className="space-y-3 pt-1">
-          <form onSubmit={handleAddToCart} className="space-y-3">
+        <div ref={ctaSectionRef} className="space-y-2.5">
+          <form onSubmit={handleAddToCart} className="space-y-2.5">
             {!isOutOfStock ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-4">
                 <span className="text-xs font-semibold tracking-wide text-foreground uppercase">
                   Quantity
                 </span>
@@ -481,7 +515,7 @@ export function ProductPurchasePanel({
                   <div
                     role="group"
                     aria-label="Select quantity"
-                    className="inline-flex items-center rounded-lg border border-border bg-card"
+                    className="inline-flex items-center rounded-xl border border-border bg-card shadow-2xs"
                   >
                     <button
                       type="button"
@@ -490,7 +524,7 @@ export function ProductPurchasePanel({
                       }
                       disabled={safeQuantity <= 1}
                       aria-label="Decrease quantity"
-                      className="inline-flex size-11 items-center justify-center rounded-l-lg text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
+                      className="inline-flex size-11 items-center justify-center rounded-l-xl text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
                     >
                       <Minus aria-hidden="true" className="size-3.5" />
                     </button>
@@ -509,7 +543,7 @@ export function ProductPurchasePanel({
                       }
                       disabled={safeQuantity >= maxSelectableQty}
                       aria-label="Increase quantity"
-                      className="inline-flex size-11 items-center justify-center rounded-r-lg text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
+                      className="inline-flex size-11 items-center justify-center rounded-r-xl text-foreground transition-colors hover:bg-secondary disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40"
                     >
                       <Plus aria-hidden="true" className="size-3.5" />
                     </button>
@@ -524,41 +558,58 @@ export function ProductPurchasePanel({
                 variant="outline"
                 size="lg"
                 disabled
-                className="h-12 w-full gap-2 text-sm font-semibold"
+                className="h-12 w-full gap-2 rounded-xl text-sm font-semibold"
               >
                 <ShoppingBag aria-hidden="true" className="size-4" />
                 <span>Currently Out of Stock</span>
               </Button>
             ) : (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <Button
-                  type="submit"
-                  variant="default"
-                  size="lg"
-                  className="h-12 w-full gap-2 text-sm font-semibold"
+                <motion.div
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                 >
-                  <ShoppingBag aria-hidden="true" className="size-4" />
-                  <span>
-                    {isMaxInCart
-                      ? "In Cart — View Cart"
-                      : addableQuantity > 1
-                        ? `Add ${addableQuantity} to Cart`
-                        : "Add to Cart"}
-                  </span>
-                </Button>
+                  <Button
+                    type="submit"
+                    variant="default"
+                    size="lg"
+                    className="h-12 w-full gap-2 rounded-xl text-sm font-semibold shadow-sm"
+                  >
+                    {justAdded ? (
+                      <>
+                        <Check aria-hidden="true" className="size-4" />
+                        <span>Added to Cart</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag aria-hidden="true" className="size-4" />
+                        <span>
+                          {isMaxInCart
+                            ? "In Cart — View Cart"
+                            : addableQuantity > 1
+                              ? `Add ${addableQuantity} to Cart`
+                              : "Add to Cart"}
+                        </span>
+                      </>
+                    )}
+                  </Button>
+                </motion.div>
 
-                <Button
-                  type="button"
-                  variant="accent"
-                  size="lg"
-                  onClick={handleBuyNow}
-                  className="h-12 w-full gap-2 text-sm font-semibold"
+                <motion.div
+                  whileTap={prefersReducedMotion ? undefined : { scale: 0.985 }}
                 >
-                  <Zap aria-hidden="true" className="size-4" />
-                  <span>
-                    {safeQuantity > 1 ? `Buy ${safeQuantity} Now` : "Buy Now"}
-                  </span>
-                </Button>
+                  <Button
+                    type="button"
+                    variant="accent"
+                    size="lg"
+                    onClick={handleBuyNow}
+                    className="h-12 w-full gap-2 rounded-xl text-sm font-semibold shadow-sm"
+                  >
+                    <Zap aria-hidden="true" className="size-4" />
+                    <span>
+                      {safeQuantity > 1 ? `Buy ${safeQuantity} Now` : "Buy Now"}
+                    </span>
+                  </Button>
+                </motion.div>
               </div>
             )}
           </form>
@@ -580,6 +631,30 @@ export function ProductPurchasePanel({
             </div>
           ) : null}
 
+          {/* Quiet Atelier Assurance Strip */}
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-border/75 bg-surface-subtle/45 px-3.5 py-2.5 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck
+                aria-hidden="true"
+                className="size-4 shrink-0 text-accent"
+              />
+              <span className="truncate">{pricing.taxLabel}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Sparkles
+                aria-hidden="true"
+                className="size-4 shrink-0 text-accent"
+              />
+              <span className="truncate">
+                {product.certificate?.label?.trim() || "Atelier Curated"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Lock aria-hidden="true" className="size-4 shrink-0 text-accent" />
+              <span className="truncate">Secured by Razorpay</span>
+            </div>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2.5">
             <WishlistToggleButton
               variant="pdp"
@@ -596,7 +671,7 @@ export function ProductPurchasePanel({
               variant="outline"
               size="lg"
               onClick={handleShare}
-              className="min-h-11 flex-1 gap-2 sm:flex-initial"
+              className="min-h-11 flex-1 gap-2 rounded-xl sm:flex-initial"
             >
               {shareState === "copied" ? (
                 <>
@@ -611,100 +686,77 @@ export function ProductPurchasePanel({
               )}
             </Button>
 
-            {product.certificate ? (
-              <ProductCertificateTrigger
-                certificate={product.certificate}
-                productName={product.name}
-                variant="button"
-                className="min-h-11 flex-1 sm:flex-initial"
-              />
-            ) : null}
-
             <span className="sr-only" aria-live="polite">
-              {shareState === "copied" ? "Product link copied to clipboard" : ""}
+              {shareState === "copied"
+                ? "Product link copied to clipboard"
+                : ""}
             </span>
           </div>
         </div>
 
-        {/* Key Highlights Snapshot */}
-        {quickHighlights.length > 0 ? (
-          <>
-            <Separator />
-            <div className="space-y-3">
-              <p className="text-xs font-semibold tracking-wide text-foreground uppercase">
-                At a Glance
-              </p>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-                {quickHighlights.map((spec) => (
-                  <div
-                    key={spec.key}
-                    className="rounded-lg border border-border/75 bg-card px-3 py-2.5"
-                  >
-                    <dt className="truncate text-[11px] font-medium text-muted-foreground">
-                      {spec.key}
-                    </dt>
-                    <dd className="mt-0.5 truncate text-sm font-medium text-foreground">
-                      {spec.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </>
-        ) : null}
-      </div>
+        {/* Complete Scrollable Backend Product Narrative, Specs, Spiritual & Care, Certificate */}
+        <ProductDetailsSections product={product} />
+      </motion.div>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      {showStickyBar ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(26,35,50,0.16)] backdrop-blur-md md:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold text-foreground tabular-nums">
-                {formattedEffectivePrice}
-              </p>
-              <p className="truncate text-[11px] text-muted-foreground">
-                {stock.label}
-              </p>
-            </div>
-            {isOutOfStock ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                disabled
-                className="min-h-11 shrink-0 gap-2 px-5"
-              >
-                <ShoppingBag aria-hidden="true" className="size-4" />
-                <span>Out of Stock</span>
-              </Button>
-            ) : (
-              <div className="flex shrink-0 items-center gap-2">
+      <AnimatePresence>
+        {showStickyBar ? (
+          <motion.div
+            initial={prefersReducedMotion ? false : { y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { y: 24, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(26,35,50,0.16)] backdrop-blur-md md:hidden"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-foreground tabular-nums">
+                  {formattedEffectivePrice}
+                </p>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {stock.label}
+                </p>
+              </div>
+              {isOutOfStock ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="lg"
-                  onClick={() => handleAddToCart()}
-                  aria-label={isMaxInCart ? "View Cart" : "Add to Cart"}
-                  className="min-h-11 gap-1.5 px-3.5 text-xs font-semibold"
+                  disabled
+                  className="min-h-11 shrink-0 gap-2 px-5"
                 >
-                  <ShoppingBag aria-hidden="true" className="size-3.5" />
-                  <span>{isMaxInCart ? "Cart" : "Add"}</span>
+                  <ShoppingBag aria-hidden="true" className="size-4" />
+                  <span>Out of Stock</span>
                 </Button>
-                <Button
-                  type="button"
-                  variant="accent"
-                  size="lg"
-                  onClick={handleBuyNow}
-                  className="min-h-11 gap-1.5 px-4 text-xs font-semibold"
-                >
-                  <Zap aria-hidden="true" className="size-3.5" />
-                  <span>Buy Now</span>
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      ) : null}
+              ) : (
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => handleAddToCart()}
+                    aria-label={isMaxInCart ? "View Cart" : "Add to Cart"}
+                    className="min-h-11 gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
+                  >
+                    <ShoppingBag aria-hidden="true" className="size-3.5" />
+                    <span>{isMaxInCart ? "Cart" : "Add"}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="accent"
+                    size="lg"
+                    onClick={handleBuyNow}
+                    className="min-h-11 gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                  >
+                    <Zap aria-hidden="true" className="size-3.5" />
+                    <span>Buy Now</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }

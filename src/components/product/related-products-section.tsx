@@ -56,25 +56,17 @@ export async function RelatedProductsSection({
   return (
     <section
       aria-labelledby="related-pieces-heading"
-      className="border-t border-border/75 py-12 lg:py-16"
+      className="border-t border-border/75 bg-background py-14 lg:py-20"
     >
       <Container>
-        <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2
-              id="related-pieces-heading"
-              className="font-editorial text-3xl leading-[1.1] text-foreground sm:text-4xl"
-            >
-              {isSameCategoryOnly
-                ? `More in ${categoryName}`
-                : "Explore More Pieces"}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {isSameCategoryOnly
-                ? `Curated selections from our ${categoryName} collection.`
-                : "Additional gemstones, Rudraksha, and bracelets from the catalog."}
-            </p>
-          </div>
+        <div className="mx-auto w-full max-w-[1320px]">
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <h2
+            id="related-pieces-heading"
+            className="font-editorial text-2xl leading-[1.1] text-foreground sm:text-3xl"
+          >
+            Explore More Pieces
+          </h2>
 
           <Link
             href={localizePath(
@@ -95,6 +87,7 @@ export async function RelatedProductsSection({
             <ProductCard key={item.id} product={item} />
           ))}
         </div>
+        </div>
       </Container>
     </section>
   );
@@ -105,17 +98,18 @@ export function RelatedProductsSkeleton() {
     <section
       aria-busy="true"
       aria-label="Loading related products"
-      className="border-t border-border/75 py-12 lg:py-16"
+      className="border-t border-border/75 bg-background py-14 lg:py-20"
     >
       <Container>
-        <div className="mb-7 space-y-2">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-4 w-80 max-w-full" />
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <ProductCardSkeleton key={index} />
-          ))}
+        <div className="mx-auto w-full max-w-[1320px]">
+          <div className="mb-7">
+            <Skeleton className="h-8 w-56" />
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <ProductCardSkeleton key={index} />
+            ))}
+          </div>
         </div>
       </Container>
     </section>
