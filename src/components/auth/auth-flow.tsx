@@ -8,10 +8,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock,
+  Compass,
   Mail,
   RotateCw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   DEFAULT_OTP_COOLDOWN_SECONDS,
@@ -525,7 +525,7 @@ export function AuthFlow({
                 </span>
               </li>
               <li className="flex items-start gap-3">
-                <Sparkles
+                <Compass
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0 text-gold"
                 />

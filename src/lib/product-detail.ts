@@ -1,10 +1,15 @@
 import type {
   ProductDetail,
+  ProductDetailSection,
   ProductListItem,
-  ProductShippingInfo,
   ProductTaxInfo,
   ProductVariantItem,
 } from "../types/catalog";
+import {
+  extractPlainTextExcerpt,
+  prepareEmbeddedRichTextHtml,
+  stripHtmlToPlainText,
+} from "./rich-text";
 
 export type OptionValueAvailability = "in_stock" | "out_of_stock" | "unavailable";
 
@@ -22,22 +27,6 @@ export interface StockStatusSummary {
   tone: "in_stock" | "low_stock" | "out_of_stock";
   label: string;
   detail: string;
-}
-
-export interface DescriptionTextRun {
-  text: string;
-  bold?: boolean;
-}
-
-export type DescriptionBlock =
-  | { type: "heading"; text: string }
-  | { type: "paragraph"; runs: DescriptionTextRun[] }
-  | { type: "list"; items: DescriptionTextRun[][] };
-
-export interface ShippingDimensionsSummary {
-  weightLabel: string | null;
-  dimensionsLabel: string | null;
-  notes: string | null;
 }
 
 export interface RelatedProductsSelection {
@@ -287,130 +276,38 @@ export function stripTrailingBrandTitle(
   return cleaned || fallback;
 }
 
-function parseInlineRuns(text: string): DescriptionTextRun[] {
-  const runs: DescriptionTextRun[] = [];
-  const boldRegex = /\*\*([^*]+)\*\*/g;
-  let lastIndex = 0;
-
-  for (const match of text.matchAll(boldRegex)) {
-    const matchIndex = match.index ?? 0;
-    if (matchIndex > lastIndex) {
-      runs.push({ text: text.slice(lastIndex, matchIndex) });
-    }
-    const boldContent = match[1]?.trim();
-    if (boldContent) {
-      runs.push({ text: boldContent, bold: true });
-    }
-    lastIndex = matchIndex + match[0].length;
-  }
-
-  if (lastIndex < text.length) {
-    runs.push({ text: text.slice(lastIndex) });
-  }
-
-  return runs.length > 0 ? runs : [{ text }];
+/**
+ * Sanitizes a dynamic product detail section's HTML content, demotes headings
+ * to `<h4>`+ (since accordion triggers render as `<h3>`), and wraps tables in
+ * a horizontal scroll container for narrow viewports.
+ */
+export function prepareProductSectionHtml(
+  rawHtml: string | null | undefined
+): string {
+  return prepareEmbeddedRichTextHtml(rawHtml, {
+    minHeadingLevel: 4,
+    wrapTables: true,
+  });
 }
 
 /**
- * Safely converts lightweight Markdown (`###`, `**bold**`, `- ` bullets) in
- * admin-authored product descriptions into typed React-renderable blocks without
- * raw HTML injection or external dependencies.
+ * Builds a clean plain-text excerpt across ordered dynamic product detail
+ * sections for SEO meta descriptions and Schema.org JSON-LD fallbacks.
  */
-export function parseProductDescriptionBlocks(
-  markdown: string | null | undefined
-): DescriptionBlock[] {
-  if (!markdown || typeof markdown !== "string") {
-    return [];
-  }
-
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  const blocks: DescriptionBlock[] = [];
-  let paragraphLines: string[] = [];
-  let listItems: DescriptionTextRun[][] = [];
-
-  const flushParagraph = () => {
-    if (paragraphLines.length === 0) {
-      return;
-    }
-    const combined = paragraphLines.join(" ").trim();
-    if (combined) {
-      const standaloneBold = combined.match(/^\*\*([^*]+)\*\*$/);
-      if (standaloneBold?.[1]) {
-        blocks.push({ type: "heading", text: standaloneBold[1].trim() });
-      } else {
-        blocks.push({ type: "paragraph", runs: parseInlineRuns(combined) });
-      }
-    }
-    paragraphLines = [];
-  };
-
-  const flushList = () => {
-    if (listItems.length === 0) {
-      return;
-    }
-    blocks.push({ type: "list", items: listItems });
-    listItems = [];
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-
-    if (!line) {
-      flushParagraph();
-      flushList();
-      continue;
-    }
-
-    const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
-    if (headingMatch?.[1]) {
-      flushParagraph();
-      flushList();
-      blocks.push({ type: "heading", text: headingMatch[1].trim() });
-      continue;
-    }
-
-    const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
-    if (bulletMatch?.[1]) {
-      flushParagraph();
-      listItems.push(parseInlineRuns(bulletMatch[1].trim()));
-      continue;
-    }
-
-    flushList();
-    paragraphLines.push(line);
-  }
-
-  flushParagraph();
-  flushList();
-  return blocks;
-}
-
-/**
- * Extracts a clean plain-text excerpt for meta descriptions / JSON-LD fallback.
- */
-export function extractPlainTextExcerpt(
-  markdown: string | null | undefined,
+export function extractProductSectionsExcerpt(
+  sections: readonly ProductDetailSection[] | null | undefined,
   maxLength = 160
 ): string {
-  if (!markdown || typeof markdown !== "string") {
+  if (!sections || sections.length === 0) {
     return "";
   }
 
-  const plain = markdown
-    .replace(/\r\n/g, "\n")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^[-*•]\s+/gm, "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
+  const combined = sections
+    .map((section) => stripHtmlToPlainText(section.content))
+    .filter(Boolean)
+    .join(" ");
 
-  if (plain.length <= maxLength) {
-    return plain;
-  }
-
-  const truncated = plain.slice(0, maxLength - 1);
-  const lastSpace = truncated.lastIndexOf(" ");
-  return `${(lastSpace > 40 ? truncated.slice(0, lastSpace) : truncated).trim()}…`;
+  return extractPlainTextExcerpt(combined, maxLength);
 }
 
 /**
@@ -427,86 +324,6 @@ export function formatMediaDuration(
   const mins = Math.floor(rounded / 60);
   const secs = rounded % 60;
   return `${mins}:${String(secs).padStart(2, "0")}`;
-}
-
-/**
- * Formats optional packaging weight, dimensions, and shipping notes cleanly.
- */
-export function formatShippingDimensions(
-  shipping: ProductShippingInfo | null | undefined
-): ShippingDimensionsSummary {
-  if (!shipping) {
-    return { weightLabel: null, dimensionsLabel: null, notes: null };
-  }
-
-  let weightLabel: string | null = null;
-  if (typeof shipping.weightGrams === "number" && shipping.weightGrams > 0) {
-    weightLabel =
-      shipping.weightGrams >= 1000
-        ? `${Number((shipping.weightGrams / 1000).toFixed(2))} kg`
-        : `${shipping.weightGrams} g`;
-  }
-
-  const dims = [shipping.lengthCm, shipping.widthCm, shipping.heightCm];
-  const dimensionsLabel = dims.every(
-    (d): d is number => typeof d === "number" && Number.isFinite(d) && d > 0
-  )
-    ? `${dims.join(" × ")} cm`
-    : null;
-
-  const notes = shipping.notes?.trim() || null;
-
-  return { weightLabel, dimensionsLabel, notes };
-}
-
-/**
- * Builds an encoded `mailto:` URI pre-filled with the active product & variant context.
- */
-export function buildProductInquiryMailto(params: {
-  email: string;
-  productName: string;
-  variantTitle?: string | null;
-  sku: string;
-  formattedPrice: string;
-  productUrl: string;
-  isOutOfStock: boolean;
-}): string {
-  const {
-    email,
-    productName,
-    variantTitle,
-    sku,
-    formattedPrice,
-    productUrl,
-    isOutOfStock,
-  } = params;
-
-  const normalizedVariant =
-    variantTitle && variantTitle.trim().toLowerCase() !== "default"
-      ? variantTitle.trim()
-      : null;
-
-  const subjectPrefix = isOutOfStock ? "Restock Inquiry" : "Product Inquiry";
-  const subject = normalizedVariant
-    ? `${subjectPrefix}: ${productName} (${normalizedVariant})`
-    : `${subjectPrefix}: ${productName}`;
-
-  const bodyLines = [
-    `Hello Japaika Team,`,
-    ``,
-    isOutOfStock
-      ? `I would like to inquire when the following piece may become available again:`
-      : `I would like assistance / ordering details for the following piece:`,
-    `- Product: ${productName}`,
-    ...(normalizedVariant ? [`- Option: ${normalizedVariant}`] : []),
-    `- SKU: ${sku}`,
-    `- Listed Price: ${formattedPrice}`,
-    `- Link: ${productUrl}`,
-    ``,
-    `Thank you.`,
-  ];
-
-  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
 }
 
 /**

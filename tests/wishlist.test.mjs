@@ -33,11 +33,7 @@ function makeVariantProduct() {
     productType: "variant",
     isFeatured: true,
     shortDescription: "Natural unheated Pukhraj",
-    description: null,
-    traditionalSignificance: null,
-    wearingInstructions: null,
-    careInstructions: null,
-    specifications: [],
+    sections: [],
     variantOptions: [{ name: "Weight", values: ["5 Ratti", "7 Ratti"] }],
     category: {
       id: "cat-1",

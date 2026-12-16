@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Clock, Mail } from "lucide-react";
 import { localizePath, parseCountryParam } from "@/lib/market";
 import { getComingSoonFeature, siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
@@ -83,7 +83,7 @@ export default async function ComingSoonPage({
                 className="size-6 object-contain"
               />
             ) : (
-              <Sparkles aria-hidden="true" className="size-6 text-accent" />
+              <Clock aria-hidden="true" className="size-6 text-accent" />
             )}
           </div>
 

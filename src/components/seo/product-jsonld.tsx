@@ -1,6 +1,6 @@
 import { publicEnv } from "@/lib/env";
 import { localizePath } from "@/lib/market";
-import { extractPlainTextExcerpt } from "@/lib/product-detail";
+import { extractProductSectionsExcerpt } from "@/lib/product-detail";
 import { siteConfig } from "@/lib/site";
 import type { ProductDetail, ProductVariantItem } from "@/types/catalog";
 
@@ -37,7 +37,7 @@ export function ProductJsonLd({ product, activeVariant }: ProductJsonLdProps) {
   const description =
     product.seo.description?.trim() ||
     product.shortDescription?.trim() ||
-    extractPlainTextExcerpt(product.description, 260) ||
+    extractProductSectionsExcerpt(product.sections, 260) ||
     siteConfig.description;
 
   const brand = {

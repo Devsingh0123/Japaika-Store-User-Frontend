@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  buildProductInquiryMailto,
-  extractPlainTextExcerpt,
+  extractProductSectionsExcerpt,
   formatMediaDuration,
-  formatShippingDimensions,
   getOptionValueAvailability,
   getStockStatusSummary,
   getVariantPricingSummary,
-  parseProductDescriptionBlocks,
+  prepareProductSectionHtml,
   resolveInitialVariant,
   selectRelatedProducts,
   selectVariantForOptionChange,
   stripTrailingBrandTitle,
 } from "../src/lib/product-detail.ts";
+import { extractPlainTextExcerpt } from "../src/lib/rich-text.ts";
 
 const sampleVariants = [
   {
@@ -164,29 +163,52 @@ describe("pricing, tax, and stock summaries", () => {
   });
 });
 
-describe("description markdown & metadata helpers", () => {
-  it("parses headings, bold runs, paragraphs, and bullet lists cleanly", () => {
-    const md = [
-      "### Neelam Loose Gemstone",
-      "",
-      "Classic **royal blue** sapphire.",
-      "",
-      "**Highlights**",
-      "- Oval cut",
-      "- Unheated look",
-    ].join("\n");
+describe("dynamic product detail sections & metadata helpers", () => {
+  it("sanitizes rich-text HTML, demotes headings to h4+, and wraps tables for responsive scroll", () => {
+    const dirtyHtml = [
+      '<h1>Gemstone Overview</h1>',
+      '<p onclick="alert(1)">Authentic <strong>royal blue</strong> sapphire.</p>',
+      '<script>alert("xss")</script>',
+      '<a href="javascript:alert(1)">Bad link</a>',
+      '<a href="https://japaika.com/guide">Read Guide</a>',
+      '<table><thead><tr><th colspan="2">Specs</th></tr></thead><tbody><tr><td>Origin</td><td>Ceylon</td></tr></tbody></table>',
+    ].join("");
 
-    const blocks = parseProductDescriptionBlocks(md);
-    assert.equal(blocks[0]?.type, "heading");
-    assert.equal(blocks[1]?.type, "paragraph");
-    assert.equal(blocks[2]?.type, "heading");
-    assert.equal(blocks[3]?.type, "list");
-    assert.equal(blocks[3]?.type === "list" ? blocks[3].items.length : 0, 2);
+    const clean = prepareProductSectionHtml(dirtyHtml);
+    assert.ok(clean.includes("<h4>Gemstone Overview</h4>"));
+    assert.ok(!clean.includes("<h1>"));
+    assert.ok(!clean.includes("<script"));
+    assert.ok(!clean.includes("onclick"));
+    assert.ok(!clean.includes("javascript:"));
+    assert.ok(
+      clean.includes(
+        '<a href="https://japaika.com/guide" target="_blank" rel="noopener noreferrer">Read Guide</a>'
+      )
+    );
+    assert.ok(clean.includes('<div class="rich-text-table-wrap"><table>'));
+    assert.ok(clean.includes('<th colspan="2">Specs</th>'));
+    assert.ok(clean.includes("</table></div>"));
+  });
 
-    const excerpt = extractPlainTextExcerpt(md, 60);
-    assert.ok(!excerpt.includes("###"));
-    assert.ok(!excerpt.includes("**"));
-    assert.ok(excerpt.length <= 61);
+  it("extracts ordered plain-text excerpts from dynamic HTML sections", () => {
+    const excerpt = extractProductSectionsExcerpt(
+      [
+        {
+          id: "s-1",
+          heading: "Overview",
+          content: "<p>Authentic <strong>Ceylon</strong> sapphire.</p>",
+        },
+        {
+          id: "s-2",
+          heading: "Care",
+          content: "<ul><li>Clean gently with a soft cloth.</li></ul>",
+        },
+      ],
+      65
+    );
+
+    assert.equal(excerpt, "Authentic Ceylon sapphire. Clean gently with a soft cloth.");
+    assert.equal(extractPlainTextExcerpt("<p>Hello <b>world</b> &amp; friends</p>", 100), "Hello world & friends");
   });
 
   it("strips duplicate trailing brand suffix from SEO titles", () => {
@@ -198,38 +220,11 @@ describe("description markdown & metadata helpers", () => {
   });
 });
 
-describe("media, shipping, inquiry & related product helpers", () => {
-  it("formats media durations, shipping dimensions, inquiry mailto, and related items", () => {
+describe("media & related product helpers", () => {
+  it("formats media durations and selects related items cleanly", () => {
     assert.equal(formatMediaDuration(12.5), "0:13");
     assert.equal(formatMediaDuration(75), "1:15");
     assert.equal(formatMediaDuration(0), null);
-
-    assert.deepEqual(
-      formatShippingDimensions({
-        weightGrams: 100,
-        lengthCm: 3,
-        widthCm: 3,
-        heightCm: 3,
-        notes: "box",
-      }),
-      {
-        weightLabel: "100 g",
-        dimensionsLabel: "3 × 3 × 3 cm",
-        notes: "box",
-      }
-    );
-
-    const mailto = buildProductInquiryMailto({
-      email: "support@japaika.com",
-      productName: "5 Mukhi Rudraksha Mala",
-      variantTitle: "Default",
-      sku: "JPK-5MUKHI",
-      formattedPrice: "₹699",
-      productUrl: "http://localhost:3000/products/5-mukhi-rudraksha-mala",
-      isOutOfStock: true,
-    });
-    assert.ok(mailto.startsWith("mailto:support@japaika.com?subject=Restock%20Inquiry"));
-    assert.ok(mailto.includes("JPK-5MUKHI"));
 
     const mkItem = (id) => ({ id });
     const related = selectRelatedProducts(

@@ -1,5 +1,8 @@
 import type { FaqItem, FaqsQueryParams } from "@/types/faq";
-import { sanitizeRichTextHtml, stripHtmlToPlainText } from "./rich-text";
+import {
+  prepareEmbeddedRichTextHtml,
+  stripHtmlToPlainText,
+} from "./rich-text";
 
 export const MAX_FAQ_CATEGORY_LENGTH = 100;
 export const MAX_FAQ_SEARCH_LENGTH = 120;
@@ -59,14 +62,7 @@ export function normalizeFaqsQueryParams(
  * so embedded FAQs never disturb the host page heading hierarchy.
  */
 export function prepareFaqAnswerHtml(rawAnswer: string | null | undefined): string {
-  const clean = sanitizeRichTextHtml(rawAnswer);
-  if (!clean) {
-    return "";
-  }
-
-  return clean
-    .replace(/<(\/?)h2>/gi, "<$1h4>")
-    .replace(/<(\/?)h1>/gi, "<$1h3>");
+  return prepareEmbeddedRichTextHtml(rawAnswer, { minHeadingLevel: 3 });
 }
 
 export function buildFaqPageJsonLd(items: readonly FaqItem[]) {

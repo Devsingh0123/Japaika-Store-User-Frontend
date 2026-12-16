@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  Award,
   Check,
   Lock,
   Minus,
@@ -13,7 +14,6 @@ import {
   Share2,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import { buildBuyNowCheckoutPath, saveBuyNowItem } from "@/lib/buy-now";
@@ -256,8 +256,7 @@ export function ProductPurchasePanel({
           </Link>
 
           {product.isFeatured ? (
-            <Badge variant="accent" className="gap-1">
-              <Sparkles aria-hidden="true" className="size-3" />
+            <Badge variant="accent">
               <span>Featured</span>
             </Badge>
           ) : null}
@@ -641,7 +640,7 @@ export function ProductPurchasePanel({
               <span className="truncate">{pricing.taxLabel}</span>
             </div>
             <div className="flex items-center gap-2">
-              <Sparkles
+              <Award
                 aria-hidden="true"
                 className="size-4 shrink-0 text-accent"
               />

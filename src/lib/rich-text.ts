@@ -230,3 +230,66 @@ export function stripHtmlToPlainText(htmlFragment: string | null | undefined): s
     .replace(/\s+/g, " ")
     .trim();
 }
+
+export interface EmbeddedRichTextOptions {
+  /** Lowest heading level allowed inside embedded sections (3 -> h3+, 4 -> h4+). */
+  minHeadingLevel?: 3 | 4;
+  /** Wrap <table> elements in a horizontal scroll container for narrow viewports. */
+  wrapTables?: boolean;
+}
+
+/**
+ * Sanitizes embedded rich-text HTML, demotes high-level headings so the host page
+ * heading hierarchy stays intact, and optionally wraps tables for responsive scrolling.
+ */
+export function prepareEmbeddedRichTextHtml(
+  rawHtml: string | null | undefined,
+  options: EmbeddedRichTextOptions = {}
+): string {
+  const { minHeadingLevel = 3, wrapTables = false } = options;
+  let clean = sanitizeRichTextHtml(rawHtml);
+  if (!clean) {
+    return "";
+  }
+
+  if (minHeadingLevel === 4) {
+    clean = clean
+      .replace(/<(\/?)h3>/gi, "<$1h4>")
+      .replace(/<(\/?)h2>/gi, "<$1h4>")
+      .replace(/<(\/?)h1>/gi, "<$1h4>");
+  } else {
+    clean = clean
+      .replace(/<(\/?)h2>/gi, "<$1h4>")
+      .replace(/<(\/?)h1>/gi, "<$1h3>");
+  }
+
+  if (wrapTables) {
+    clean = clean
+      .replace(/<table>/gi, '<div class="rich-text-table-wrap"><table>')
+      .replace(/<\/table>/gi, "</table></div>");
+  }
+
+  return clean;
+}
+
+/**
+ * Extracts a clean, word-boundary-truncated plain-text excerpt from rich-text HTML
+ * for SEO meta descriptions and Schema.org JSON-LD.
+ */
+export function extractPlainTextExcerpt(
+  rawHtml: string | null | undefined,
+  maxLength = 160
+): string {
+  const plain = stripHtmlToPlainText(rawHtml);
+  if (!plain) {
+    return "";
+  }
+
+  if (plain.length <= maxLength) {
+    return plain;
+  }
+
+  const truncated = plain.slice(0, maxLength - 1);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return `${(lastSpace > 40 ? truncated.slice(0, lastSpace) : truncated).trim()}…`;
+}

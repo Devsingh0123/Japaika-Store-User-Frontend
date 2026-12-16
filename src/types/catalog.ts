@@ -117,9 +117,10 @@ export interface ProductListItem {
   publishedAt: string | null;
 }
 
-export interface ProductSpecification {
-  key: string;
-  value: string;
+export interface ProductDetailSection {
+  id: string;
+  heading: string;
+  content: string;
 }
 
 export interface ProductVariantOption {
@@ -176,11 +177,7 @@ export interface ProductDetail {
   isFeatured: boolean;
   isBestSeller?: boolean;
   shortDescription: string | null;
-  description: string | null;
-  traditionalSignificance: string | null;
-  wearingInstructions: string | null;
-  careInstructions: string | null;
-  specifications: ProductSpecification[];
+  sections: ProductDetailSection[];
   variantOptions: ProductVariantOption[];
   category: ProductCategoryRef;
   media: ProductMediaItem[];

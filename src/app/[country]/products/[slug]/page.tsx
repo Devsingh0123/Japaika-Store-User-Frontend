@@ -10,7 +10,7 @@ import {
   parseCountryParam,
 } from "@/lib/market";
 import {
-  extractPlainTextExcerpt,
+  extractProductSectionsExcerpt,
   resolveInitialVariant,
   stripTrailingBrandTitle,
 } from "@/lib/product-detail";
@@ -59,7 +59,7 @@ export async function generateMetadata({
   const description =
     product.seo.description?.trim() ||
     product.shortDescription?.trim() ||
-    extractPlainTextExcerpt(product.description, 160) ||
+    extractProductSectionsExcerpt(product.sections, 160) ||
     siteConfig.description;
 
   const canonical = localizePath(`/products/${product.slug}`, country);

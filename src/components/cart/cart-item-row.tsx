@@ -128,22 +128,24 @@ export function CartItemRow({
               </p>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
-              {item.sku ? (
-                <span className="font-mono uppercase tracking-wide">
-                  SKU: {item.sku}
-                </span>
-              ) : null}
-              {item.hasCertificate && isAvailable ? (
-                <span className="inline-flex items-center gap-1 font-medium text-primary">
-                  <FileCheck2
-                    aria-hidden="true"
-                    className="size-3 text-accent"
-                  />
-                  <span>With Certificate</span>
-                </span>
-              ) : null}
-            </div>
+            {!isDrawer && (item.sku || (item.hasCertificate && isAvailable)) ? (
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
+                {item.sku ? (
+                  <span className="font-mono uppercase tracking-wide">
+                    SKU: {item.sku}
+                  </span>
+                ) : null}
+                {item.hasCertificate && isAvailable ? (
+                  <span className="inline-flex items-center gap-1 font-medium text-primary">
+                    <FileCheck2
+                      aria-hidden="true"
+                      className="size-3 text-accent"
+                    />
+                    <span>With Certificate</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <button

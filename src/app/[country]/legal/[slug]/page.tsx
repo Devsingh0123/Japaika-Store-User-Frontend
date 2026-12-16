@@ -10,10 +10,8 @@ import {
   localizePath,
   parseCountryParam,
 } from "@/lib/market";
-import {
-  extractPlainTextExcerpt,
-  stripTrailingBrandTitle,
-} from "@/lib/product-detail";
+import { stripTrailingBrandTitle } from "@/lib/product-detail";
+import { extractPlainTextExcerpt } from "@/lib/rich-text";
 import { siteConfig } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { StatusBanner } from "@/components/ui/status-banner";
