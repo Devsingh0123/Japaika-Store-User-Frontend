@@ -6,6 +6,7 @@ import { getStorefrontCategoryBySlug } from "@/lib/api/server-catalog";
 import {
   hasNonPaginationFilters,
   parseCatalogSearchParams,
+  resolveCategoryBannerImages,
   type RawSearchParams,
 } from "@/lib/catalog-query";
 import {
@@ -66,6 +67,8 @@ export async function generateMetadata({
   const pageSuffix = !isFiltered && state.page > 1 ? `?page=${state.page}` : "";
   const canonical = `${localizePath(`/categories/${category.slug}`, country)}${pageSuffix}`;
 
+  const { ogImageUrl } = resolveCategoryBannerImages(category);
+
   return {
     title,
     description,
@@ -81,7 +84,7 @@ export async function generateMetadata({
       description,
       locale: market.ogLocale,
       url: canonical,
-      ...(category.imageUrl ? { images: [category.imageUrl] } : {}),
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }

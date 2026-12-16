@@ -498,3 +498,38 @@ export function getPaginationWindow(
   pages.push(totalPages);
   return pages;
 }
+
+export interface CategoryBannerImages {
+  hasImage: boolean;
+  primaryImageUrl: string | null;
+  mobileImageUrl: string | null;
+  ogImageUrl: string | null;
+}
+
+/**
+ * Resolves dual-image category fields (`desktopImageUrl` 8:3, `mobileImageUrl` 1:1)
+ * with graceful fallback when only one or neither image is configured.
+ */
+export function resolveCategoryBannerImages(
+  category: Pick<CategoryItem, "desktopImageUrl" | "mobileImageUrl">
+): CategoryBannerImages {
+  const desktop = category.desktopImageUrl?.trim() || null;
+  const mobile = category.mobileImageUrl?.trim() || null;
+
+  if (desktop && mobile) {
+    return {
+      hasImage: true,
+      primaryImageUrl: desktop,
+      mobileImageUrl: mobile !== desktop ? mobile : null,
+      ogImageUrl: desktop,
+    };
+  }
+
+  const single = desktop ?? mobile;
+  return {
+    hasImage: Boolean(single),
+    primaryImageUrl: single,
+    mobileImageUrl: null,
+    ogImageUrl: single,
+  };
+}

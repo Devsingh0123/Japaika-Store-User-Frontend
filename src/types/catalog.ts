@@ -18,7 +18,8 @@ export interface SubcategoryItem {
   name: string;
   slug: string;
   description: string | null;
-  imageUrl: string | null;
+  mobileImageUrl: string | null;
+  desktopImageUrl: string | null;
   sortOrder: number;
   productCount: number;
   seo: CategorySeo;
@@ -29,7 +30,8 @@ export interface CategoryItem {
   name: string;
   slug: string;
   description: string | null;
-  imageUrl: string | null;
+  mobileImageUrl: string | null;
+  desktopImageUrl: string | null;
   sortOrder: number;
   productCount: number;
   seo: CategorySeo;

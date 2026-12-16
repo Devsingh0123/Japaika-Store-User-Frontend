@@ -40,13 +40,13 @@ function CategoryGalleryCard({
         className
       )}
     >
-      {category.imageUrl ? (
+      {category.mobileImageUrl ? (
         <Image
-          src={category.imageUrl}
+          src={category.mobileImageUrl}
           alt={category.name}
           fill
           loading="lazy"
-          unoptimized={!isNextOptimizedImageUrl(category.imageUrl)}
+          unoptimized={!isNextOptimizedImageUrl(category.mobileImageUrl)}
           sizes={sizes}
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
@@ -186,14 +186,16 @@ export async function CategoryShowcase({
                   aria-label={`Explore ${visibleCategories[0].name}`}
                   className="relative block aspect-square w-full overflow-hidden bg-surface-warm lg:col-span-5"
                 >
-                  {visibleCategories[0].imageUrl ? (
+                  {visibleCategories[0].mobileImageUrl ? (
                     <Image
-                      src={visibleCategories[0].imageUrl}
+                      src={visibleCategories[0].mobileImageUrl}
                       alt={visibleCategories[0].name}
                       fill
                       loading="lazy"
                       unoptimized={
-                        !isNextOptimizedImageUrl(visibleCategories[0].imageUrl)
+                        !isNextOptimizedImageUrl(
+                          visibleCategories[0].mobileImageUrl
+                        )
                       }
                       sizes="(max-width: 1024px) 100vw, 40vw"
                       className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"

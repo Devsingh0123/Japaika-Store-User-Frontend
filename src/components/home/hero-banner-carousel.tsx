@@ -19,7 +19,7 @@ import {
 } from "@/lib/market";
 import type { BannerItem } from "@/types/banner";
 import { Container } from "@/components/ui/container";
-import { ResponsiveBannerImage } from "@/components/home/responsive-banner-image";
+import { ResponsiveBannerImage } from "@/components/ui/responsive-banner-image";
 
 export interface HeroBannerCarouselProps {
   banners: BannerItem[];

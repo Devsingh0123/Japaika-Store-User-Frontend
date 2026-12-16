@@ -7,6 +7,10 @@ export interface ResponsiveBannerImageProps {
   mobileImageUrl: string | null;
   alt: string;
   sizes: string;
+  desktopWidth?: number;
+  desktopHeight?: number;
+  mobileWidth?: number;
+  mobileHeight?: number;
   isLcp?: boolean;
   className?: string;
 }
@@ -16,6 +20,10 @@ export function ResponsiveBannerImage({
   mobileImageUrl,
   alt,
   sizes,
+  desktopWidth = 1600,
+  desktopHeight = 800,
+  mobileWidth = 800,
+  mobileHeight = 1000,
   isLcp = false,
   className,
 }: ResponsiveBannerImageProps) {
@@ -38,8 +46,8 @@ export function ResponsiveBannerImage({
         props: { srcSet: desktopSrcSet },
       } = getImageProps({
         ...common,
-        width: 1600,
-        height: 800,
+        width: desktopWidth,
+        height: desktopHeight,
         src: imageUrl,
       });
       const {
@@ -52,8 +60,8 @@ export function ResponsiveBannerImage({
         },
       } = getImageProps({
         ...common,
-        width: 800,
-        height: 1000,
+        width: mobileWidth,
+        height: mobileHeight,
         src: mobileImageUrl,
       });
       void _w;
@@ -62,14 +70,21 @@ export function ResponsiveBannerImage({
 
       return (
         <picture className="block h-full w-full">
-          <source media="(min-width: 768px)" srcSet={desktopSrcSet} />
+          <source
+            media="(min-width: 768px)"
+            srcSet={desktopSrcSet}
+            sizes={sizes}
+          />
           <img
             {...mobileRest}
             srcSet={mobileSrcSet}
             alt={alt}
             fetchPriority={isLcp ? "high" : undefined}
             decoding="async"
-            className={cn("absolute inset-0 h-full w-full object-cover", className)}
+            className={cn(
+              "absolute inset-0 h-full w-full object-cover object-center",
+              className
+            )}
           />
         </picture>
       );
@@ -84,7 +99,10 @@ export function ResponsiveBannerImage({
           loading={isLcp ? "eager" : "lazy"}
           fetchPriority={isLcp ? "high" : undefined}
           decoding="async"
-          className={cn("absolute inset-0 h-full w-full object-cover", className)}
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover object-center",
+            className
+          )}
         />
       </picture>
     );
@@ -98,7 +116,7 @@ export function ResponsiveBannerImage({
       sizes={sizes}
       unoptimized={!canOptimizeDesktop}
       {...(isLcp ? { preload: true } : { loading: "lazy" })}
-      className={cn("object-cover", className)}
+      className={cn("object-cover object-center", className)}
     />
   );
 }

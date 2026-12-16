@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Compass, Gem, Search, X } from "lucide-react";
 import {
@@ -14,7 +13,6 @@ import {
   toProductsApiParams,
   type RawSearchParams,
 } from "@/lib/catalog-query";
-import { isNextOptimizedImageUrl } from "@/lib/homepage";
 import {
   DEFAULT_COUNTRY,
   getMarketPricingCopy,
@@ -34,6 +32,7 @@ import {
   ProductCardSkeleton,
 } from "@/components/catalog/product-card";
 import { Breadcrumbs, type BreadcrumbItem } from "@/components/catalog/breadcrumbs";
+import { CategoryBannerHeader } from "@/components/catalog/category-banner-header";
 import { CatalogFiltersSidebar } from "@/components/catalog/catalog-filters";
 import { CatalogToolbar } from "@/components/catalog/catalog-toolbar";
 import { CatalogPagination } from "@/components/catalog/catalog-pagination";
@@ -110,68 +109,18 @@ export async function CatalogListing({
   return (
     <div className="bg-background">
       {/* Editorial Catalog Header */}
-      <section className="border-b border-border bg-surface-subtle/55">
-        <Container className="py-8 sm:py-10 lg:py-12">
-          <Breadcrumbs items={breadcrumbItems} className="mb-4" />
+      {mode === "category" && category ? (
+        <CategoryBannerHeader
+          category={category}
+          breadcrumbItems={breadcrumbItems}
+          country={country}
+        />
+      ) : (
+        <section className="border-b border-border bg-surface-subtle/55">
+          <Container className="py-8 sm:py-10 lg:py-12">
+            <Breadcrumbs items={breadcrumbItems} className="mb-4" />
 
-          {mode === "category" && category ? (
-            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-              <div
-                className={
-                  category.imageUrl ? "space-y-4 lg:col-span-8" : "space-y-4 lg:col-span-10"
-                }
-              >
-                <div className="flex flex-wrap items-baseline gap-3">
-                  <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
-                    {category.name}
-                  </h1>
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums sm:text-sm">
-                    ({category.productCount}{" "}
-                    {category.productCount === 1 ? "piece" : "pieces"})
-                  </span>
-                </div>
-
-                {category.description ? (
-                  <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    {category.description}
-                  </p>
-                ) : null}
-
-                {category.subcategories.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {category.subcategories.map((sub) => (
-                      <Link
-                        key={sub.id}
-                        href={localizePath(`/categories/${sub.slug}`, country)}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent-soft-foreground"
-                      >
-                        <span>{sub.name}</span>
-                        <span className="text-muted-foreground tabular-nums">
-                          ({sub.productCount})
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-
-              {category.imageUrl ? (
-                <div className="hidden lg:col-span-4 lg:block">
-                  <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
-                    <Image
-                      src={category.imageUrl}
-                      alt={category.name}
-                      fill
-                      preload
-                      unoptimized={!isNextOptimizedImageUrl(category.imageUrl)}
-                      sizes="360px"
-                      className="object-cover"
-                    />
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          ) : mode === "search" ? (
+            {mode === "search" ? (
             <div className="max-w-3xl space-y-5">
               <div className="space-y-2">
                 <h1 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl lg:text-[2.75rem]">
@@ -356,8 +305,9 @@ export async function CatalogListing({
               ) : null}
             </div>
           )}
-        </Container>
-      </section>
+          </Container>
+        </section>
+      )}
 
       {/* Main Catalog Workspace */}
       <Container className="py-8 lg:py-12">

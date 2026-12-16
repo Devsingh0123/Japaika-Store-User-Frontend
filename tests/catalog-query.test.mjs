@@ -9,6 +9,7 @@ const {
   getPaginationWindow,
   hasNonPaginationFilters,
   parseCatalogSearchParams,
+  resolveCategoryBannerImages,
   toProductsApiParams,
 } = await import("../src/lib/catalog-query.ts");
 
@@ -18,7 +19,8 @@ const sampleCategories = [
     name: "Gemstones",
     slug: "gemstones",
     description: null,
-    imageUrl: null,
+    mobileImageUrl: null,
+    desktopImageUrl: null,
     sortOrder: 1,
     productCount: 3,
     seo: { title: null, description: null },
@@ -29,7 +31,8 @@ const sampleCategories = [
         name: "Yellow Sapphire",
         slug: "yellow-sapphire",
         description: null,
-        imageUrl: null,
+        mobileImageUrl: null,
+        desktopImageUrl: null,
         sortOrder: 1,
         productCount: 1,
         seo: { title: null, description: null },
@@ -41,7 +44,8 @@ const sampleCategories = [
     name: "Rudraksha",
     slug: "rudraksha",
     description: null,
-    imageUrl: null,
+    mobileImageUrl: null,
+    desktopImageUrl: null,
     sortOrder: 2,
     productCount: 2,
     seo: { title: null, description: null },
@@ -227,5 +231,84 @@ describe("getPaginationWindow", () => {
       10,
     ]);
     assert.deepEqual(getPaginationWindow(10, 10), [1, "ellipsis", 9, 10]);
+  });
+});
+
+describe("resolveCategoryBannerImages", () => {
+  it("resolves distinct desktop (8:3) and mobile (1:1) URLs when both are provided", () => {
+    const result = resolveCategoryBannerImages({
+      desktopImageUrl: " https://res.cloudinary.com/demo/image/upload/cat-desktop.webp ",
+      mobileImageUrl: " https://res.cloudinary.com/demo/image/upload/cat-mobile.webp ",
+    });
+
+    assert.deepEqual(result, {
+      hasImage: true,
+      primaryImageUrl:
+        "https://res.cloudinary.com/demo/image/upload/cat-desktop.webp",
+      mobileImageUrl:
+        "https://res.cloudinary.com/demo/image/upload/cat-mobile.webp",
+      ogImageUrl:
+        "https://res.cloudinary.com/demo/image/upload/cat-desktop.webp",
+    });
+  });
+
+  it("falls back cleanly to a single image when only desktop or only mobile is set", () => {
+    assert.deepEqual(
+      resolveCategoryBannerImages({
+        desktopImageUrl: "https://res.cloudinary.com/demo/image/upload/desktop.webp",
+        mobileImageUrl: null,
+      }),
+      {
+        hasImage: true,
+        primaryImageUrl:
+          "https://res.cloudinary.com/demo/image/upload/desktop.webp",
+        mobileImageUrl: null,
+        ogImageUrl:
+          "https://res.cloudinary.com/demo/image/upload/desktop.webp",
+      }
+    );
+
+    assert.deepEqual(
+      resolveCategoryBannerImages({
+        desktopImageUrl: "   ",
+        mobileImageUrl: "https://res.cloudinary.com/demo/image/upload/mobile.webp",
+      }),
+      {
+        hasImage: true,
+        primaryImageUrl:
+          "https://res.cloudinary.com/demo/image/upload/mobile.webp",
+        mobileImageUrl: null,
+        ogImageUrl:
+          "https://res.cloudinary.com/demo/image/upload/mobile.webp",
+      }
+    );
+  });
+
+  it("deduplicates identical URLs and handles empty dual-image categories gracefully", () => {
+    assert.deepEqual(
+      resolveCategoryBannerImages({
+        desktopImageUrl: "https://res.cloudinary.com/demo/image/upload/same.webp",
+        mobileImageUrl: "https://res.cloudinary.com/demo/image/upload/same.webp",
+      }),
+      {
+        hasImage: true,
+        primaryImageUrl: "https://res.cloudinary.com/demo/image/upload/same.webp",
+        mobileImageUrl: null,
+        ogImageUrl: "https://res.cloudinary.com/demo/image/upload/same.webp",
+      }
+    );
+
+    assert.deepEqual(
+      resolveCategoryBannerImages({
+        desktopImageUrl: null,
+        mobileImageUrl: "",
+      }),
+      {
+        hasImage: false,
+        primaryImageUrl: null,
+        mobileImageUrl: null,
+        ogImageUrl: null,
+      }
+    );
   });
 });
