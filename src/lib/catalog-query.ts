@@ -500,36 +500,32 @@ export function getPaginationWindow(
 }
 
 export interface CategoryBannerImages {
-  hasImage: boolean;
-  primaryImageUrl: string | null;
+  desktopImageUrl: string | null;
   mobileImageUrl: string | null;
+  hasDesktopImage: boolean;
+  hasMobileImage: boolean;
+  hasAnyImage: boolean;
   ogImageUrl: string | null;
 }
 
 /**
- * Resolves dual-image category fields (`desktopImageUrl` 8:3, `mobileImageUrl` 1:1)
- * with graceful fallback when only one or neither image is configured.
+ * Resolves dual-image category fields (`desktopImageUrl` 4:1, `mobileImageUrl` 1:1)
+ * per viewport without cross-stretching mismatched aspect ratios.
  */
 export function resolveCategoryBannerImages(
   category: Pick<CategoryItem, "desktopImageUrl" | "mobileImageUrl">
 ): CategoryBannerImages {
-  const desktop = category.desktopImageUrl?.trim() || null;
-  const mobile = category.mobileImageUrl?.trim() || null;
+  const desktopImageUrl = category.desktopImageUrl?.trim() || null;
+  const mobileImageUrl = category.mobileImageUrl?.trim() || null;
+  const hasDesktopImage = Boolean(desktopImageUrl);
+  const hasMobileImage = Boolean(mobileImageUrl);
 
-  if (desktop && mobile) {
-    return {
-      hasImage: true,
-      primaryImageUrl: desktop,
-      mobileImageUrl: mobile !== desktop ? mobile : null,
-      ogImageUrl: desktop,
-    };
-  }
-
-  const single = desktop ?? mobile;
   return {
-    hasImage: Boolean(single),
-    primaryImageUrl: single,
-    mobileImageUrl: null,
-    ogImageUrl: single,
+    desktopImageUrl,
+    mobileImageUrl,
+    hasDesktopImage,
+    hasMobileImage,
+    hasAnyImage: hasDesktopImage || hasMobileImage,
+    ogImageUrl: desktopImageUrl ?? mobileImageUrl,
   };
 }
