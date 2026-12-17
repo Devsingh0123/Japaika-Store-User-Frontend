@@ -25,7 +25,6 @@ import { StarRatingDisplay } from "@/components/reviews/star-rating";
 export interface ReviewCardProps {
   review: PublicReviewItem | CustomerOwnReview;
   country: MarketCountry;
-  layout?: "card" | "row";
   showProductLink?: boolean;
   showStatusBadge?: boolean;
   onEdit?: () => void;
@@ -51,7 +50,6 @@ function isOwnReview(
 export function ReviewCard({
   review,
   country,
-  layout = "card",
   showProductLink = false,
   showStatusBadge = false,
   onEdit,
@@ -170,83 +168,12 @@ export function ReviewCard({
 
   return (
     <>
-      {layout === "row" ? (
-        <article
-          className={cn(
-            "grid grid-cols-1 gap-4 px-5 py-6 sm:px-7 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8",
-            className
-          )}
-        >
-          {/* Left Patron Identity Column */}
-          <div className="flex flex-row items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-2.5">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-warm text-xs font-semibold text-primary"
-              >
-                {getReviewerInitials(review.reviewerName)}
-              </span>
-              <p className="truncate text-sm font-semibold text-foreground">
-                {review.reviewerName}
-              </p>
-            </div>
-
-            {review.isVerifiedPurchase ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-medium text-success">
-                <CheckCircle2 aria-hidden="true" className="size-3" />
-                <span>Verified Buyer</span>
-              </span>
-            ) : null}
-          </div>
-
-          {/* Right Review Narrative Column */}
-          <div className="min-w-0 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <StarRatingDisplay rating={review.rating} size="sm" />
-                {statusMeta ? (
-                  <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                ) : null}
-              </div>
-              {actionControls}
-            </div>
-
-            {showProductLink && review.product ? (
-              <p className="text-xs text-muted-foreground">
-                Reviewed piece:{" "}
-                <Link
-                  href={localizePath(
-                    `/products/${review.product.slug}`,
-                    country
-                  )}
-                  className="font-medium text-primary underline-offset-4 hover:text-accent hover:underline"
-                >
-                  {review.product.name}
-                </Link>
-              </p>
-            ) : null}
-
-            <div className="space-y-1.5">
-              {review.title ? (
-                <h3 className="text-base font-semibold leading-snug text-foreground">
-                  {review.title}
-                </h3>
-              ) : null}
-              <p className="max-w-[70ch] whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                {review.comment}
-              </p>
-            </div>
-
-            {photoStrip}
-          </div>
-        </article>
-      ) : (
-        <article
-          className={cn(
-            "flex flex-col justify-between gap-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6",
-            className
-          )}
-        >
+      <article
+        className={cn(
+          "flex flex-col justify-between gap-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6",
+          className
+        )}
+      >
           <div className="space-y-3">
             {/* Header Row: Stars, Verified / Status Badges, Action Buttons */}
             <div className="flex flex-wrap items-start justify-between gap-2.5">
@@ -311,8 +238,7 @@ export function ReviewCard({
               {review.reviewerName}
             </p>
           </footer>
-        </article>
-      )}
+      </article>
 
       {/* Photo Lightbox */}
       <Dialog

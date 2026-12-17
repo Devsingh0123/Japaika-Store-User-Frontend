@@ -204,12 +204,6 @@ export function ProductReviewsSection({
 
   const globalData = globalReviewsQuery.data;
   const globalItems = globalData?.items ?? [];
-  const globalGridClass =
-    globalItems.length === 1
-      ? "grid-cols-1"
-      : globalItems.length === 2
-        ? "grid-cols-1 md:grid-cols-2"
-        : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3";
 
   return (
     <>
@@ -548,11 +542,9 @@ export function ProductReviewsSection({
                 </div>
 
                 {productReviewsQuery.isPending ? (
-                  <div className="divide-y divide-border/75 overflow-hidden rounded-2xl border border-border/80 bg-card">
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                     {Array.from({ length: 3 }).map((_, idx) => (
-                      <div key={idx} className="p-6">
-                        <Skeleton className="h-24 w-full rounded-xl" />
-                      </div>
+                      <Skeleton key={idx} className="h-44 w-full rounded-2xl" />
                     ))}
                   </div>
                 ) : productReviewsQuery.isError ? (
@@ -598,14 +590,13 @@ export function ProductReviewsSection({
                         duration: 0.25,
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      className="divide-y divide-border/75 overflow-hidden rounded-2xl border border-border/80 bg-card"
+                      className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
                     >
                       {reviews.map((review) => (
                         <ReviewCard
                           key={review.id}
                           review={review}
                           country={country}
-                          layout="row"
                         />
                       ))}
                     </motion.div>
@@ -692,7 +683,7 @@ export function ProductReviewsSection({
                   ) : null}
                 </div>
 
-                <div className={cn("grid gap-5", globalGridClass)}>
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                   {globalItems.map((review) => (
                     <ReviewCard
                       key={review.id}
