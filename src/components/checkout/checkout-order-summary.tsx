@@ -25,6 +25,7 @@ export interface CheckoutOrderSummaryProps {
   productSavings: number;
   shippingSummary: EstimatedShippingSummary;
   isShippingReady: boolean;
+  missingAddress?: boolean;
   canPlaceOrder: boolean;
   isSubmitting: boolean;
   submittingLabel: string;
@@ -116,6 +117,7 @@ export function CheckoutOrderSummary({
   productSavings,
   shippingSummary,
   isShippingReady,
+  missingAddress = false,
   canPlaceOrder,
   isSubmitting,
   submittingLabel,
@@ -279,11 +281,17 @@ export function CheckoutOrderSummary({
               </>
             )}
           </Button>
-          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-            {country === "IN"
-              ? "Secured by Razorpay · UPI, Cards & NetBanking"
-              : "Secured by Razorpay · International Cards"}
-          </p>
+          {missingAddress && !isSubmitting ? (
+            <p className="text-center text-xs font-medium text-accent">
+              Add a shipping address to continue.
+            </p>
+          ) : (
+            <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
+              {country === "IN"
+                ? "Secured by Razorpay · UPI, Cards & NetBanking"
+                : "Secured by Razorpay · International Cards"}
+            </p>
+          )}
         </div>
       </aside>
     </>

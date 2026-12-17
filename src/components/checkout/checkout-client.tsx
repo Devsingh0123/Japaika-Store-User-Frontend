@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Loader2,
   Lock,
+  Plus,
   RefreshCw,
   ShoppingBag,
   XCircle,
@@ -141,9 +142,15 @@ export function CheckoutClient({
     setAuthenticatedUser(initialUser);
   }, [initialUser, setAuthenticatedUser]);
 
+  const isSessionResolved =
+    Boolean(initialUser || initialSuspended) ||
+    recoveryDone ||
+    ctxStatus === "unauthenticated";
+
   // 2. Single-shot silent refresh recovery if SSR lacked readable access cookie
+  //    and client auth state is not already known to be unauthenticated
   useEffect(() => {
-    if (initialUser || initialSuspended) {
+    if (initialUser || initialSuspended || ctxStatus === "unauthenticated") {
       return;
     }
     if (!recoveryPromiseRef.current) {
@@ -158,11 +165,11 @@ export function CheckoutClient({
     return () => {
       cancelled = true;
     };
-  }, [initialUser, initialSuspended, restoreSession]);
+  }, [ctxStatus, initialUser, initialSuspended, restoreSession]);
 
   // 3. Redirect unauthenticated visitors to login preserving checkout mode
   useEffect(() => {
-    if (initialUser || initialSuspended || !recoveryDone) {
+    if (initialUser || initialSuspended || !isSessionResolved) {
       return;
     }
     if (!ctxUser && !isSuspended && ctxStatus === "unauthenticated") {
@@ -176,8 +183,8 @@ export function CheckoutClient({
     ctxUser,
     initialSuspended,
     initialUser,
+    isSessionResolved,
     isSuspended,
-    recoveryDone,
     router,
   ]);
 
@@ -817,6 +824,9 @@ export function CheckoutClient({
                 productSavings={summary.totalSavings}
                 shippingSummary={shippingSummary}
                 isShippingReady={isShippingReady}
+                missingAddress={
+                  !addressesQuery.isPending && !effectiveSelectedAddressId
+                }
                 canPlaceOrder={canPlaceOrder}
                 isSubmitting={isBusy}
                 submittingLabel={submittingLabel}
@@ -898,25 +908,41 @@ export function CheckoutClient({
               {formatPrice(shippingSummary.grandTotal, currency)}
             </p>
           </div>
-          <Button
-            type="button"
-            size="lg"
-            disabled={!canPlaceOrder || isBusy}
-            onClick={() => void handlePlaceOrder()}
-            className="min-h-11 shrink-0 gap-1.5 px-5 text-xs font-semibold"
-          >
-            {isBusy ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                <span>{submittingLabel}</span>
-              </>
-            ) : (
-              <>
-                <Lock aria-hidden="true" className="size-3.5" />
-                <span>Pay Now</span>
-              </>
-            )}
-          </Button>
+          {!addressesQuery.isPending && !effectiveSelectedAddressId ? (
+            <Button
+              type="button"
+              size="lg"
+              disabled={isBusy}
+              onClick={() => {
+                setEditingAddress(null);
+                setIsAddressDrawerOpen(true);
+              }}
+              className="min-h-11 shrink-0 gap-1.5 px-5 text-xs font-semibold"
+            >
+              <Plus aria-hidden="true" className="size-3.5" />
+              <span>Add Address</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="lg"
+              disabled={!canPlaceOrder || isBusy}
+              onClick={() => void handlePlaceOrder()}
+              className="min-h-11 shrink-0 gap-1.5 px-5 text-xs font-semibold"
+            >
+              {isBusy ? (
+                <>
+                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                  <span>{submittingLabel}</span>
+                </>
+              ) : (
+                <>
+                  <Lock aria-hidden="true" className="size-3.5" />
+                  <span>Pay Now</span>
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 

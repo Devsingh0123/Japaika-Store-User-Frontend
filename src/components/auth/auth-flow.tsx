@@ -26,6 +26,7 @@ import {
 import {
   DEFAULT_COUNTRY,
   localizePath,
+  stripCountryPrefix,
   type MarketCountry,
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
@@ -216,6 +217,8 @@ export function AuthFlow({
   };
 
   const expiryMinutes = Math.max(1, Math.round(expiresInSeconds / 60));
+  const isCheckoutReturn =
+    stripCountryPrefix(nextPath.split("?")[0] ?? "") === "/checkout";
 
   return (
     <Container className="py-8 sm:py-12 lg:py-16">
@@ -226,12 +229,18 @@ export function AuthFlow({
             {/* Header */}
             <div className="mb-6 border-b border-border/80 pb-5">
               <h1 className="font-editorial text-3xl leading-[1.1] text-foreground sm:text-4xl">
-                {step === "otp" ? "Enter Verification Code" : "Sign In"}
+                {step === "otp"
+                  ? "Enter Verification Code"
+                  : isCheckoutReturn
+                    ? "Sign In to Continue Checkout"
+                    : "Sign In"}
               </h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
                 {step === "otp"
                   ? `We sent a ${OTP_LENGTH}-digit code to your inbox.`
-                  : "Enter your email to receive a 6-digit code. New accounts are created automatically."}
+                  : isCheckoutReturn
+                    ? "Enter your email for a quick 6-digit code. Your items are saved and you'll return straight to checkout."
+                    : "Enter your email to receive a 6-digit code. New accounts are created automatically."}
               </p>
             </div>
 
@@ -492,8 +501,8 @@ export function AuthFlow({
                 Welcome to the Japaika Atelier
               </h2>
               <p className="text-sm leading-relaxed text-primary-foreground/80">
-                Sign in with a verified email code—protected by single-use OTP
-                expiration and rotating encrypted HTTP-only cookies.
+                Sign in with a one-time email verification code—no password to
+                remember, and new accounts are created automatically.
               </p>
             </div>
 
@@ -505,10 +514,10 @@ export function AuthFlow({
                 />
                 <span>
                   <strong className="font-medium text-primary-foreground">
-                    Passwordless Simplicity:
+                    Passwordless Sign-In:
                   </strong>{" "}
-                  One flow for both new and returning customers via 6-digit
-                  email verification.
+                  One quick 6-digit email code for both new and returning
+                  customers.
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -518,10 +527,10 @@ export function AuthFlow({
                 />
                 <span>
                   <strong className="font-medium text-primary-foreground">
-                    Protected Sessions:
+                    Saved Addresses &amp; Tracking:
                   </strong>{" "}
-                  Credentials remain strictly in HttpOnly cookies rather than
-                  browser storage.
+                  Save your delivery details once and track every order and
+                  invoice from your account.
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -531,9 +540,10 @@ export function AuthFlow({
                 />
                 <span>
                   <strong className="font-medium text-primary-foreground">
-                    Pick Up Where You Left Off:
+                    Seamless Checkout:
                   </strong>{" "}
-                  Return straight to the collection or piece you were exploring.
+                  Your cart and selected pieces stay ready so you can pick up
+                  right where you left off.
                 </span>
               </li>
             </ul>
