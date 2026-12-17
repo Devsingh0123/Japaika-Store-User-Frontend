@@ -1,6 +1,5 @@
 import { isApiClientError } from "./api/axios";
 import { parseCouponError } from "./coupon-helpers";
-import { formatPrice } from "./format";
 import {
   localizePath,
   type MarketCountry,
@@ -492,7 +491,7 @@ export function parseCheckoutError(
           code,
           message:
             message ||
-            `Unable to complete this request (${formatPrice(0, currency).slice(0, 0)}please try again).`,
+            "Unable to complete this request. Please try again.",
           requiresCartRefresh: false,
           isAuthError: false,
           isSuspended: false,

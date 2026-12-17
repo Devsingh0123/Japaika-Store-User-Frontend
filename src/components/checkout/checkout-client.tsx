@@ -10,7 +10,6 @@ import {
   Loader2,
   Lock,
   RefreshCw,
-  ShieldAlert,
   ShoppingBag,
   XCircle,
 } from "lucide-react";
@@ -56,7 +55,7 @@ import type {
 import type { CustomerAddress } from "@/types/profile";
 import { AddressFormDrawer } from "@/components/account/address-form-drawer";
 import { CheckoutAddressStep } from "@/components/checkout/checkout-address-step";
-import { CheckoutDeliveryPaymentStep } from "@/components/checkout/checkout-delivery-payment-step";
+import { CheckoutDeliverySection } from "@/components/checkout/checkout-delivery-section";
 import { CheckoutOrderSummary } from "@/components/checkout/checkout-order-summary";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -90,11 +89,11 @@ function CheckoutSkeleton() {
         </div>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <Skeleton className="h-56 w-full rounded-2xl" />
-            <Skeleton className="h-64 w-full rounded-2xl" />
+            <Skeleton className="h-52 w-full rounded-2xl" />
+            <Skeleton className="h-36 w-full rounded-2xl" />
           </div>
           <div className="lg:col-span-5">
-            <Skeleton className="h-96 w-full rounded-2xl" />
+            <Skeleton className="h-88 w-full rounded-2xl" />
           </div>
         </div>
       </div>
@@ -720,15 +719,13 @@ export function CheckoutClient({
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border/80 pb-5">
             <div className="space-y-1">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                Secure Checkout
+                Checkout
               </h1>
-              <p className="text-sm text-muted-foreground">
-                Completing order for{" "}
-                <span className="font-medium text-foreground">
-                  {sessionUser?.email}
-                </span>{" "}
-                · {country === "IN" ? "India (INR)" : "United States (USD)"}
-              </p>
+              {sessionUser?.email ? (
+                <p className="text-sm text-muted-foreground">
+                  {sessionUser.email}
+                </p>
+              ) : null}
             </div>
 
             <Link
@@ -871,7 +868,7 @@ export function CheckoutClient({
                 onRetry={() => void addressesQuery.refetch()}
               />
 
-              <CheckoutDeliveryPaymentStep
+              <CheckoutDeliverySection
                 country={country}
                 currency={currency}
                 shippingConfig={shippingConfig}
@@ -884,24 +881,6 @@ export function CheckoutClient({
                 onNotesChange={setCustomerNotes}
                 onRetryShipping={() => void shippingQuery.refetch()}
               />
-
-              {/* Verification Guidance Footnote */}
-              <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-subtle/60 px-4 py-3 text-xs text-muted-foreground">
-                <ShieldAlert
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0 text-accent"
-                />
-                <p className="leading-relaxed">
-                  Need help with your order? Reach us at{" "}
-                  <a
-                    href={`mailto:${siteConfig.supportEmail}`}
-                    className="font-medium text-primary underline underline-offset-2 hover:text-accent"
-                  >
-                    {siteConfig.supportEmail}
-                  </a>
-                  .
-                </p>
-              </div>
             </div>
           </div>
         </div>
@@ -912,7 +891,7 @@ export function CheckoutClient({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] text-muted-foreground">
-              Grand Total ({summary.purchasableItemCount}{" "}
+              Total ({summary.purchasableItemCount}{" "}
               {summary.purchasableItemCount === 1 ? "item" : "items"})
             </p>
             <p className="truncate text-lg font-semibold text-foreground tabular-nums">

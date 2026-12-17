@@ -135,7 +135,7 @@ export function CheckoutOrderSummary({
         currency={currency}
         currentSubtotal={subtotal}
         hasPurchasableItems={purchasableItems.length > 0}
-        variant="page"
+        variant="drawer"
         {...couponProps}
       />
 
@@ -180,24 +180,20 @@ export function CheckoutOrderSummary({
                 : formatPrice(shippingSummary.shippingAmount, currency)}
           </dd>
         </div>
-
-        <div className="flex items-baseline justify-between gap-4">
-          <dt className="text-muted-foreground">Tax</dt>
-          <dd className="text-xs font-medium text-muted-foreground">
-            {formatCartTaxSummary(purchasableItems)}
-          </dd>
-        </div>
       </dl>
 
       <Separator />
 
-      <div className="flex items-baseline justify-between gap-4 tabular-nums">
-        <span className="text-base font-semibold text-foreground">
-          Grand Total
-        </span>
-        <span className="text-2xl font-semibold text-foreground">
-          {formatPrice(shippingSummary.grandTotal, currency)}
-        </span>
+      <div className="space-y-1">
+        <div className="flex items-baseline justify-between gap-4 tabular-nums">
+          <span className="text-base font-semibold text-foreground">Total</span>
+          <span className="text-2xl font-semibold text-foreground">
+            {formatPrice(shippingSummary.grandTotal, currency)}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {formatCartTaxSummary(purchasableItems)}
+        </p>
       </div>
     </div>
   );
@@ -284,7 +280,9 @@ export function CheckoutOrderSummary({
             )}
           </Button>
           <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-            Protected by Razorpay 256-bit encryption.
+            {country === "IN"
+              ? "Secured by Razorpay · UPI, Cards & NetBanking"
+              : "Secured by Razorpay · International Cards"}
           </p>
         </div>
       </aside>

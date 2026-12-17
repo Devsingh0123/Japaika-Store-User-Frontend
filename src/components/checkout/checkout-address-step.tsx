@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, Pencil, Phone, Plus } from "lucide-react";
+import { Check, Pencil, Phone, Plus } from "lucide-react";
 import type { MarketCountry } from "@/lib/market";
 import {
   formatAddressRegionLine,
@@ -46,22 +46,12 @@ export function CheckoutAddressStep({
       className="rounded-2xl border border-border bg-card p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
-            <MapPin aria-hidden="true" className="size-4" />
-          </div>
-          <div>
-            <h2
-              id="checkout-address-heading"
-              className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
-            >
-              Shipping Address
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Showing saved addresses for {regionLabel} ({country}).
-            </p>
-          </div>
-        </div>
+        <h2
+          id="checkout-address-heading"
+          className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
+        >
+          Shipping Address
+        </h2>
 
         <Button
           type="button"
@@ -69,14 +59,14 @@ export function CheckoutAddressStep({
           size="sm"
           disabled={disabled}
           onClick={onAddAddress}
-          className="min-h-10 gap-1.5 text-xs font-semibold"
+          className="min-h-9 gap-1.5 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3.5" />
           <span>Add Address</span>
         </Button>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         {isLoading ? (
           <div
             aria-busy="true"
@@ -185,21 +175,22 @@ export function CheckoutAddressStep({
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {formatAddressRegionLine(address)}
                     </p>
-                    <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-foreground tabular-nums">
+                  </button>
+
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground tabular-nums">
                       <Phone
                         aria-hidden="true"
                         className="size-3 text-muted-foreground"
                       />
                       <span>{address.phone}</span>
                     </p>
-                  </button>
 
-                  <div className="mt-3 flex justify-end border-t border-border/60 pt-2">
                     <button
                       type="button"
                       disabled={disabled}
                       onClick={() => onEditAddress(address)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       <Pencil aria-hidden="true" className="size-3" />
                       <span>Edit</span>
