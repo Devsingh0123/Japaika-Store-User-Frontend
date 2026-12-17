@@ -4,13 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
-  CheckCircle2,
   LogOut,
   MapPin,
   Package,
-  ShieldAlert,
-  ShieldCheck,
   Star,
   User,
 } from "lucide-react";
@@ -33,18 +29,12 @@ import { AddressBookSection } from "@/components/account/address-book-section";
 import { ProfileFormCard } from "@/components/account/profile-form-card";
 import { OrderHistorySection } from "@/components/orders/order-history-section";
 import { MyReviewsSection } from "@/components/reviews/my-reviews-section";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
 
-export type AccountTab =
-  | "profile"
-  | "orders"
-  | "reviews"
-  | "addresses"
-  | "security";
+export type AccountTab = "profile" | "orders" | "addresses" | "reviews";
 
 export interface AccountDashboardProps {
   country?: MarketCountry;
@@ -73,10 +63,15 @@ export function AccountDashboard({
   const logoutAllMutation = useLogoutAllMutation();
 
   const [activeTab, setActiveTab] = useState<AccountTab>(initialTab);
+  const [prevInitialTab, setPrevInitialTab] = useState<AccountTab>(initialTab);
+  if (initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab);
+    setActiveTab(initialTab);
+  }
+
   const [recoveryDone, setRecoveryDone] = useState(
     Boolean(initialUser || initialSuspended)
   );
-  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const isLoggingOut = logoutMutation.isPending;
   const isLoggingOutAll = logoutAllMutation.isPending;
@@ -94,7 +89,6 @@ export function AccountDashboard({
   });
 
   const activeUser = profileQuery.data?.user ?? sessionUser;
-  const defaultAddress = profileQuery.data?.defaultAddress ?? null;
   const addressCount = addressesQuery.data?.length ?? 0;
 
   // 1. Sync SSR-verified user into Redux authSlice once per user ID
@@ -177,13 +171,14 @@ export function AccountDashboard({
     router.refresh();
   };
 
-  const handleSignOutAll = async () => {
+  const handleSignOutAll = async (): Promise<boolean> => {
     isSigningOutRef.current = true;
     setActionError(null);
     try {
       await logoutAllMutation.mutateAsync();
       router.replace(localizePath("/login?loggedOut=all", country));
       router.refresh();
+      return true;
     } catch (error) {
       isSigningOutRef.current = false;
       setActionError(
@@ -191,7 +186,7 @@ export function AccountDashboard({
           ? error.message
           : "Unable to revoke other sessions right now. Please try again."
       );
-      setConfirmLogoutAll(false);
+      return false;
     }
   };
 
@@ -263,33 +258,20 @@ export function AccountDashboard({
           <StatusBanner variant="error">{actionError}</StatusBanner>
         ) : null}
 
-        {/* Editorial Account Header */}
-        <div className="flex flex-col gap-5 border-b border-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success" className="gap-1">
-                <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                <span>Verified Email</span>
-              </Badge>
-              <Badge variant="secondary" className="capitalize">
-                {activeUser.status} Account
-              </Badge>
-            </div>
-
+        {/* Account Header */}
+        <div className="flex flex-col gap-4 border-b border-border/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               My Account
             </h1>
 
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Signed in as{" "}
+            <p className="text-sm text-muted-foreground">
               {fullName ? (
                 <>
                   <span className="font-medium text-foreground">
                     {fullName}
                   </span>{" "}
-                  <span className="text-muted-foreground/80">
-                    ({activeUser.email})
-                  </span>
+                  <span>({activeUser.email})</span>
                 </>
               ) : (
                 <span className="font-medium text-foreground">
@@ -299,16 +281,18 @@ export function AccountDashboard({
             </p>
           </div>
 
-          <Link
-            href={localizePath("/products", country)}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "default" }),
-              "min-h-11 self-start sm:self-auto"
-            )}
+          <Button
+            type="button"
+            variant="outline"
+            size="default"
+            isLoading={isLoggingOut}
+            disabled={isLoggingOutAll}
+            onClick={() => void handleSignOut()}
+            className="min-h-10 gap-2 self-start sm:self-auto"
           >
-            <span>Explore Collection</span>
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
+            <LogOut aria-hidden="true" className="size-4" />
+            <span>Sign Out</span>
+          </Button>
         </div>
 
         {/* Account Section Tabs */}
@@ -332,21 +316,15 @@ export function AccountDashboard({
                 badge: null,
               },
               {
-                id: "reviews" as const,
-                label: "My Reviews",
-                icon: Star,
-                badge: null,
-              },
-              {
                 id: "addresses" as const,
                 label: "Address Book",
                 icon: MapPin,
                 badge: addressCount > 0 ? String(addressCount) : null,
               },
               {
-                id: "security" as const,
-                label: "Sessions & Security",
-                icon: ShieldCheck,
+                id: "reviews" as const,
+                label: "My Reviews",
+                icon: Star,
                 badge: null,
               },
             ]
@@ -397,8 +375,9 @@ export function AccountDashboard({
             <ProfileFormCard
               key={`${activeUser.id}:${activeUser.fullName ?? ""}:${activeUser.phone ?? ""}`}
               user={activeUser}
-              defaultAddress={defaultAddress}
-              onManageAddresses={() => handleSelectTab("addresses")}
+              onSignOutAll={handleSignOutAll}
+              isLoggingOut={isLoggingOut}
+              isLoggingOutAll={isLoggingOutAll}
             />
           </div>
         ) : null}
@@ -413,16 +392,6 @@ export function AccountDashboard({
           </div>
         ) : null}
 
-        {activeTab === "reviews" ? (
-          <div
-            role="tabpanel"
-            id="account-panel-reviews"
-            aria-labelledby="account-tab-reviews"
-          >
-            <MyReviewsSection country={country} />
-          </div>
-        ) : null}
-
         {activeTab === "addresses" ? (
           <div
             role="tabpanel"
@@ -433,112 +402,13 @@ export function AccountDashboard({
           </div>
         ) : null}
 
-        {activeTab === "security" ? (
+        {activeTab === "reviews" ? (
           <div
             role="tabpanel"
-            id="account-panel-security"
-            aria-labelledby="account-tab-security"
-            className="max-w-2xl"
+            id="account-panel-reviews"
+            aria-labelledby="account-tab-reviews"
           >
-            <section
-              aria-labelledby="account-security-heading"
-              className="flex flex-col justify-between space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-7"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center gap-2.5 border-b border-border/75 pb-4">
-                  <ShieldCheck
-                    aria-hidden="true"
-                    className="size-5 text-accent"
-                  />
-                  <h2
-                    id="account-security-heading"
-                    className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
-                  >
-                    Sessions &amp; Security
-                  </h2>
-                </div>
-
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Your session uses encrypted, HTTP-only authentication cookies
-                  with automatic token rotation. Sign out below on shared
-                  devices or revoke every active session at once.
-                </p>
-
-                <div className="space-y-3 pt-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="lg"
-                    isLoading={isLoggingOut}
-                    disabled={isLoggingOutAll}
-                    onClick={() => void handleSignOut()}
-                    className="h-11 w-full gap-2 sm:w-auto sm:min-w-52"
-                  >
-                    <LogOut aria-hidden="true" className="size-4" />
-                    <span>Sign Out</span>
-                  </Button>
-
-                  <div>
-                    {!confirmLogoutAll ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        disabled={isLoggingOut || isLoggingOutAll}
-                        onClick={() => setConfirmLogoutAll(true)}
-                        className="h-11 w-full gap-2 sm:w-auto sm:min-w-52"
-                      >
-                        <ShieldAlert aria-hidden="true" className="size-4" />
-                        <span>Sign Out From All Devices</span>
-                      </Button>
-                    ) : (
-                      <div
-                        role="region"
-                        aria-label="Confirm sign out from all devices"
-                        className="space-y-3 rounded-xl border border-destructive/30 bg-destructive-soft/60 p-4"
-                      >
-                        <p className="text-xs font-medium leading-relaxed text-foreground">
-                          This will end your active session across all browsers
-                          and devices immediately. Continue?
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            isLoading={isLoggingOutAll}
-                            onClick={() => void handleSignOutAll()}
-                            className="min-h-10 flex-1"
-                          >
-                            Confirm Sign Out All
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isLoggingOutAll}
-                            onClick={() => setConfirmLogoutAll(false)}
-                            className="min-h-10"
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-border/75 pt-4 text-xs leading-relaxed text-muted-foreground">
-                Support inquiries:{" "}
-                <a
-                  href={`mailto:${siteConfig.supportEmail}`}
-                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
-                >
-                  {siteConfig.supportEmail}
-                </a>
-              </div>
-            </section>
+            <MyReviewsSection country={country} />
           </div>
         ) : null}
       </div>

@@ -54,12 +54,22 @@ export function AddressBookSection({
     [addressesQuery.data]
   );
 
+  const hasInAddresses = useMemo(
+    () => allAddresses.some((addr) => addr.country === "IN"),
+    [allAddresses]
+  );
+  const hasUsAddresses = useMemo(
+    () => allAddresses.some((addr) => addr.country === "US"),
+    [allAddresses]
+  );
+  const showCountryFilters = hasInAddresses && hasUsAddresses;
+
   const filteredAddresses = useMemo(() => {
-    if (filter === "ALL") {
+    if (filter === "ALL" || !showCountryFilters) {
       return allAddresses;
     }
     return allAddresses.filter((addr) => addr.country === filter);
-  }, [allAddresses, filter]);
+  }, [allAddresses, filter, showCountryFilters]);
 
   const atAddressLimit = allAddresses.length >= MAX_ADDRESSES_PER_USER;
 
@@ -148,8 +158,8 @@ export function AddressBookSection({
           </Button>
         </div>
 
-        {/* Country Filter Pills (shown when customer has at least 1 address) */}
-        {allAddresses.length > 0 ? (
+        {/* Country Filter Pills (shown only when saved addresses span both countries) */}
+        {showCountryFilters ? (
           <div
             role="group"
             aria-label="Filter saved addresses by country"

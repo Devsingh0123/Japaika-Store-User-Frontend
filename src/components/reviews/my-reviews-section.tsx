@@ -119,27 +119,29 @@ export function MyReviewsSection({ country }: MyReviewsSectionProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STATUS_FILTERS.map((filter) => {
-            const isSelected = statusFilter === filter.value;
-            return (
-              <Button
-                key={filter.label}
-                type="button"
-                variant={isSelected ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setStatusFilter(filter.value);
-                  setPage(1);
-                  setEditingReviewId(null);
-                }}
-                className="min-h-9 rounded-full text-xs"
-              >
-                {filter.label}
-              </Button>
-            );
-          })}
-        </div>
+        {statusFilter !== undefined || items.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STATUS_FILTERS.map((filter) => {
+              const isSelected = statusFilter === filter.value;
+              return (
+                <Button
+                  key={filter.label}
+                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    setStatusFilter(filter.value);
+                    setPage(1);
+                    setEditingReviewId(null);
+                  }}
+                  className="min-h-9 rounded-full text-xs"
+                >
+                  {filter.label}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {feedback ? <StatusBanner variant="success">{feedback}</StatusBanner> : null}

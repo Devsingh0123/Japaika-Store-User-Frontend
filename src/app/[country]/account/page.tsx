@@ -21,12 +21,7 @@ interface AccountPageProps {
 }
 
 function parseAccountTab(raw: string | null): AccountTab {
-  if (
-    raw === "orders" ||
-    raw === "reviews" ||
-    raw === "addresses" ||
-    raw === "security"
-  ) {
+  if (raw === "orders" || raw === "reviews" || raw === "addresses") {
     return raw;
   }
   return "profile";

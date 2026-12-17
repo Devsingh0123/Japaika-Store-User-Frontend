@@ -2,39 +2,35 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  ArrowRight,
   CheckCircle2,
   Mail,
-  MapPin,
   Phone,
   Save,
+  ShieldAlert,
   User,
 } from "lucide-react";
-import { formatAuthTimestamp } from "@/lib/auth-helpers";
 import {
-  formatAddressRegionLine,
-  getAddressLabelDisplay,
   parseFormApiError,
   validateProfileForm,
 } from "@/lib/profile-helpers";
 import { useUpdateProfileMutation } from "@/hooks/use-profile";
 import type { CustomerUser } from "@/types/auth";
-import type { CustomerAddress } from "@/types/profile";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBanner } from "@/components/ui/status-banner";
 
 export interface ProfileFormCardProps {
   user: CustomerUser;
-  defaultAddress: CustomerAddress | null;
-  onManageAddresses: () => void;
+  onSignOutAll: () => Promise<boolean>;
+  isLoggingOut: boolean;
+  isLoggingOutAll: boolean;
 }
 
 export function ProfileFormCard({
   user,
-  defaultAddress,
-  onManageAddresses,
+  onSignOutAll,
+  isLoggingOut,
+  isLoggingOutAll,
 }: ProfileFormCardProps) {
   const initialFullName = user.fullName ?? "";
   const initialPhone = user.phone ?? "";
@@ -44,6 +40,7 @@ export function ProfileFormCard({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
 
   const updateProfileMutation = useUpdateProfileMutation();
 
@@ -95,11 +92,8 @@ export function ProfileFormCard({
     }
   };
 
-  const memberSince = formatAuthTimestamp(user.createdAt);
-  const lastLogin = formatAuthTimestamp(user.lastLoginAt);
-
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
       {/* Editable Profile Card */}
       <section
         aria-labelledby="profile-form-heading"
@@ -160,10 +154,6 @@ export function ProfileFormCard({
                 className="h-12 bg-surface-subtle/75 pl-10 text-muted-foreground"
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              Your email is used for passwordless OTP sign-in and cannot be
-              changed directly here.
-            </p>
           </div>
 
           {/* Full Name */}
@@ -235,9 +225,7 @@ export function ProfileFormCard({
                 disabled={updateProfileMutation.isPending}
                 aria-invalid={Boolean(fieldErrors.phone) || undefined}
                 aria-describedby={
-                  fieldErrors.phone
-                    ? "profile-phone-error"
-                    : "profile-phone-hint"
+                  fieldErrors.phone ? "profile-phone-error" : undefined
                 }
                 onChange={(event) => {
                   setPhone(event.target.value);
@@ -257,15 +245,7 @@ export function ProfileFormCard({
               >
                 {fieldErrors.phone}
               </p>
-            ) : (
-              <p
-                id="profile-phone-hint"
-                className="text-xs text-muted-foreground"
-              >
-                Include 10 to 15 digits. Leave blank and save to remove your
-                saved phone number.
-              </p>
-            )}
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -296,102 +276,77 @@ export function ProfileFormCard({
         </form>
       </section>
 
-      {/* Right Column: Default Address Summary & Account Metadata */}
-      <div className="space-y-6 lg:col-span-5">
+      {/* Right Column: Account Session */}
+      <div className="lg:col-span-5">
         <section
-          aria-labelledby="default-address-summary-heading"
+          aria-labelledby="account-session-heading"
           className="space-y-4 rounded-2xl border border-border bg-card p-6 sm:p-7"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border/75 pb-4">
-            <div className="flex items-center gap-2.5">
-              <MapPin aria-hidden="true" className="size-5 text-accent" />
-              <h2
-                id="default-address-summary-heading"
-                className="text-lg font-semibold tracking-tight text-foreground sm:text-xl"
-              >
-                Default Address
-              </h2>
-            </div>
-            {defaultAddress ? (
-              <Badge variant="success">Default</Badge>
-            ) : null}
+          <div className="space-y-1">
+            <h2
+              id="account-session-heading"
+              className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
+            >
+              Account Session
+            </h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Signed in on a shared device? End your session across all browsers
+              and devices at once.
+            </p>
           </div>
 
-          {defaultAddress ? (
-            <div className="space-y-2 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">
-                  {getAddressLabelDisplay(defaultAddress.label)}
-                </Badge>
-                <Badge variant="outline">{defaultAddress.country}</Badge>
-              </div>
-              <p className="pt-1 font-semibold text-foreground">
-                {defaultAddress.fullName}
-              </p>
-              <p className="leading-relaxed text-muted-foreground">
-                {defaultAddress.addressLine1}
-                {defaultAddress.addressLine2
-                  ? `, ${defaultAddress.addressLine2}`
-                  : ""}
-              </p>
-              {defaultAddress.landmark ? (
-                <p className="text-xs text-muted-foreground">
-                  Landmark: {defaultAddress.landmark}
-                </p>
-              ) : null}
-              <p className="text-foreground">
-                {formatAddressRegionLine(defaultAddress)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Phone: {defaultAddress.phone}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              You have not saved a shipping address yet. Save an address with
-              PIN or ZIP auto-fill for faster future checkout.
-            </p>
-          )}
-
-          <div className="pt-2">
+          {!confirmLogoutAll ? (
             <Button
               type="button"
               variant="outline"
               size="default"
-              onClick={onManageAddresses}
+              disabled={isLoggingOut || isLoggingOutAll}
+              onClick={() => setConfirmLogoutAll(true)}
               className="min-h-11 w-full gap-2"
             >
-              <span>
-                {defaultAddress ? "Manage Address Book" : "Add Shipping Address"}
-              </span>
-              <ArrowRight aria-hidden="true" className="size-4" />
+              <ShieldAlert aria-hidden="true" className="size-4" />
+              <span>Sign Out From All Devices</span>
             </Button>
-          </div>
+          ) : (
+            <div
+              role="region"
+              aria-label="Confirm sign out from all devices"
+              className="space-y-3 rounded-xl border border-destructive/30 bg-destructive-soft/60 p-4"
+            >
+              <p className="text-xs font-medium leading-relaxed text-foreground">
+                This will sign you out on all browsers and devices immediately.
+                Continue?
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  isLoading={isLoggingOutAll}
+                  onClick={async () => {
+                    const ok = await onSignOutAll();
+                    if (!ok) {
+                      setConfirmLogoutAll(false);
+                    }
+                  }}
+                  className="min-h-10 flex-1"
+                >
+                  Confirm
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoggingOutAll}
+                  onClick={() => setConfirmLogoutAll(false)}
+                  className="min-h-10"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
-
-        {/* Account Timeline Metadata */}
-        {memberSince || lastLogin ? (
-          <section className="rounded-2xl border border-border bg-surface-subtle/50 p-5">
-            <dl className="space-y-3 text-xs">
-              {memberSince ? (
-                <div className="flex items-center justify-between gap-4">
-                  <dt className="font-medium text-muted-foreground">
-                    Member Since
-                  </dt>
-                  <dd className="font-medium text-foreground">{memberSince}</dd>
-                </div>
-              ) : null}
-              {lastLogin ? (
-                <div className="flex items-center justify-between gap-4">
-                  <dt className="font-medium text-muted-foreground">
-                    Last Sign-In
-                  </dt>
-                  <dd className="font-medium text-foreground">{lastLogin}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </section>
-        ) : null}
       </div>
     </div>
   );
