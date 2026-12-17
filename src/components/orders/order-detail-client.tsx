@@ -12,13 +12,11 @@ import {
   Copy,
   ExternalLink,
   FileDown,
-  FileText,
   Loader2,
   Lock,
   MapPin,
   Package,
   Pencil,
-  Printer,
   RefreshCw,
   ShoppingBag,
   Star,
@@ -42,7 +40,6 @@ import { formatPrice } from "@/lib/format";
 import { isNextOptimizedImageUrl } from "@/lib/homepage";
 import { localizePath, type MarketCountry } from "@/lib/market";
 import { openRazorpayCheckout } from "@/lib/razorpay";
-import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { useAuthSession } from "@/hooks/use-auth";
 import {
@@ -59,7 +56,6 @@ import {
 } from "@/hooks/use-reviews";
 import type { CustomerUser } from "@/types/auth";
 import type { CustomerOwnReview, ReviewFormSubmitValues } from "@/types/review";
-import { OrderInvoiceModal } from "@/components/orders/order-invoice-modal";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -211,7 +207,6 @@ export function OrderDetailClient({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isPaymentBusy, setIsPaymentBusy] = useState(false);
-  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [reviewTarget, setReviewTarget] = useState<{
@@ -456,16 +451,17 @@ export function OrderDetailClient({
     order.tracking.trackingUrl
   );
 
+  const showPaymentBadge = !(
+    order.status === "pending_payment" && order.paymentStatus === "pending"
+  );
+
   async function handleDownloadInvoicePdf() {
     if (!order || downloadInvoicePdfMutation.isPending) {
       return;
     }
     setActionError(null);
     try {
-      await downloadInvoicePdfMutation.mutateAsync({
-        orderNumber: order.orderNumber,
-        disposition: "attachment",
-      });
+      await downloadInvoicePdfMutation.mutateAsync(order.orderNumber);
     } catch (error) {
       setActionError(parseCheckoutError(error, order.currency).message);
     }
@@ -474,8 +470,8 @@ export function OrderDetailClient({
   return (
     <Container className="py-8 sm:py-12">
       <div className="space-y-6">
-        {/* Top Navigation, Invoice & Print */}
-        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        {/* Top Navigation & Invoice Download */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href={localizePath("/account?tab=orders", country)}
             className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:text-accent hover:underline"
@@ -484,51 +480,26 @@ export function OrderDetailClient({
             <span>Back to My Orders</span>
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {invoiceAvailable ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsInvoiceModalOpen(true)}
-                  className="min-h-10 gap-1.5 text-xs font-semibold"
-                >
-                  <FileText aria-hidden="true" className="size-3.5" />
-                  <span>View Invoice</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  disabled={downloadInvoicePdfMutation.isPending}
-                  onClick={() => void handleDownloadInvoicePdf()}
-                  className="min-h-10 gap-1.5 text-xs font-semibold"
-                >
-                  {downloadInvoicePdfMutation.isPending ? (
-                    <Loader2
-                      aria-hidden="true"
-                      className="size-3.5 animate-spin"
-                    />
-                  ) : (
-                    <FileDown aria-hidden="true" className="size-3.5" />
-                  )}
-                  <span>Download PDF</span>
-                </Button>
-              </>
-            ) : null}
-
+          {invoiceAvailable ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => window.print()}
-              className="min-h-10 gap-1.5 text-xs"
+              disabled={downloadInvoicePdfMutation.isPending}
+              onClick={() => void handleDownloadInvoicePdf()}
+              className="min-h-10 gap-1.5 text-xs font-semibold"
             >
-              <Printer aria-hidden="true" className="size-3.5" />
-              <span>Print Receipt</span>
+              {downloadInvoicePdfMutation.isPending ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin"
+                />
+              ) : (
+                <FileDown aria-hidden="true" className="size-3.5" />
+              )}
+              <span>Download Invoice</span>
             </Button>
-          </div>
+          ) : null}
         </div>
 
         {/* Order Status Header */}
@@ -536,78 +507,72 @@ export function OrderDetailClient({
           aria-live="polite"
           className="rounded-2xl border border-border bg-card p-6 sm:p-8"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-3.5">
-              <div
-                className={cn(
-                  "flex size-11 shrink-0 items-center justify-center rounded-full",
-                  order.status === "pending_payment"
-                    ? "bg-warning-soft text-warning"
-                    : order.status === "cancelled"
-                      ? "bg-destructive-soft text-destructive"
-                      : "bg-accent-soft text-accent"
-                )}
-              >
-                {order.status === "pending_payment" ? (
-                  <AlertTriangle aria-hidden="true" className="size-5" />
-                ) : order.status === "cancelled" ? (
-                  <XCircle aria-hidden="true" className="size-5" />
-                ) : (
-                  <Package aria-hidden="true" className="size-5" />
-                )}
-              </div>
+          <div className="flex items-start gap-3.5">
+            <div
+              className={cn(
+                "flex size-11 shrink-0 items-center justify-center rounded-full",
+                order.status === "pending_payment"
+                  ? "bg-warning-soft text-warning"
+                  : order.status === "cancelled"
+                    ? "bg-destructive-soft text-destructive"
+                    : "bg-accent-soft text-accent"
+              )}
+            >
+              {order.status === "pending_payment" ? (
+                <AlertTriangle aria-hidden="true" className="size-5" />
+              ) : order.status === "cancelled" ? (
+                <XCircle aria-hidden="true" className="size-5" />
+              ) : (
+                <Package aria-hidden="true" className="size-5" />
+              )}
+            </div>
 
-              <div className="space-y-1.5">
-                <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                  Order {order.orderNumber}
-                </h1>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-semibold text-foreground select-all">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  Order{" "}
+                  <span className="font-mono select-all">
                     {order.orderNumber}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyOrderNumber()}
-                    aria-label="Copy order number"
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground print:hidden"
-                  >
-                    {copied ? (
-                      <>
-                        <Check
-                          aria-hidden="true"
-                          className="size-3 text-success"
-                        />
-                        <span className="text-success">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy aria-hidden="true" className="size-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                  <Badge variant={orderStatusMeta.variant}>
-                    {orderStatusMeta.label}
-                  </Badge>
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyOrderNumber()}
+                  aria-label="Copy order number"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {copied ? (
+                    <>
+                      <Check
+                        aria-hidden="true"
+                        className="size-3 text-success"
+                      />
+                      <span className="text-success">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy aria-hidden="true" className="size-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={orderStatusMeta.variant}>
+                  {orderStatusMeta.label}
+                </Badge>
+                {showPaymentBadge ? (
                   <Badge variant={paymentStatusMeta.variant}>
                     {paymentStatusMeta.label}
                   </Badge>
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  {order.createdAt
-                    ? `Placed on ${formatOrderDate(order.createdAt)} · ${order.country} (${order.currency})`
-                    : `${order.country} (${order.currency})`}
-                </p>
+                ) : null}
+                {order.createdAt ? (
+                  <span className="text-xs text-muted-foreground">
+                    Placed on {formatOrderDate(order.createdAt)}
+                  </span>
+                ) : null}
               </div>
-            </div>
-
-            <div className="text-left sm:text-right">
-              <p className="text-xs text-muted-foreground">Grand Total</p>
-              <p className="text-2xl font-semibold text-foreground tabular-nums">
-                {formatPrice(order.pricing.grandTotalAmount, order.currency)}
-              </p>
             </div>
           </div>
 
@@ -626,7 +591,7 @@ export function OrderDetailClient({
 
           {/* Pending Payment Recovery Actions */}
           {retryAllowed ? (
-            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border/70 pt-5 print:hidden">
+            <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border/70 pt-5">
               <Button
                 type="button"
                 size="lg"
@@ -749,11 +714,11 @@ export function OrderDetailClient({
                                 {variantLabel}
                               </p>
                             ) : null}
-                            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                              SKU: {item.sku} · Qty {item.quantity}
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              Qty {item.quantity}
                             </p>
                             {isDeliveredOrder && item.productSlug ? (
-                              <div className="mt-2 flex flex-wrap items-center gap-2 print:hidden">
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
                                 {existingReview && reviewStatusMeta ? (
                                   <>
                                     <Badge variant={reviewStatusMeta.variant}>
@@ -914,50 +879,6 @@ export function OrderDetailClient({
                 ) : null}
               </StatusBanner>
             ) : null}
-
-            {/* What Happens Next (for active/confirmed orders) */}
-            {order.status !== "cancelled" && order.status !== "delivered" ? (
-              <section
-                aria-labelledby="order-next-steps-heading"
-                className="rounded-2xl border border-border bg-surface-subtle/50 p-5 sm:p-6"
-              >
-                <h2
-                  id="order-next-steps-heading"
-                  className="text-base font-semibold tracking-tight text-foreground sm:text-lg"
-                >
-                  What Happens Next
-                </h2>
-                <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted-foreground">
-                  <li>
-                    <span className="font-semibold text-foreground">
-                      1. Quality Check & Packing:
-                    </span>{" "}
-                    Our team inspects and carefully packs each piece with any
-                    included certificates.
-                  </li>
-                  <li>
-                    <span className="font-semibold text-foreground">
-                      2. Dispatch & Tracking:
-                    </span>{" "}
-                    Once shipped, courier and AWB tracking details will appear
-                    right on this page and in your email.
-                  </li>
-                  <li>
-                    <span className="font-semibold text-foreground">
-                      3. Support Anytime:
-                    </span>{" "}
-                    Questions about this order? Email{" "}
-                    <a
-                      href={`mailto:${siteConfig.supportEmail}?subject=${encodeURIComponent(`Order ${order.orderNumber}`)}`}
-                      className="font-medium text-primary underline underline-offset-2 hover:text-accent"
-                    >
-                      {siteConfig.supportEmail}
-                    </a>{" "}
-                    with your order number.
-                  </li>
-                </ol>
-              </section>
-            ) : null}
           </div>
 
           {/* Right Column: Pricing Summary, Address, Payment, Self-Cancel */}
@@ -1031,29 +952,12 @@ export function OrderDetailClient({
 
               <div className="flex items-baseline justify-between gap-4 tabular-nums">
                 <span className="text-base font-semibold text-foreground">
-                  Grand Total
+                  Total
                 </span>
                 <span className="text-xl font-semibold text-foreground">
                   {formatPrice(order.pricing.grandTotalAmount, order.currency)}
                 </span>
               </div>
-
-              {order.payment.razorpayPaymentId ? (
-                <p className="mt-3 border-t border-border/70 pt-3 font-mono text-[11px] text-muted-foreground">
-                  Payment ID: {order.payment.razorpayPaymentId}
-                </p>
-              ) : null}
-
-              {order.invoice?.invoiceNumber ? (
-                <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
-                  Invoice: {order.invoice.invoiceNumber}
-                </p>
-              ) : !invoiceAvailable ? (
-                <p className="mt-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-                  Your official invoice will be issued automatically once
-                  payment is confirmed.
-                </p>
-              ) : null}
             </div>
 
             {/* Shipping Address Snapshot */}
@@ -1110,7 +1014,7 @@ export function OrderDetailClient({
 
             {/* Pre-Shipment Self-Cancellation */}
             {cancelAllowed ? (
-              <div className="rounded-2xl border border-border bg-card p-5 print:hidden">
+              <div className="rounded-2xl border border-border bg-card p-5">
                 {!showCancelForm ? (
                   <div className="space-y-2.5">
                     <p className="text-xs text-muted-foreground">
@@ -1178,29 +1082,9 @@ export function OrderDetailClient({
                 )}
               </div>
             ) : null}
-
-            {/* Primary Post-Purchase CTA */}
-            <Link
-              href={localizePath("/products", country)}
-              className={cn(
-                buttonVariants({ variant: "default", size: "lg" }),
-                "h-12 w-full gap-2 text-sm font-semibold print:hidden"
-              )}
-            >
-              <span>Continue Shopping</span>
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
           </aside>
         </div>
       </div>
-
-      {invoiceAvailable ? (
-        <OrderInvoiceModal
-          isOpen={isInvoiceModalOpen}
-          orderNumber={order.orderNumber}
-          onClose={() => setIsInvoiceModalOpen(false)}
-        />
-      ) : null}
 
       <Dialog
         open={Boolean(reviewTarget)}

@@ -58,10 +58,7 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
     setInvoiceError(null);
     setDownloadingOrderNumber(orderNumber);
     try {
-      await downloadInvoicePdfMutation.mutateAsync({
-        orderNumber,
-        disposition: "attachment",
-      });
+      await downloadInvoicePdfMutation.mutateAsync(orderNumber);
     } catch (error) {
       setInvoiceError(parseCheckoutError(error).message);
     } finally {
@@ -171,6 +168,10 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
           {orders.map((order) => {
             const statusMeta = getOrderStatusMeta(order.status);
             const paymentMeta = getPaymentStatusMeta(order.paymentStatus);
+            const showPaymentBadge = !(
+              order.status === "pending_payment" &&
+              order.paymentStatus === "pending"
+            );
             const detailHref = localizePath(
               `/orders/${encodeURIComponent(order.orderNumber)}`,
               country
@@ -193,20 +194,18 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
                       <Badge variant={statusMeta.variant}>
                         {statusMeta.label}
                       </Badge>
-                      <Badge variant={paymentMeta.variant}>
-                        {paymentMeta.label}
-                      </Badge>
+                      {showPaymentBadge ? (
+                        <Badge variant={paymentMeta.variant}>
+                          {paymentMeta.label}
+                        </Badge>
+                      ) : null}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {order.createdAt
                         ? `Placed ${formatOrderDate(order.createdAt)} · `
                         : ""}
                       {order.itemCount}{" "}
-                      {order.itemCount === 1 ? "item" : "items"} ·{" "}
-                      {order.country} ({order.currency})
-                      {order.invoice?.invoiceNumber
-                        ? ` · Invoice ${order.invoice.invoiceNumber}`
-                        : ""}
+                      {order.itemCount === 1 ? "item" : "items"}
                     </p>
                   </div>
 
@@ -281,7 +280,7 @@ export function OrderHistorySection({ country }: OrderHistorySectionProps) {
                         ) : (
                           <FileDown aria-hidden="true" className="size-3.5" />
                         )}
-                        <span>Invoice PDF</span>
+                        <span>Download Invoice</span>
                       </Button>
                     ) : null}
 

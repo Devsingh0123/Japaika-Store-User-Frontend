@@ -18,7 +18,6 @@ import type {
   CreateCheckoutOrderPayload,
   CreateCheckoutOrderResponse,
   OrderDetailResponse,
-  OrderInvoiceResponse,
   OrderListQueryParams,
   OrderListResponse,
   ShippingConfigResponse,
@@ -105,22 +104,11 @@ export const checkoutApi = {
     );
   },
 
-  getOrderInvoice(
-    orderNumber: string,
-    signal?: AbortSignal
-  ): Promise<OrderInvoiceResponse> {
-    return apiGet<OrderInvoiceResponse>(
-      `/orders/${encodeURIComponent(orderNumber.trim().toUpperCase())}/invoice`,
-      { signal }
-    );
-  },
-
   async fetchOrderInvoicePdf(
-    orderNumber: string,
-    disposition: "attachment" | "inline" = "attachment"
+    orderNumber: string
   ): Promise<DownloadedInvoicePdf> {
     const normalized = orderNumber.trim().toUpperCase();
-    const query = buildQueryString({ disposition });
+    const query = buildQueryString({ disposition: "attachment" });
 
     try {
       const response = await apiClient.get<Blob>(

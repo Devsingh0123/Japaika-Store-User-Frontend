@@ -6,8 +6,6 @@ import {
   type MarketCurrency,
 } from "./market";
 import type {
-  InvoiceStatus,
-  InvoiceType,
   OrderDetail,
   OrderStatus,
   PaymentStatus,
@@ -177,32 +175,6 @@ export function isOrderInvoiceAvailable(order: {
     order.paymentStatus === "refund_pending" ||
     order.paymentStatus === "refunded"
   );
-}
-
-export function getInvoiceTypeLabel(invoiceType: InvoiceType): string {
-  switch (invoiceType) {
-    case "TAX_INVOICE":
-      return "Tax Invoice";
-    case "BILL_OF_SUPPLY":
-      return "Bill of Supply";
-    case "EXPORT_INVOICE":
-      return "Export Commercial Invoice";
-    default:
-      return "Invoice";
-  }
-}
-
-export function getInvoiceStatusMeta(status: InvoiceStatus): StatusDisplayMeta {
-  switch (status) {
-    case "issued":
-      return { label: "Issued", variant: "success" };
-    case "cancelled":
-      return { label: "Cancelled", variant: "destructive" };
-    case "refunded":
-      return { label: "Refunded", variant: "secondary" };
-    default:
-      return { label: status, variant: "outline" };
-  }
 }
 
 export function sanitizeInvoiceFilename(identifier: string): string {

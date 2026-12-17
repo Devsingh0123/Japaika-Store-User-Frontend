@@ -11,8 +11,6 @@ const {
   extractFilenameFromContentDisposition,
   formatDeliveryEstimate,
   formatOrderDate,
-  getInvoiceStatusMeta,
-  getInvoiceTypeLabel,
   getOrderStatusMeta,
   getPaymentStatusMeta,
   isOrderInvoiceAvailable,
@@ -248,18 +246,7 @@ describe("invoice helpers", () => {
     );
   });
 
-  it("formats invoice types, statuses, and PDF filenames cleanly", () => {
-    assert.equal(getInvoiceTypeLabel("TAX_INVOICE"), "Tax Invoice");
-    assert.equal(getInvoiceTypeLabel("BILL_OF_SUPPLY"), "Bill of Supply");
-    assert.equal(
-      getInvoiceTypeLabel("EXPORT_INVOICE"),
-      "Export Commercial Invoice"
-    );
-
-    assert.equal(getInvoiceStatusMeta("issued").variant, "success");
-    assert.equal(getInvoiceStatusMeta("cancelled").variant, "destructive");
-    assert.equal(getInvoiceStatusMeta("refunded").variant, "secondary");
-
+  it("formats PDF filenames cleanly", () => {
     assert.equal(sanitizeInvoiceFilename("JPK/26-27/00001"), "JPK-26-27-00001.pdf");
     assert.equal(
       extractFilenameFromContentDisposition(
