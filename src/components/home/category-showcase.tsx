@@ -279,12 +279,17 @@ export function CategoryShowcaseSkeleton() {
           <Skeleton className="h-9 w-52" />
           <Skeleton className="h-4 w-16" />
         </div>
-        <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:mt-9 lg:grid-cols-3">
+      </Container>
+      <div className="mt-7 lg:mt-9">
+        <div className="mx-auto flex w-full max-w-[1440px] gap-4 overflow-hidden px-4 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-6 lg:grid-cols-3 lg:px-10">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="aspect-square w-full rounded-2xl" />
+            <Skeleton
+              key={index}
+              className="aspect-square w-[76%] shrink-0 rounded-2xl sm:w-full sm:shrink"
+            />
           ))}
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

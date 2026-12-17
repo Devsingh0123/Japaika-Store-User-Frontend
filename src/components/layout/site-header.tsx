@@ -21,16 +21,25 @@ export function HeaderSkeleton() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/95">
       <Container>
         <div className="flex h-16 items-center justify-between gap-4 lg:h-[72px]">
-          <Skeleton className="h-9 w-36" />
-          <div className="hidden items-center gap-4 lg:flex">
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="size-9 rounded-lg lg:hidden" />
+            <Skeleton className="size-9 rounded-full" />
+            <Skeleton className="h-5 w-24" />
+          </div>
+
+          <div className="hidden items-center gap-6 lg:flex">
             <Skeleton className="h-4 w-16" />
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-4 w-24" />
             <Skeleton className="h-4 w-20" />
           </div>
+
           <div className="flex items-center gap-2">
-            <Skeleton className="size-10 rounded-lg" />
-            <Skeleton className="size-10 rounded-lg" />
+            <Skeleton className="hidden h-8 w-16 rounded-full sm:block" />
+            <Skeleton className="size-9 rounded-full" />
+            <Skeleton className="size-9 rounded-full" />
+            <Skeleton className="size-9 rounded-full" />
+            <Skeleton className="size-9 rounded-full" />
           </div>
         </div>
       </Container>

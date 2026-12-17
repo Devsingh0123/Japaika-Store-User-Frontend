@@ -273,30 +273,28 @@ export async function HeroSection({
 
 export function HeroSkeleton() {
   return (
-    <section
-      aria-busy="true"
-      aria-label="Loading storefront hero"
-      className="border-b border-border bg-background"
-    >
-      <Container className="py-12 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-6 lg:col-span-7">
-            <Skeleton className="h-7 w-44 rounded-full" />
+    <div aria-busy="true" aria-label="Loading storefront hero">
+      <section className="relative overflow-hidden bg-primary text-primary-foreground">
+        <Container className="flex min-h-[500px] flex-col justify-end pt-12 pb-14 sm:min-h-[540px] sm:pt-16 sm:pb-16 lg:min-h-[600px] lg:justify-center lg:py-20">
+          <div className="max-w-2xl space-y-5">
+            <Skeleton className="h-7 w-40 rounded-full bg-primary-foreground/15" />
             <div className="space-y-3">
-              <Skeleton className="h-12 w-full max-w-xl" />
-              <Skeleton className="h-12 w-4/5 max-w-md" />
+              <Skeleton className="h-11 w-full max-w-xl bg-primary-foreground/15 sm:h-14" />
+              <Skeleton className="h-11 w-4/5 max-w-md bg-primary-foreground/15 sm:h-14" />
             </div>
-            <Skeleton className="h-16 w-full max-w-lg" />
-            <div className="flex gap-3">
-              <Skeleton className="h-12 w-44 rounded-lg" />
-              <Skeleton className="h-12 w-44 rounded-lg" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-full max-w-lg bg-primary-foreground/12" />
+              <Skeleton className="h-4 w-3/4 max-w-md bg-primary-foreground/12" />
+            </div>
+            <div className="pt-1">
+              <Skeleton className="h-12 w-44 rounded-lg bg-gold/40" />
             </div>
           </div>
-          <div className="lg:col-span-5">
-            <Skeleton className="aspect-[4/4.3] w-full rounded-2xl" />
-          </div>
-        </div>
-      </Container>
-    </section>
+        </Container>
+      </section>
+
+      {/* Collection Marquee Strip Placeholder */}
+      <div className="h-12 w-full border-t border-white/10 bg-primary" />
+    </div>
   );
 }
