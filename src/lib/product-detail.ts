@@ -245,7 +245,7 @@ export function getStockStatusSummary(
     return {
       tone: "out_of_stock",
       label: "Currently Out of Stock",
-      detail: "Unavailable right now — contact our team for restock updates.",
+      detail: "Unavailable right now.",
     };
   }
 
@@ -253,14 +253,14 @@ export function getStockStatusSummary(
     return {
       tone: "low_stock",
       label: `Only ${variant.stockQuantity} left in stock`,
-      detail: "Limited quantity available.",
+      detail: "",
     };
   }
 
   return {
     tone: "in_stock",
     label: "In Stock",
-    detail: "Ready for dispatch inquiry.",
+    detail: "Ready to ship",
   };
 }
 

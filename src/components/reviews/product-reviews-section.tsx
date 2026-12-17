@@ -215,27 +215,12 @@ export function ProductReviewsSection({
         <Container>
           <div className="mx-auto w-full max-w-[1320px] space-y-8">
             {/* Section Header */}
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <h2
-                id="pdp-reviews-heading"
-                className="font-editorial text-2xl tracking-tight text-foreground sm:text-3xl"
-              >
-                Ratings &amp; Reviews
-              </h2>
-
-              {summary.totalReviews > 0 ? (
-                <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3.5 py-1.5 text-xs font-medium text-foreground tabular-nums">
-                  <StarRatingDisplay rating={summary.averageRating} size="xs" />
-                  <span className="font-semibold">
-                    {summary.averageRating.toFixed(1)}
-                  </span>
-                  <span className="text-muted-foreground">
-                    ({summary.totalReviews}{" "}
-                    {summary.totalReviews === 1 ? "review" : "reviews"})
-                  </span>
-                </div>
-              ) : null}
-            </div>
+            <h2
+              id="pdp-reviews-heading"
+              className="font-editorial text-2xl tracking-tight text-foreground sm:text-3xl"
+            >
+              Ratings &amp; Reviews
+            </h2>
 
             {/* Unified 3-Zone Rating Overview & Action Banner */}
             <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-7">

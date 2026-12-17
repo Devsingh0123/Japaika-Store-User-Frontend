@@ -12,7 +12,6 @@ import {
   Minus,
   Plus,
   Share2,
-  ShieldCheck,
   ShoppingBag,
   Zap,
 } from "lucide-react";
@@ -354,9 +353,11 @@ export function ProductPurchasePanel({
               />
               <span>{stock.label}</span>
             </span>
-            <span className="text-xs text-muted-foreground">
-              {stock.detail}
-            </span>
+            {stock.detail ? (
+              <span className="text-xs text-muted-foreground">
+                {stock.detail}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -631,14 +632,7 @@ export function ProductPurchasePanel({
           ) : null}
 
           {/* Quiet Atelier Assurance Strip */}
-          <div className="grid grid-cols-1 gap-2 rounded-xl border border-border/75 bg-surface-subtle/45 px-3.5 py-2.5 text-xs text-muted-foreground sm:grid-cols-3 sm:gap-3">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                aria-hidden="true"
-                className="size-4 shrink-0 text-accent"
-              />
-              <span className="truncate">{pricing.taxLabel}</span>
-            </div>
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-border/75 bg-surface-subtle/45 px-3.5 py-2.5 text-xs text-muted-foreground sm:grid-cols-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <Award
                 aria-hidden="true"
