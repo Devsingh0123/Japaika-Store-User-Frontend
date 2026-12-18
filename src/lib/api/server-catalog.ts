@@ -259,9 +259,9 @@ export async function getStorefrontBanners(
 }
 
 export const getHomepageHeroBanners = cache(async () =>
-  getStorefrontBanners({ placement: "homepage_hero", limit: 6 })
+  getStorefrontBanners({ placement: "homepage_hero", limit: 10 })
 );
 
 export const getHomepagePromoBanners = cache(async () =>
-  getStorefrontBanners({ placement: "homepage_promo", limit: 4 })
+  getStorefrontBanners({ placement: "homepage_promo", limit: 2 })
 );

@@ -34,22 +34,13 @@ export async function StorefrontReviewsSection({
       className="border-t border-border/60 bg-surface-subtle/40 py-14 lg:py-20"
     >
       <Container className="space-y-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <p className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
-              Trusted by Patrons
-            </p>
-            <h2
-              id="home-reviews-heading"
-              className="font-editorial text-2xl tracking-tight text-foreground sm:text-3xl lg:text-[2.25rem]"
-            >
-              Verified Impressions
-            </h2>
-            <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Honest feedback from collectors and seekers who have welcomed
-              Japaika gemstones and sacred pieces into their lives.
-            </p>
-          </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2
+            id="home-reviews-heading"
+            className="font-editorial text-[2rem] leading-[1.08] tracking-[-0.015em] text-foreground sm:text-[2.4rem]"
+          >
+            Customer Reviews
+          </h2>
 
           <div className="flex flex-wrap items-center gap-3">
             {data.summary && data.summary.totalReviews > 0 ? (

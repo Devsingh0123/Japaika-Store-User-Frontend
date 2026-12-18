@@ -16,7 +16,7 @@ export interface FaqAccordionListProps {
   allowMultiple?: boolean;
   defaultOpenFirst?: boolean;
   showCategoryBadge?: boolean;
-  compact?: boolean;
+  preSanitized?: boolean;
   className?: string;
 }
 
@@ -29,7 +29,7 @@ export function FaqAccordionList({
   allowMultiple = false,
   defaultOpenFirst = true,
   showCategoryBadge = false,
-  compact = false,
+  preSanitized = false,
   className,
 }: FaqAccordionListProps) {
   if (items.length === 0) {
@@ -52,7 +52,9 @@ export function FaqAccordionList({
         defaultValue={defaultValue}
       >
         {items.map((item) => {
-          const safeAnswerHtml = prepareFaqAnswerHtml(item.answer);
+          const safeAnswerHtml = preSanitized
+            ? item.answer
+            : prepareFaqAnswerHtml(item.answer);
 
           return (
             <AccordionItem
@@ -60,12 +62,7 @@ export function FaqAccordionList({
               value={item.id}
               className="border-border/80"
             >
-              <AccordionTrigger
-                className={cn(
-                  "min-h-13 cursor-pointer items-center gap-4 text-foreground hover:text-accent hover:no-underline focus-visible:ring-ring/30 [&:hover_[data-slot=accordion-trigger-icon]]:text-accent",
-                  compact ? "py-3.5 text-sm" : "py-4 text-sm sm:text-base"
-                )}
-              >
+              <AccordionTrigger className="min-h-13 cursor-pointer items-center gap-4 py-4 text-sm text-foreground hover:text-accent hover:no-underline focus-visible:ring-ring/30 sm:text-base [&:hover_[data-slot=accordion-trigger-icon]]:text-accent">
                 <span className="flex flex-col items-start gap-1.5 pr-2">
                   {showCategoryBadge && item.category ? (
                     <Badge variant="outline" className="text-[11px]">
@@ -76,12 +73,7 @@ export function FaqAccordionList({
                 </span>
               </AccordionTrigger>
 
-              <AccordionContent
-                className={cn(
-                  "[&_a]:text-accent [&_a]:decoration-accent/45 [&_a]:hover:text-accent [&_a]:hover:decoration-accent [&_p:not(:last-child)]:mb-2.5",
-                  compact ? "pb-3.5" : "pb-5"
-                )}
-              >
+              <AccordionContent className="pb-5 [&_a]:text-accent [&_a]:decoration-accent/45 [&_a]:hover:text-accent [&_a]:hover:decoration-accent [&_p:not(:last-child)]:mb-2.5">
                 <div
                   className="faq-rich-text"
                   dangerouslySetInnerHTML={{ __html: safeAnswerHtml }}

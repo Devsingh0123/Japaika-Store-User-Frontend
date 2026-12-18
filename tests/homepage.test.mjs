@@ -7,9 +7,6 @@ const {
   getProductCardViewModel,
   isNextOptimizedImageUrl,
   resolveSafeCtaHref,
-  selectEditorialSpotlightProduct,
-  selectHomepageProductSets,
-  selectNewArrivalsForHomepage,
 } = await import("../src/lib/homepage.ts");
 
 function makeProduct(id, isFeatured = false) {
@@ -99,48 +96,6 @@ describe("isNextOptimizedImageUrl", () => {
     assert.equal(isNextOptimizedImageUrl("//res.cloudinary.com/demo/a.webp"), false);
     assert.equal(isNextOptimizedImageUrl(""), false);
     assert.equal(isNextOptimizedImageUrl(null), false);
-  });
-});
-
-describe("selectHomepageProductSets", () => {
-  it("handles completely empty catalogs", () => {
-    const result = selectHomepageProductSets([], []);
-    assert.deepEqual(result.primaryProducts, []);
-    assert.equal(result.isUsingNewestFallback, true);
-    assert.deepEqual(result.newArrivals, []);
-    assert.equal(result.spotlightProduct, null);
-  });
-
-  it("falls back to newest items when no products are featured without duplicating into newArrivals", () => {
-    const newest = [makeProduct("p1"), makeProduct("p2")];
-    const result = selectHomepageProductSets([], newest);
-    assert.equal(result.isUsingNewestFallback, true);
-    assert.deepEqual(
-      result.primaryProducts.map((p) => p.id),
-      ["p1", "p2"]
-    );
-    assert.deepEqual(result.newArrivals, []);
-    assert.equal(result.spotlightProduct?.id, "p1");
-  });
-
-  it("deduplicates featured products out of new arrivals on small and large catalogs", () => {
-    const featured = Array.from({ length: 4 }, (_, i) =>
-      makeProduct(`f${i + 1}`, true)
-    );
-    const newest = [
-      makeProduct("f1", true),
-      makeProduct("n1"),
-      makeProduct("f3", true),
-      ...Array.from({ length: 12 }, (_, i) => makeProduct(`n${i + 2}`)),
-    ];
-
-    const result = selectHomepageProductSets(featured, newest);
-    assert.equal(result.isUsingNewestFallback, false);
-    assert.equal(result.primaryProducts.length, 4);
-    assert.equal(result.spotlightProduct?.id, "f1");
-    assert.equal(result.newArrivals.length, 10);
-    assert.ok(!result.newArrivals.some((p) => p.id === "f1" || p.id === "f3"));
-    assert.equal(result.newArrivals[0]?.id, "n1");
   });
 });
 
@@ -311,64 +266,4 @@ describe("getProductCardViewModel", () => {
   });
 });
 
-describe("selectNewArrivalsForHomepage & selectEditorialSpotlightProduct", () => {
-  it("prioritizes distinct new arrivals while preserving visibility on compact catalogs", () => {
-    const featured = [makeProduct("f1", true), makeProduct("f2", true)];
-    const bestSellers = [makeProduct("b1")];
-    const newest = [makeProduct("n1"), makeProduct("f1", true), makeProduct("n2")];
 
-    const distinctSmall = selectNewArrivalsForHomepage(
-      newest,
-      featured,
-      bestSellers,
-      10
-    );
-    assert.deepEqual(
-      distinctSmall.map((p) => p.id),
-      ["n1", "n2", "f1"]
-    );
-
-    const largeNewest = [
-      makeProduct("n1"),
-      makeProduct("n2"),
-      makeProduct("f1", true),
-      makeProduct("n3"),
-      makeProduct("n4"),
-      makeProduct("n5"),
-    ];
-    const distinctLarge = selectNewArrivalsForHomepage(
-      largeNewest,
-      featured,
-      bestSellers,
-      10
-    );
-    assert.deepEqual(
-      distinctLarge.map((p) => p.id),
-      ["n1", "n2", "n3", "n4", "n5"]
-    );
-  });
-
-  it("picks certified in-stock best sellers first for spotlight fallback", () => {
-    const uncertifiedBest = {
-      ...makeProduct("b-uncert"),
-      isBestSeller: true,
-      hasCertificate: false,
-    };
-    const certifiedBest = {
-      ...makeProduct("b-cert"),
-      isBestSeller: true,
-      hasCertificate: true,
-    };
-    const featured = [makeProduct("f1", true)];
-
-    assert.equal(
-      selectEditorialSpotlightProduct(
-        [uncertifiedBest, certifiedBest],
-        featured,
-        []
-      )?.id,
-      "b-cert"
-    );
-    assert.equal(selectEditorialSpotlightProduct([], [], []), null);
-  });
-});

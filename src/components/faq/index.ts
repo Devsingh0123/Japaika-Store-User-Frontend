@@ -7,7 +7,4 @@ export {
   FaqSectionSkeleton,
   type FaqSectionProps,
 } from "@/components/faq/faq-section";
-export {
-  ServerFaqSection,
-  type ServerFaqSectionProps,
-} from "@/components/faq/server-faq-section";
+export { HomeFaqSection } from "@/components/faq/home-faq-section";

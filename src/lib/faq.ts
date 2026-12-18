@@ -8,15 +8,6 @@ export const MAX_FAQ_CATEGORY_LENGTH = 100;
 export const MAX_FAQ_SEARCH_LENGTH = 120;
 export const DEFAULT_FAQ_LIMIT = 50;
 export const MAX_FAQ_LIMIT = 100;
-export const FAQ_UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function isValidFaqId(rawId: string | null | undefined): boolean {
-  if (typeof rawId !== "string") {
-    return false;
-  }
-  return FAQ_UUID_REGEX.test(rawId.trim());
-}
 
 /**
  * Normalizes query parameters for GET /api/v1/faqs matching backend Zod validation:

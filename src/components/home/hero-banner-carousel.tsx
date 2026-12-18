@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { resolveSafeCtaHref } from "@/lib/homepage";
+import { resolveSafeCtaHref, type SafeCtaHref } from "@/lib/homepage";
 import {
   DEFAULT_COUNTRY,
   localizePath,
@@ -20,8 +20,33 @@ export interface HeroBannerCarouselProps {
   country?: MarketCountry;
 }
 
-const AUTOPLAY_INTERVAL_MS = 6500;
+const AUTOPLAY_INTERVAL_MS = 4000;
 const SWIPE_THRESHOLD_PX = 48;
+const HERO_CTA_CLASS =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-gold px-7 text-sm font-semibold text-primary transition-colors hover:bg-gold-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-gold/50";
+
+function HeroCtaLink({ cta, label }: { cta: SafeCtaHref; label: string }) {
+  if (cta.isExternal) {
+    return (
+      <a
+        href={cta.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={HERO_CTA_CLASS}
+      >
+        <span>{label}</span>
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </a>
+    );
+  }
+
+  return (
+    <Link href={cta.href} className={HERO_CTA_CLASS}>
+      <span>{label}</span>
+      <ArrowRight aria-hidden="true" className="size-4" />
+    </Link>
+  );
+}
 
 export function HeroBannerCarousel({
   banners,
@@ -156,7 +181,7 @@ export function HeroBannerCarousel({
               aria-hidden={!isActive || undefined}
               initial={false}
               animate={{ opacity: isActive ? 1 : 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.5, ease: "easeOut" }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: "easeOut" }}
               className={cn(
                 "absolute inset-0",
                 !isActive && "pointer-events-none"
@@ -166,6 +191,10 @@ export function HeroBannerCarousel({
                 imageUrl={banner.imageUrl}
                 mobileImageUrl={banner.mobileImageUrl}
                 alt={bannerAlt}
+                desktopWidth={1920}
+                desktopHeight={840}
+                mobileWidth={800}
+                mobileHeight={1000}
                 sizes="100vw"
                 isLcp={index === 0}
               />
@@ -197,37 +226,19 @@ export function HeroBannerCarousel({
               </div>
             ) : null}
 
-            <h1 className="font-editorial text-4xl leading-[1.06] text-primary-foreground drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)] sm:text-5xl lg:text-[4rem]">
+            <h1 className="font-editorial line-clamp-3 text-4xl leading-[1.06] text-primary-foreground drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)] sm:text-5xl lg:text-[4rem]">
               {currentBanner.title}
             </h1>
 
             {currentBanner.subtitle ? (
-              <p className="max-w-xl text-base leading-relaxed text-primary-foreground/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)] sm:text-lg">
+              <p className="line-clamp-3 max-w-xl text-base leading-relaxed text-primary-foreground/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)] sm:text-lg">
                 {currentBanner.subtitle}
               </p>
             ) : null}
 
             {cta ? (
               <div className="pt-1">
-                {cta.isExternal ? (
-                  <a
-                    href={cta.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-gold px-7 text-sm font-semibold text-primary transition-colors hover:bg-gold-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-gold/50"
-                  >
-                    <span>{ctaLabel}</span>
-                    <ArrowRight aria-hidden="true" className="size-4" />
-                  </a>
-                ) : (
-                  <Link
-                    href={cta.href}
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-gold px-7 text-sm font-semibold text-primary transition-colors hover:bg-gold-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-gold/50"
-                  >
-                    <span>{ctaLabel}</span>
-                    <ArrowRight aria-hidden="true" className="size-4" />
-                  </Link>
-                )}
+                <HeroCtaLink cta={cta} label={ctaLabel} />
               </div>
             ) : null}
           </div>

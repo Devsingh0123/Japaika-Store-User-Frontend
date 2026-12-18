@@ -13,10 +13,6 @@ export interface FaqsListData {
   categories: string[];
 }
 
-export interface FaqDetailData {
-  faq: FaqItem;
-}
-
 export interface FaqsQueryParams {
   category?: string;
   uncategorized?: boolean;

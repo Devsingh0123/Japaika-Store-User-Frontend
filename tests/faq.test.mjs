@@ -2,25 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   buildFaqPageJsonLd,
-  isValidFaqId,
   MAX_FAQ_CATEGORY_LENGTH,
   MAX_FAQ_LIMIT,
   MAX_FAQ_SEARCH_LENGTH,
   normalizeFaqsQueryParams,
   prepareFaqAnswerHtml,
 } from "../src/lib/faq.ts";
-
-describe("isValidFaqId", () => {
-  it("validates UUID v1-v5 identifiers strictly", () => {
-    assert.equal(
-      isValidFaqId("  550e8400-e29b-41d4-a716-446655440000 "),
-      true
-    );
-    assert.equal(isValidFaqId("not-a-uuid"), false);
-    assert.equal(isValidFaqId(""), false);
-    assert.equal(isValidFaqId(null), false);
-  });
-});
 
 describe("normalizeFaqsQueryParams", () => {
   it("clamps limits, trims filters, and omits uncategorized when category is set", () => {

@@ -12,7 +12,7 @@ import {
   Breadcrumbs,
   type BreadcrumbItem,
 } from "@/components/catalog/breadcrumbs";
-import { FaqSectionSkeleton, ServerFaqSection } from "@/components/faq";
+import { FaqSection, FaqSectionSkeleton } from "@/components/faq";
 
 interface FaqPageProps {
   params: Promise<{ country: string }>;
@@ -59,6 +59,19 @@ export async function generateMetadata({
   };
 }
 
+async function FaqPageContent() {
+  const { items, categories, isUnavailable } = await getStorefrontFaqs({
+    limit: 50,
+  });
+
+  return (
+    <FaqSection
+      limit={50}
+      initialData={isUnavailable ? undefined : { items, categories }}
+    />
+  );
+}
+
 export default async function FaqPage({ params }: FaqPageProps) {
   const { country: rawCountry } = await params;
   const country = parseCountryParam(rawCountry);
@@ -80,31 +93,8 @@ export default async function FaqPage({ params }: FaqPageProps) {
         </Container>
       </div>
 
-      <Suspense
-        fallback={
-          <FaqSectionSkeleton
-            layout="centered"
-            count={6}
-            className="py-10 sm:py-14 lg:py-16"
-          />
-        }
-      >
-        <ServerFaqSection
-          headingAs="h1"
-          eyebrow="Help & Guidance"
-          title="Frequently Asked Questions"
-          description="Browse answers about authenticity, gemstone & Rudraksha care, regional pricing, ordering, and shipping."
-          layout="centered"
-          limit={50}
-          showCategoryFilter={true}
-          showSearch={true}
-          defaultOpenFirst={true}
-          allowMultiple={false}
-          hideWhenEmpty={false}
-          includeJsonLd={true}
-          showSupportPrompt={true}
-          className="py-10 sm:py-14 lg:py-16"
-        />
+      <Suspense fallback={<FaqSectionSkeleton count={6} />}>
+        <FaqPageContent />
       </Suspense>
     </>
   );

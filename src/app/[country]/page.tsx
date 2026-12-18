@@ -2,31 +2,36 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
+  getBestSellerHomepageProducts,
+  getFeaturedHomepageProducts,
+  getNewestHomepageProducts,
+} from "@/lib/api/server-catalog";
+import {
   getMarketConfig,
   localizePath,
   parseCountryParam,
+  type MarketCountry,
 } from "@/lib/market";
 import { siteConfig } from "@/lib/site";
 import { HomepageJsonLd } from "@/components/seo/homepage-jsonld";
 import { HeroSection, HeroSkeleton } from "@/components/home/hero-section";
 import {
+  CollectionMarqueeSection,
+  CollectionMarqueeSkeleton,
+} from "@/components/home/collection-marquee";
+import {
   CategoryShowcase,
   CategoryShowcaseSkeleton,
 } from "@/components/home/category-showcase";
-import { BestSellersSection } from "@/components/home/best-sellers-section";
+import { ProductShelfSection } from "@/components/home/product-shelf-section";
 import { EditorialSpotlightSection } from "@/components/home/editorial-spotlight-section";
-import {
-  FeaturedProductsSection,
-  ProductGridSkeleton,
-} from "@/components/home/featured-products";
 import { AuthenticitySection } from "@/components/home/authenticity-section";
-import { NewArrivalsSection } from "@/components/home/new-arrivals-section";
 import {
   ExploreProductsSection,
   ExploreProductsSkeleton,
 } from "@/components/home/explore-products-section";
 import { StorefrontReviewsSection } from "@/components/reviews/storefront-reviews-section";
-import { FaqSectionSkeleton, ServerFaqSection } from "@/components/faq";
+import { HomeFaqSection } from "@/components/faq";
 
 interface CountryHomePageProps {
   params: Promise<{ country: string }>;
@@ -64,6 +69,54 @@ export async function generateMetadata({
   };
 }
 
+async function HomepageCatalogBands({ country }: { country: MarketCountry }) {
+  const [bestSellersResult, newArrivalsResult, featuredResult] =
+    await Promise.all([
+      getBestSellerHomepageProducts(country),
+      getNewestHomepageProducts(country),
+      getFeaturedHomepageProducts(country),
+    ]);
+
+  return (
+    <>
+      <ProductShelfSection
+        id="best-sellers"
+        headingId="best-sellers-heading"
+        heading="Best Sellers"
+        shelfLabel="Best sellers"
+        className="bg-background py-14 lg:py-20"
+        result={bestSellersResult}
+      />
+
+      <Suspense fallback={<CategoryShowcaseSkeleton />}>
+        <CategoryShowcase country={country} />
+      </Suspense>
+
+      <ProductShelfSection
+        id="new-arrivals"
+        headingId="new-arrivals-heading"
+        heading="New Arrivals"
+        shelfLabel="New arrivals"
+        className="bg-background py-14 lg:py-20"
+        result={newArrivalsResult}
+      />
+
+      <Suspense fallback={null}>
+        <EditorialSpotlightSection country={country} />
+      </Suspense>
+
+      <ProductShelfSection
+        id="featured-collection"
+        headingId="featured-products-heading"
+        heading="Featured Collection"
+        shelfLabel="Featured collection"
+        className="border-y border-border/60 bg-surface-subtle/45 py-14 lg:py-20"
+        result={featuredResult}
+      />
+    </>
+  );
+}
+
 export default async function HomePage({ params }: CountryHomePageProps) {
   const { country: rawCountry } = await params;
   const country = parseCountryParam(rawCountry);
@@ -80,27 +133,15 @@ export default async function HomePage({ params }: CountryHomePageProps) {
         <HeroSection country={country} />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <BestSellersSection country={country} />
+      <Suspense fallback={<CollectionMarqueeSkeleton />}>
+        <CollectionMarqueeSection country={country} />
       </Suspense>
 
       <Suspense fallback={<CategoryShowcaseSkeleton />}>
-        <CategoryShowcase country={country} />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <EditorialSpotlightSection country={country} />
-      </Suspense>
-
-      <Suspense fallback={<ProductGridSkeleton count={4} />}>
-        <FeaturedProductsSection country={country} />
+        <HomepageCatalogBands country={country} />
       </Suspense>
 
       <AuthenticitySection country={country} />
-
-      <Suspense fallback={null}>
-        <NewArrivalsSection country={country} />
-      </Suspense>
 
       <Suspense fallback={<ExploreProductsSkeleton count={4} />}>
         <ExploreProductsSection country={country} />
@@ -110,34 +151,8 @@ export default async function HomePage({ params }: CountryHomePageProps) {
         <StorefrontReviewsSection country={country} />
       </Suspense>
 
-      <Suspense
-        fallback={
-          <FaqSectionSkeleton
-            layout="split"
-            count={5}
-            showCategoryFilter={false}
-            className="border-t border-border/60 bg-background py-14 lg:py-20"
-          />
-        }
-      >
-        <ServerFaqSection
-          id="faq"
-          eyebrow=""
-          title="Common Questions"
-          description="Answers on product details, regional pricing, and care."
-          layout="split"
-          limit={5}
-          showCategoryFilter={false}
-          showSearch={false}
-          showCategoryBadge={false}
-          defaultOpenFirst={true}
-          allowMultiple={false}
-          hideWhenEmpty={true}
-          includeJsonLd={false}
-          ctaHref={localizePath("/faq", country)}
-          ctaLabel="View All FAQs"
-          className="border-t border-border/60 bg-background py-14 lg:py-20"
-        />
+      <Suspense fallback={null}>
+        <HomeFaqSection country={country} />
       </Suspense>
     </>
   );

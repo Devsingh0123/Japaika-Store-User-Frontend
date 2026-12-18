@@ -1,3 +1,6 @@
+import { getStorefrontCategories } from "@/lib/api/server-catalog";
+import { buildMarqueeItems } from "@/lib/homepage";
+import { DEFAULT_COUNTRY, type MarketCountry } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 export interface CollectionMarqueeProps {
@@ -68,5 +71,28 @@ export function CollectionMarquee({ items }: CollectionMarqueeProps) {
         <MarqueeTrack items={items} decorative />
       </div>
     </section>
+  );
+}
+
+export async function CollectionMarqueeSection({
+  country = DEFAULT_COUNTRY,
+}: {
+  country?: MarketCountry;
+}) {
+  const { categories } = await getStorefrontCategories(country);
+  const marqueeItems = buildMarqueeItems(
+    categories.map((category) => category.name),
+    country
+  );
+
+  return <CollectionMarquee items={marqueeItems} />;
+}
+
+export function CollectionMarqueeSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-14 w-full border-t border-white/10 bg-primary sm:h-[60px]"
+    />
   );
 }

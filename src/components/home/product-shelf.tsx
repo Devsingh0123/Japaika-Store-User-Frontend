@@ -8,16 +8,20 @@ import { ProductCard } from "@/components/catalog/product-card";
 
 export interface ProductShelfProps {
   products: ProductListItem[];
+  heading?: string;
+  headingId?: string;
   label?: string;
 }
 
 export function ProductShelf({
   products,
+  heading,
+  headingId,
   label = "Product shelf",
 }: ProductShelfProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(products.length > 1);
+  const [canScrollNext, setCanScrollNext] = useState(false);
 
   const updateScrollBounds = useCallback(() => {
     const el = trackRef.current;
@@ -57,6 +61,47 @@ export function ProductShelf({
 
   const isScrollable = canScrollPrev || canScrollNext;
 
+  const controls = (
+    <div
+      aria-hidden={!isScrollable || undefined}
+      className={cn(
+        "hidden shrink-0 items-center gap-1.5 md:flex",
+        !isScrollable && "invisible pointer-events-none"
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => scrollByViewport(-1)}
+        disabled={!canScrollPrev}
+        tabIndex={isScrollable ? undefined : -1}
+        aria-label={`Previous ${label.toLowerCase()}`}
+        className={cn(
+          "inline-flex size-9 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
+          canScrollPrev
+            ? "hover:border-foreground/30 hover:bg-surface-subtle"
+            : "opacity-30"
+        )}
+      >
+        <ChevronLeft aria-hidden="true" className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => scrollByViewport(1)}
+        disabled={!canScrollNext}
+        tabIndex={isScrollable ? undefined : -1}
+        aria-label={`Next ${label.toLowerCase()}`}
+        className={cn(
+          "inline-flex size-9 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
+          canScrollNext
+            ? "hover:border-foreground/30 hover:bg-surface-subtle"
+            : "opacity-30"
+        )}
+      >
+        <ChevronRight aria-hidden="true" className="size-4" />
+      </button>
+    </div>
+  );
+
   return (
     <div
       role="region"
@@ -64,39 +109,21 @@ export function ProductShelf({
       aria-label={label}
       className="relative"
     >
-      {/* Desktop Navigation Controls (rendered only when track overflows) */}
-      {isScrollable ? (
-        <div className="mb-3 hidden items-center justify-end gap-1.5 md:flex">
-          <button
-            type="button"
-            onClick={() => scrollByViewport(-1)}
-            disabled={!canScrollPrev}
-            aria-label={`Previous ${label.toLowerCase()}`}
-            className={cn(
-              "inline-flex size-8.5 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
-              canScrollPrev
-                ? "hover:border-foreground/30 hover:bg-surface-subtle"
-                : "opacity-30"
-            )}
+      {heading ? (
+        <div className="mb-7 flex min-h-9 items-center justify-between gap-4 lg:mb-9">
+          <h2
+            id={headingId}
+            className="font-editorial text-[2rem] leading-[1.08] tracking-[-0.015em] text-foreground sm:text-[2.4rem]"
           >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollByViewport(1)}
-            disabled={!canScrollNext}
-            aria-label={`Next ${label.toLowerCase()}`}
-            className={cn(
-              "inline-flex size-8.5 items-center justify-center rounded-full border border-border/75 bg-transparent text-foreground transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35",
-              canScrollNext
-                ? "hover:border-foreground/30 hover:bg-surface-subtle"
-                : "opacity-30"
-            )}
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </button>
+            {heading}
+          </h2>
+          {controls}
         </div>
-      ) : null}
+      ) : (
+        <div className="mb-3 hidden min-h-9 items-center justify-end md:flex">
+          {controls}
+        </div>
+      )}
 
       {/* Uniform-Scale Snap-Scroll Rail (matches 4-column desktop grid widths & equal card heights) */}
       <div
