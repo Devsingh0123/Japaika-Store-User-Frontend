@@ -16,8 +16,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
 
-const MAX_HOMEPAGE_CATEGORIES = 6;
-
 function CategoryGalleryCard({
   category,
   country,
@@ -97,21 +95,20 @@ export async function CategoryShowcase({
   country?: MarketCountry;
 }) {
   const { categories, isUnavailable } = await getStorefrontCategories(country);
-  const visibleCategories = categories.slice(0, MAX_HOMEPAGE_CATEGORIES);
+
+  const isFourColumnDesktop =
+    categories.length === 4 || categories.length >= 7;
 
   const desktopGridClass =
-    visibleCategories.length === 2
+    categories.length === 2
       ? "sm:grid-cols-2 lg:max-w-4xl lg:mx-auto"
-      : visibleCategories.length === 3
-        ? "sm:grid-cols-2 lg:grid-cols-3"
-        : visibleCategories.length === 4
-          ? "sm:grid-cols-2 lg:grid-cols-4"
-          : "sm:grid-cols-2 lg:grid-cols-3";
+      : isFourColumnDesktop
+        ? "sm:grid-cols-2 lg:grid-cols-4"
+        : "sm:grid-cols-2 lg:grid-cols-3";
 
-  const cardSizes =
-    visibleCategories.length === 4
-      ? "(max-width: 640px) 76vw, (max-width: 1024px) 46vw, 23vw"
-      : "(max-width: 640px) 76vw, (max-width: 1024px) 46vw, 31vw";
+  const cardSizes = isFourColumnDesktop
+    ? "(max-width: 640px) 76vw, (max-width: 1024px) 46vw, 23vw"
+    : "(max-width: 640px) 76vw, (max-width: 1024px) 46vw, 31vw";
 
   return (
     <section
@@ -158,7 +155,7 @@ export async function CategoryShowcase({
               or refresh shortly.
             </StatusBanner>
           </Container>
-        ) : visibleCategories.length === 0 ? (
+        ) : categories.length === 0 ? (
           <Container>
             <EmptyState
               icon={<Compass className="size-6" />}
@@ -174,28 +171,26 @@ export async function CategoryShowcase({
               }
             />
           </Container>
-        ) : visibleCategories.length === 1 ? (
+        ) : categories.length === 1 ? (
           <Container>
             <article className="group mx-auto max-w-4xl overflow-hidden rounded-2xl border border-border/70 bg-card">
               <div className="grid grid-cols-1 lg:grid-cols-12">
                 <Link
                   href={localizePath(
-                    `/categories/${visibleCategories[0].slug}`,
+                    `/categories/${categories[0].slug}`,
                     country
                   )}
-                  aria-label={`Explore ${visibleCategories[0].name}`}
+                  aria-label={`Explore ${categories[0].name}`}
                   className="relative block aspect-square w-full overflow-hidden bg-surface-warm lg:col-span-5"
                 >
-                  {visibleCategories[0].mobileImageUrl ? (
+                  {categories[0].mobileImageUrl ? (
                     <Image
-                      src={visibleCategories[0].mobileImageUrl}
-                      alt={visibleCategories[0].name}
+                      src={categories[0].mobileImageUrl}
+                      alt={categories[0].name}
                       fill
                       loading="lazy"
                       unoptimized={
-                        !isNextOptimizedImageUrl(
-                          visibleCategories[0].mobileImageUrl
-                        )
+                        !isNextOptimizedImageUrl(categories[0].mobileImageUrl)
                       }
                       sizes="(max-width: 1024px) 100vw, 40vw"
                       className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -219,24 +214,24 @@ export async function CategoryShowcase({
                   <h3 className="font-editorial text-3xl leading-[1.08] text-foreground sm:text-4xl">
                     <Link
                       href={localizePath(
-                        `/categories/${visibleCategories[0].slug}`,
+                        `/categories/${categories[0].slug}`,
                         country
                       )}
                       className="transition-colors hover:text-accent"
                     >
-                      {visibleCategories[0].name}
+                      {categories[0].name}
                     </Link>
                   </h3>
 
                   <div className="mt-6">
                     <Link
                       href={localizePath(
-                        `/categories/${visibleCategories[0].slug}`,
+                        `/categories/${categories[0].slug}`,
                         country
                       )}
                       className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/35"
                     >
-                      <span>Explore {visibleCategories[0].name}</span>
+                      <span>Explore {categories[0].name}</span>
                       <ArrowRight aria-hidden="true" className="size-4" />
                     </Link>
                   </div>
@@ -251,7 +246,7 @@ export async function CategoryShowcase({
               desktopGridClass
             )}
           >
-            {visibleCategories.map((category) => (
+            {categories.map((category) => (
               <CategoryGalleryCard
                 key={category.id}
                 category={category}
