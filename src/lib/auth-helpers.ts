@@ -264,22 +264,3 @@ export function getCustomerInitials(
   const localPart = user.email.split("@")[0]?.replace(/[^a-zA-Z0-9]/g, "") ?? "";
   return (localPart.slice(0, 2) || user.email.slice(0, 2) || "J").toUpperCase();
 }
-
-export function formatAuthTimestamp(
-  iso: string | null | undefined
-): string | null {
-  if (!iso) {
-    return null;
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}

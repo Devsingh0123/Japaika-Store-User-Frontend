@@ -71,6 +71,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBanner } from "@/components/ui/status-banner";
+import { OrderTrackingStepper } from "@/components/orders/order-tracking-stepper";
 
 export interface OrderDetailClientProps {
   country: MarketCountry;
@@ -576,6 +577,9 @@ export function OrderDetailClient({
             </div>
           </div>
 
+          {/* 5-Stage Order Fulfillment Progress */}
+          <OrderTrackingStepper status={order.status} className="mt-6" />
+
           {/* Action Feedback */}
           {actionSuccess ? (
             <div className="mt-5">
@@ -642,7 +646,7 @@ export function OrderDetailClient({
 
         {/* Two-Column Details */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Left Column: Items, Timeline, Tracking, Cancellation */}
+          {/* Left Column: Items, Tracking, Cancellation */}
           <div className="space-y-6 lg:col-span-8">
             {/* Ordered Items */}
             <section

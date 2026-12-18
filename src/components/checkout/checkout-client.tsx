@@ -313,6 +313,14 @@ export function CheckoutClient({
       !cartCoupon.isRevalidating
   );
 
+  function clearCheckoutSource() {
+    if (isBuyNow) {
+      clearBuyNowItem();
+    } else {
+      clearCart();
+    }
+  }
+
   async function launchRazorpayFlow(
     order: OrderDetail,
     razorpay: RazorpayCheckoutPayload
@@ -336,6 +344,7 @@ export function CheckoutClient({
             razorpayPaymentId: outcome.response.razorpay_payment_id,
             razorpaySignature: outcome.response.razorpay_signature,
           });
+          clearCheckoutSource();
           setPaymentStage("idle");
           router.replace(buildThankYouPath(country, verified.order.orderNumber));
           return;
@@ -389,14 +398,7 @@ export function CheckoutClient({
         })),
       });
 
-      // Stock is now atomically reserved on backend — clear active source & hold pending order
       setPendingOrder(created.order);
-      if (isBuyNow) {
-        clearBuyNowItem();
-      } else {
-        clearCart();
-      }
-
       await launchRazorpayFlow(created.order, created.razorpay);
     } catch (error) {
       const parsed = parseCheckoutError(error, currency);
@@ -431,6 +433,7 @@ export function CheckoutClient({
     } catch (error) {
       const parsed = parseCheckoutError(error, currency);
       if (parsed.code === "ORDER_ALREADY_PAID") {
+        clearCheckoutSource();
         router.replace(buildThankYouPath(country, pendingOrder.orderNumber));
         return;
       }
@@ -452,6 +455,7 @@ export function CheckoutClient({
       );
       setPendingOrder(order);
       if (order.paymentStatus === "paid" || order.status === "confirmed") {
+        clearCheckoutSource();
         router.replace(buildThankYouPath(country, order.orderNumber));
         return;
       }

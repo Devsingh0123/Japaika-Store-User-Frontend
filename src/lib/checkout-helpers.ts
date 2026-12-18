@@ -149,6 +149,55 @@ export function getPaymentStatusMeta(status: PaymentStatus): StatusDisplayMeta {
   }
 }
 
+export type OrderTrackingStepKey =
+  | "confirmed"
+  | "processing"
+  | "packed"
+  | "shipped"
+  | "delivered";
+
+export type OrderTrackingStepState = "completed" | "current" | "upcoming";
+
+export interface OrderTrackingStep {
+  key: OrderTrackingStepKey;
+  label: string;
+  state: OrderTrackingStepState;
+}
+
+const ORDER_TRACKING_STAGES: ReadonlyArray<{
+  key: OrderTrackingStepKey;
+  label: string;
+}> = [
+  { key: "confirmed", label: "Order Confirmed" },
+  { key: "processing", label: "Processing" },
+  { key: "packed", label: "Packed" },
+  { key: "shipped", label: "Shipped" },
+  { key: "delivered", label: "Delivered" },
+];
+
+export function getOrderTrackingSteps(
+  status: OrderStatus
+): OrderTrackingStep[] | null {
+  const activeIndex = ORDER_TRACKING_STAGES.findIndex(
+    (stage) => stage.key === status
+  );
+
+  if (activeIndex === -1) {
+    return null;
+  }
+
+  return ORDER_TRACKING_STAGES.map((stage, index) => ({
+    key: stage.key,
+    label: stage.label,
+    state:
+      index < activeIndex
+        ? "completed"
+        : index === activeIndex
+          ? "current"
+          : "upcoming",
+  }));
+}
+
 export function canRetryOrderPayment(
   order: Pick<OrderDetail, "status" | "paymentStatus">
 ): boolean {

@@ -17,6 +17,14 @@ export interface OtpCodeInputProps {
   errorId?: string;
 }
 
+function mergeDigitsAt(digits: string[], startIndex: number, incoming: string): string {
+  const merged = [...digits];
+  for (let offset = 0; offset < incoming.length && startIndex + offset < OTP_LENGTH; offset += 1) {
+    merged[startIndex + offset] = incoming[offset] ?? "";
+  }
+  return merged.join("");
+}
+
 export function OtpCodeInput({
   value,
   onChange,
@@ -46,12 +54,7 @@ export function OtpCodeInput({
     }
 
     if (clean.length > 1) {
-      const merged = [...digits];
-      for (let offset = 0; offset < clean.length && index + offset < OTP_LENGTH; offset += 1) {
-        merged[index + offset] = clean[offset] ?? "";
-      }
-      const nextValue = merged.join("");
-      onChange(nextValue);
+      onChange(mergeDigitsAt(digits, index, clean));
       focusCell(Math.min(OTP_LENGTH - 1, index + clean.length));
       return;
     }
@@ -108,11 +111,7 @@ export function OtpCodeInput({
       return;
     }
 
-    const next = [...digits];
-    for (let offset = 0; offset < pasted.length && index + offset < OTP_LENGTH; offset += 1) {
-      next[index + offset] = pasted[offset] ?? "";
-    }
-    onChange(next.join(""));
+    onChange(mergeDigitsAt(digits, index, pasted));
     focusCell(Math.min(OTP_LENGTH - 1, index + pasted.length - 1));
   };
 

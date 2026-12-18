@@ -12,6 +12,7 @@ const {
   formatDeliveryEstimate,
   formatOrderDate,
   getOrderStatusMeta,
+  getOrderTrackingSteps,
   getPaymentStatusMeta,
   isOrderInvoiceAvailable,
   isSafeExternalTrackingUrl,
@@ -115,6 +116,33 @@ describe("order display & permission helpers", () => {
     assert.equal(canCancelOrder({ status: "processing" }), false);
     assert.equal(canCancelOrder({ status: "shipped" }), false);
     assert.equal(canCancelOrder({ status: "cancelled" }), false);
+  });
+
+  it("derives 5-stage order tracking steps and omits non-fulfillment statuses", () => {
+    assert.equal(getOrderTrackingSteps("pending_payment"), null);
+    assert.equal(getOrderTrackingSteps("cancelled"), null);
+
+    const packedSteps = getOrderTrackingSteps("packed");
+    assert.ok(packedSteps);
+    assert.deepEqual(
+      packedSteps.map((step) => [step.key, step.state]),
+      [
+        ["confirmed", "completed"],
+        ["processing", "completed"],
+        ["packed", "current"],
+        ["shipped", "upcoming"],
+        ["delivered", "upcoming"],
+      ]
+    );
+
+    const deliveredSteps = getOrderTrackingSteps("delivered");
+    assert.ok(deliveredSteps);
+    assert.equal(deliveredSteps.length, 5);
+    assert.equal(
+      deliveredSteps.filter((step) => step.state === "completed").length,
+      4
+    );
+    assert.equal(deliveredSteps[4].state, "current");
   });
 
   it("validates external tracking URLs safely", () => {

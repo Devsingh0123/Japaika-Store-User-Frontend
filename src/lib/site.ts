@@ -32,7 +32,6 @@ export const siteConfig = {
   ethicalDisclaimer:
     "Traditional spiritual and astrological significance is shared for cultural and personal guidance only and does not represent medical, legal, or guaranteed outcome claims.",
   supportEmail: "support@japaika.com",
-  supportHours: "Mon – Sat, 10:00 AM – 7:00 PM IST",
   whatsappHref: `https://wa.me/919485628238?text=${encodeURIComponent(
     "Namaste Japaika! I would like to connect regarding Vedic astrology readings and guidance."
   )}` as string | null,
