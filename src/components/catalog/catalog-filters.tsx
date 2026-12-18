@@ -101,7 +101,7 @@ function FilterSections({
                 {lockedCategory.subcategories.map((sub) => (
                   <li key={sub.id}>
                     <Link
-                      href={`/categories/${sub.slug}`}
+                      href={localizePath(`/categories/${sub.slug}`, country)}
                       onClick={onNavigateLink}
                       className="flex min-h-10 items-center justify-between rounded-lg px-2.5 text-sm text-foreground/90 transition-colors hover:bg-secondary/60 hover:text-accent"
                     >

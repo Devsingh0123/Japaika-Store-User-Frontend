@@ -100,6 +100,10 @@ export interface ProductCategoryRef extends CategorySummary {
   parent: CategorySummary | null;
 }
 
+export interface ProductAssignedCategory extends ProductCategoryRef {
+  isPrimary: boolean;
+}
+
 export interface ProductListItem {
   id: string;
   name: string;
@@ -109,6 +113,7 @@ export interface ProductListItem {
   isFeatured: boolean;
   isBestSeller?: boolean;
   category: ProductCategoryRef;
+  categories?: ProductAssignedCategory[];
   primaryMedia: ProductMediaItem | null;
   pricing: ProductPricing;
   availability: ProductAvailability;
@@ -180,6 +185,7 @@ export interface ProductDetail {
   sections: ProductDetailSection[];
   variantOptions: ProductVariantOption[];
   category: ProductCategoryRef;
+  categories?: ProductAssignedCategory[];
   media: ProductMediaItem[];
   certificate: ProductCertificate | null;
   tax: ProductTaxInfo;

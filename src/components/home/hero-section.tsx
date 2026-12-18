@@ -250,7 +250,10 @@ export async function HeroSection({
                     </p>
                     {primaryCategory ? (
                       <Link
-                        href={`/categories/${primaryCategory.slug}`}
+                        href={localizePath(
+                          `/categories/${primaryCategory.slug}`,
+                          country
+                        )}
                         className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-lg bg-gold px-5 text-xs font-semibold text-primary transition-colors hover:bg-gold-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-gold/50"
                       >
                         <span>Browse {primaryCategory.name}</span>

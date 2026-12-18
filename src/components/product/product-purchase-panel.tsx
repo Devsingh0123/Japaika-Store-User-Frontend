@@ -244,15 +244,32 @@ export function ProductPurchasePanel({
       >
         {/* Category & Editorial Pills */}
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={localizePath(
-              `/categories/${product.category.slug}`,
-              product.pricing.country
-            )}
-            className="text-xs font-semibold tracking-[0.12em] text-accent uppercase underline-offset-4 hover:underline"
-          >
-            {product.category.name}
-          </Link>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(product.categories && product.categories.length > 0
+              ? product.categories
+              : [product.category]
+            ).map((cat, index) => (
+              <span key={cat.id} className="inline-flex items-center gap-1.5">
+                {index > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted-foreground/60"
+                  >
+                    ·
+                  </span>
+                ) : null}
+                <Link
+                  href={localizePath(
+                    `/categories/${cat.slug}`,
+                    product.pricing.country
+                  )}
+                  className="text-xs font-semibold tracking-[0.12em] text-accent uppercase underline-offset-4 hover:underline"
+                >
+                  {cat.name}
+                </Link>
+              </span>
+            ))}
+          </div>
 
           {product.isFeatured ? (
             <Badge variant="accent">
