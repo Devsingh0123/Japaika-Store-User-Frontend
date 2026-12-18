@@ -104,7 +104,7 @@ export async function CatalogListing({
         ]
       : mode === "search"
         ? [{ label: "Home", href: homeHref }, { label: "Search" }]
-        : [{ label: "Home", href: homeHref }, { label: "Shop All" }];
+        : [{ label: "Home", href: homeHref }, { label: "All Products" }];
 
   return (
     <div className="bg-background">

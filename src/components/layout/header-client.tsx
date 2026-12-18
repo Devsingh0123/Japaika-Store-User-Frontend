@@ -59,7 +59,6 @@ export interface HeaderClientProps {
   country?: MarketCountry;
 }
 
-const MAX_DESKTOP_CATEGORIES = 6;
 const subscribeNoop = () => () => {};
 
 export function HeaderClient({
@@ -89,8 +88,10 @@ export function HeaderClient({
   const searchOpen = useAppSelector((state) => state.ui.searchPanelOpen);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [dropdownAlign, setDropdownAlign] = useState<"left" | "right">("left");
   const [isScrolled, setIsScrolled] = useState(false);
 
+  const headerRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navContainerRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
@@ -103,7 +104,6 @@ export function HeaderClient({
   const loginHref = buildLoginHref(currentPathWithQuery, country);
   const searchBasePath = localizePath("/search", country);
 
-  const desktopCategories = categories.slice(0, MAX_DESKTOP_CATEGORIES);
   const displayCartCount = isHydrated && isCartHydrated ? cartCount : 0;
   const formattedCartCount = formatBadgeCount(displayCartCount);
   const cartAriaLabel =
@@ -141,6 +141,34 @@ export function HeaderClient({
     },
     [dispatch, router, searchBasePath]
   );
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) {
+      return;
+    }
+
+    const syncHeight = () => {
+      const nextHeight = Math.ceil(el.getBoundingClientRect().height);
+      if (nextHeight > 0) {
+        document.documentElement.style.setProperty(
+          "--site-header-height",
+          `${nextHeight}px`
+        );
+      }
+    };
+
+    syncHeight();
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", syncHeight, { passive: true });
+      return () => window.removeEventListener("resize", syncHeight);
+    }
+
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -200,18 +228,34 @@ export function HeaderClient({
     router.refresh();
   }, [logoutMutation, strippedPathname, country, router]);
 
+  const openCategoryDropdown = useCallback(
+    (categoryId: string, anchorEl: HTMLElement | null) => {
+      if (anchorEl && typeof window !== "undefined") {
+        const rect = anchorEl.getBoundingClientRect();
+        setDropdownAlign(
+          rect.left + 240 > window.innerWidth - 16 ? "right" : "left"
+        );
+      } else {
+        setDropdownAlign("left");
+      }
+      setOpenDropdownId(categoryId);
+    },
+    []
+  );
+
   return (
     <>
       <header
+        ref={headerRef}
         className={cn(
           "sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm transition-shadow duration-200",
           isScrolled && "shadow-[0_4px_20px_-8px_rgba(26,35,50,0.12)]"
         )}
       >
         <Container>
-          <div className="flex h-16 items-center justify-between gap-3 lg:h-[74px]">
+          <div className="flex min-h-16 items-center justify-between gap-3 py-2 lg:min-h-[74px] lg:py-2.5">
             {/* Mobile Left: Hamburger Menu */}
-            <div className="flex items-center lg:hidden">
+            <div className="flex shrink-0 items-center lg:hidden">
               <Button
                 type="button"
                 variant="ghost"
@@ -229,30 +273,30 @@ export function HeaderClient({
               <BrandLogo size="md" preload href={localizePath("/", country)} />
             </div>
 
-            {/* Desktop Center Navigation */}
+            {/* Desktop Center Navigation (wraps gracefully for unlimited categories) */}
             <div
               ref={navContainerRef}
-              className="hidden flex-1 items-center justify-center lg:flex"
+              className="hidden min-w-0 flex-1 items-center justify-center px-2 lg:flex"
             >
               <nav
                 aria-label="Main navigation"
-                className="flex items-center gap-1"
+                className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1"
               >
                 <Link
                   href={localizePath("/products", country)}
                   aria-current={strippedPathname === "/products" ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                    "inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                     strippedPathname === "/products"
                       ? "text-accent"
                       : "text-foreground/90"
                   )}
                 >
-                  Shop All
+                  All Products
                 </Link>
 
-                {desktopCategories.length > 0 ? (
-                  desktopCategories.map((category) => {
+                {categories.length > 0 ? (
+                  categories.map((category) => {
                     const hasSubcategories = category.subcategories.length > 0;
                     const isActive =
                       strippedPathname === `/categories/${category.slug}` ||
@@ -268,7 +312,7 @@ export function HeaderClient({
                           href={localizePath(`/categories/${category.slug}`, country)}
                           aria-current={isActive ? "page" : undefined}
                           className={cn(
-                            "inline-flex h-10 items-center rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                            "inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                             isActive ? "text-accent" : "text-foreground/90"
                           )}
                         >
@@ -281,7 +325,9 @@ export function HeaderClient({
                       <div
                         key={category.id}
                         className="relative"
-                        onMouseEnter={() => setOpenDropdownId(category.id)}
+                        onMouseEnter={(event) =>
+                          openCategoryDropdown(category.id, event.currentTarget)
+                        }
                         onMouseLeave={() => setOpenDropdownId(null)}
                       >
                         <div className="flex items-center">
@@ -290,7 +336,7 @@ export function HeaderClient({
                             aria-current={isActive ? "page" : undefined}
                             onClick={() => setOpenDropdownId(null)}
                             className={cn(
-                              "inline-flex h-10 items-center rounded-l-md pl-3 pr-1 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+                              "inline-flex h-9 items-center whitespace-nowrap rounded-l-md pl-3 pr-1 text-sm font-medium transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
                               isActive ? "text-accent" : "text-foreground/90"
                             )}
                           >
@@ -298,15 +344,20 @@ export function HeaderClient({
                           </Link>
                           <button
                             type="button"
-                            onClick={() =>
-                              setOpenDropdownId((curr) =>
-                                curr === category.id ? null : category.id
-                              )
-                            }
+                            onClick={(event) => {
+                              if (openDropdownId === category.id) {
+                                setOpenDropdownId(null);
+                              } else {
+                                openCategoryDropdown(
+                                  category.id,
+                                  event.currentTarget.parentElement
+                                );
+                              }
+                            }}
                             aria-expanded={isDropdownOpen}
                             aria-controls={`desktop-menu-${category.id}`}
                             aria-label={`${category.name} subcategories`}
-                            className="inline-flex h-10 items-center rounded-r-md pr-2.5 pl-1 text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                            className="inline-flex h-9 items-center rounded-r-md pr-2.5 pl-1 text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                           >
                             <ChevronDown
                               aria-hidden="true"
@@ -326,9 +377,12 @@ export function HeaderClient({
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: -4 }}
                               transition={{ duration: 0.14, ease: "easeOut" }}
-                              className="absolute left-0 top-full z-50 min-w-56 pt-1.5"
+                              className={cn(
+                                "absolute top-full z-50 min-w-56 pt-1.5",
+                                dropdownAlign === "right" ? "right-0" : "left-0"
+                              )}
                             >
-                              <div className="rounded-xl border border-border bg-popover p-2 shadow-lg">
+                              <div className="max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-popover p-2 shadow-lg">
                                 <Link
                                   href={localizePath(`/categories/${category.slug}`, country)}
                                   onClick={() => setOpenDropdownId(null)}
@@ -360,7 +414,7 @@ export function HeaderClient({
                 ) : (
                   <Link
                     href={localizePath("/#japaika-standard", country)}
-                    className="inline-flex h-10 items-center rounded-md px-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                    className="inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-foreground/90 transition-colors hover:bg-secondary/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                   >
                     Our Standards
                   </Link>
@@ -369,7 +423,7 @@ export function HeaderClient({
             </div>
 
             {/* Right Utility Controls (Cart stays visible on both mobile and desktop) */}
-            <div className="flex items-center gap-0.5 sm:gap-1">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               <CountrySelector country={country} variant="header" />
 
               <Button

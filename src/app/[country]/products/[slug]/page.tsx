@@ -177,8 +177,8 @@ export default async function ProductDetailPage({
       {/* Split Product Showcase: Sticky Left Gallery + Scrollable Right Details */}
       <section aria-label={product.name} className="py-5 sm:py-6 lg:py-8">
         <Container>
-          <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-6 lg:grid-cols-[minmax(0,min(52%,560px,calc(100vh-13.5rem)))_minmax(0,540px)] lg:items-start lg:justify-center lg:gap-10 xl:grid-cols-[minmax(0,min(54%,640px,calc(100vh-12.5rem)))_minmax(0,560px)] xl:gap-12 2xl:grid-cols-[minmax(0,min(54%,680px,calc(100vh-12.5rem)))_minmax(0,560px)] 2xl:gap-14">
-            <div className="lg:sticky lg:top-24 lg:self-start">
+          <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-6 lg:grid-cols-[minmax(0,min(52%,560px,calc(100vh-var(--site-header-height)-8.5rem)))_minmax(0,540px)] lg:items-start lg:justify-center lg:gap-10 xl:grid-cols-[minmax(0,min(54%,640px,calc(100vh-var(--site-header-height)-7.5rem)))_minmax(0,560px)] xl:gap-12 2xl:grid-cols-[minmax(0,min(54%,680px,calc(100vh-var(--site-header-height)-7.5rem)))_minmax(0,560px)] 2xl:gap-14">
+            <div className="lg:sticky lg:top-[calc(var(--site-header-height)+1.25rem)] lg:self-start">
               <ProductGallery
                 media={product.media}
                 productName={product.name}

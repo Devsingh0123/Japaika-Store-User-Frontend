@@ -45,7 +45,7 @@ export async function NewArrivalsSection({
     <section
       id="new-arrivals"
       aria-labelledby="new-arrivals-heading"
-      className="scroll-mt-20 bg-background py-14 lg:py-20"
+      className="bg-background py-14 lg:py-20"
     >
       <Container>
         <div className="flex items-baseline justify-between gap-4">

@@ -19,8 +19,6 @@ import {
   type FooterNavLink,
 } from "@/components/layout/footer-interactive";
 
-const MAX_FOOTER_CATEGORIES = 5;
-
 export interface SiteFooterProps {
   country?: MarketCountry;
 }
@@ -32,21 +30,15 @@ export async function SiteFooter({
     getStorefrontCategories(country),
     getStorefrontLegalPages(),
   ]);
-  const visibleCategories = categories.slice(0, MAX_FOOTER_CATEGORIES);
   const homeHref = localizePath("/", country);
   const comingSoonPath = (featureId: string) =>
     localizePath(buildComingSoonHref(featureId), country);
 
-  const shopLinks: FooterNavLink[] = [
-    {
-      label: "All Products",
-      href: localizePath("/products", country),
-    },
-    ...visibleCategories.map((category) => ({
-      label: category.name,
-      href: localizePath(`/categories/${category.slug}`, country),
-    })),
-  ];
+  const shopLinks: FooterNavLink[] = categories.map((category) => ({
+    label: category.name,
+    href: localizePath(`/categories/${category.slug}`, country),
+  }));
+  const hasShopLinks = shopLinks.length > 0;
 
   const corporateLinks: FooterNavLink[] = legalPages.map((page) => ({
     label: page.title,
@@ -82,9 +74,11 @@ export async function SiteFooter({
           <div
             className={cn(
               "grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-x-10 md:gap-y-8 lg:gap-8",
-              hasCorporateLinks
+              hasShopLinks && hasCorporateLinks
                 ? "lg:grid-cols-[1.35fr_0.85fr_0.95fr_1.25fr_1.1fr]"
-                : "lg:grid-cols-[1.35fr_0.95fr_1.25fr_1.1fr]"
+                : hasShopLinks || hasCorporateLinks
+                  ? "lg:grid-cols-[1.35fr_0.95fr_1.25fr_1.1fr]"
+                  : "lg:grid-cols-[1.45fr_1.25fr_1.1fr]"
             )}
           >
             {/* Brand Identity & Social Navigation */}
@@ -149,11 +143,13 @@ export async function SiteFooter({
             </div>
 
             {/* Shop Column (Dynamic Categories) */}
-            <FooterNavGroup
-              title="Shop"
-              ariaLabel="Footer shop navigation"
-              links={shopLinks}
-            />
+            {hasShopLinks ? (
+              <FooterNavGroup
+                title="Shop"
+                ariaLabel="Footer shop navigation"
+                links={shopLinks}
+              />
+            ) : null}
 
             {/* Corporate Column (Dynamic Published Legal Pages) */}
             {hasCorporateLinks ? (

@@ -28,7 +28,7 @@ export async function BestSellersSection({
     <section
       id="best-sellers"
       aria-labelledby="best-sellers-heading"
-      className="scroll-mt-20 bg-background py-14 lg:py-20"
+      className="bg-background py-14 lg:py-20"
     >
       <Container>
         <div className="flex items-baseline justify-between gap-4">

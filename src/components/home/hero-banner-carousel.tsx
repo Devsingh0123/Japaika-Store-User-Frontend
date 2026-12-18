@@ -2,13 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { resolveSafeCtaHref } from "@/lib/homepage";
@@ -35,7 +29,6 @@ export function HeroBannerCarousel({
 }: HeroBannerCarouselProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -64,7 +57,7 @@ export function HeroBannerCarousel({
   );
 
   const shouldAutoRotate =
-    hasMultiple && !isPaused && !isHovered && !isFocused && !prefersReducedMotion;
+    hasMultiple && !isHovered && !isFocused && !prefersReducedMotion;
 
   useEffect(() => {
     if (!shouldAutoRotate) {
@@ -92,6 +85,9 @@ export function HeroBannerCarousel({
       }
     : null;
   const ctaLabel = currentBanner.ctaLabel?.trim() || "Explore Collection";
+
+  const prevIndex = count > 1 ? (safeIndex - 1 + count) % count : 0;
+  const nextIndex = count > 1 ? (safeIndex + 1) % count : 0;
 
   return (
     <section
@@ -138,10 +134,20 @@ export function HeroBannerCarousel({
         {announcement}
       </div>
 
-      {/* Full-Bleed Art-Directed Banner Media */}
+      {/* Full-Bleed Art-Directed Banner Media (mounts active + adjacent slides only) */}
       <div className="relative min-h-[500px] sm:min-h-[540px] lg:min-h-[600px]">
         {banners.map((banner, index) => {
           const isActive = index === safeIndex;
+          const isMounted =
+            !hasMultiple ||
+            isActive ||
+            index === prevIndex ||
+            index === nextIndex;
+
+          if (!isMounted) {
+            return null;
+          }
+
           const bannerAlt = banner.altText?.trim() || banner.title;
 
           return (
@@ -167,17 +173,17 @@ export function HeroBannerCarousel({
           );
         })}
 
-        {/* Directional Neelam Ink Scrim for High-Contrast Editorial Readability */}
+        {/* Light Directional Scrim for Text Legibility Without Darkening the Banner */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/95 via-primary/78 via-60% to-primary/20 lg:bg-gradient-to-r lg:from-primary/92 lg:via-primary/62 lg:to-primary/15"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary/55 via-primary/20 via-45% to-transparent lg:bg-gradient-to-r lg:from-primary/55 lg:via-primary/22 lg:via-50% lg:to-transparent"
         />
 
         {/* Foreground Content */}
         <Container
           className={cn(
             "relative z-10 flex min-h-[500px] flex-col justify-end pt-12 sm:min-h-[540px] sm:pt-16 lg:min-h-[600px] lg:justify-center lg:py-20",
-            hasMultiple ? "pb-20 sm:pb-24" : "pb-10 sm:pb-14"
+            hasMultiple ? "pb-16 sm:pb-18" : "pb-10 sm:pb-14"
           )}
         >
           <div className="max-w-2xl space-y-5">
@@ -191,12 +197,12 @@ export function HeroBannerCarousel({
               </div>
             ) : null}
 
-            <h1 className="font-editorial text-4xl leading-[1.06] text-primary-foreground sm:text-5xl lg:text-[4rem]">
+            <h1 className="font-editorial text-4xl leading-[1.06] text-primary-foreground drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)] sm:text-5xl lg:text-[4rem]">
               {currentBanner.title}
             </h1>
 
             {currentBanner.subtitle ? (
-              <p className="max-w-xl text-base leading-relaxed text-primary-foreground/85 sm:text-lg">
+              <p className="max-w-xl text-base leading-relaxed text-primary-foreground/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)] sm:text-lg">
                 {currentBanner.subtitle}
               </p>
             ) : null}
@@ -227,15 +233,14 @@ export function HeroBannerCarousel({
           </div>
         </Container>
 
-        {/* Accessible Multi-Banner Control Bar */}
+        {/* Centered Slide Dots */}
         {hasMultiple ? (
-          <div className="absolute inset-x-0 bottom-4 z-20 sm:bottom-6">
-            <Container className="flex items-center justify-between gap-4">
-              {/* Segmented Slide Selectors */}
+          <div className="absolute inset-x-0 bottom-4 z-20 sm:bottom-5">
+            <Container>
               <div
                 role="group"
                 aria-label="Banner slide navigation"
-                className="flex items-center gap-1"
+                className="flex flex-wrap items-center justify-center gap-1"
               >
                 {banners.map((banner, index) => {
                   const isActive = index === safeIndex;
@@ -246,59 +251,19 @@ export function HeroBannerCarousel({
                       onClick={() => goToSlide(index, true)}
                       aria-label={`Show banner ${index + 1} of ${count}: ${banner.title}`}
                       aria-current={isActive ? "true" : undefined}
-                      className="inline-flex h-11 min-w-8 items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      className="inline-flex h-8 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                     >
                       <span
                         className={cn(
-                          "block h-1 rounded-full transition-all duration-300",
+                          "block h-1.5 rounded-full transition-all duration-300",
                           isActive
-                            ? "w-8 bg-gold"
-                            : "w-4 bg-primary-foreground/35 hover:bg-primary-foreground/60"
+                            ? "w-6 bg-gold"
+                            : "w-2 bg-primary-foreground/40 hover:bg-primary-foreground/70"
                         )}
                       />
                     </button>
                   );
                 })}
-                <span className="ml-2 text-xs font-medium text-primary-foreground/80 tabular-nums">
-                  {safeIndex + 1} / {count}
-                </span>
-              </div>
-
-              {/* Pause/Play & Prev/Next Touch Controls */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setIsPaused((prev) => !prev)}
-                  aria-pressed={isPaused}
-                  aria-label={
-                    isPaused ? "Resume banner rotation" : "Pause banner rotation"
-                  }
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-primary/55 text-primary-foreground backdrop-blur-xs transition-colors hover:border-gold/60 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  {isPaused ? (
-                    <Play aria-hidden="true" className="size-4" />
-                  ) : (
-                    <Pause aria-hidden="true" className="size-4" />
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => goToSlide(safeIndex - 1, true)}
-                  aria-label="Previous banner"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-primary/55 text-primary-foreground backdrop-blur-xs transition-colors hover:border-gold/60 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => goToSlide(safeIndex + 1, true)}
-                  aria-label="Next banner"
-                  className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 bg-primary/55 text-primary-foreground backdrop-blur-xs transition-colors hover:border-gold/60 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <ChevronRight aria-hidden="true" className="size-4" />
-                </button>
               </div>
             </Container>
           </div>

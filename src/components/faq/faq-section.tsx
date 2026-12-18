@@ -379,7 +379,6 @@ export function FaqSection({
       id={id}
       aria-labelledby={headingId}
       className={cn(
-        "scroll-mt-20",
         isCompact ? "py-10 sm:py-12" : "py-14 sm:py-16 lg:py-20",
         className
       )}
@@ -404,7 +403,7 @@ export function FaqSection({
             className={cn(
               "space-y-3",
               isSplit
-                ? "lg:col-span-4 lg:sticky lg:top-24 lg:self-start"
+                ? "lg:col-span-4 lg:sticky lg:top-[calc(var(--site-header-height)+1.25rem)] lg:self-start"
                 : "text-center"
             )}
           >

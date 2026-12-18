@@ -210,7 +210,7 @@ export function ProductReviewsSection({
       <section
         id="reviews"
         aria-labelledby="pdp-reviews-heading"
-        className="scroll-mt-24 border-t border-border/75 bg-surface-subtle/40 py-12 lg:py-16"
+        className="border-t border-border/75 bg-surface-subtle/40 py-12 lg:py-16"
       >
         <Container>
           <div className="mx-auto w-full max-w-[1320px] space-y-8">

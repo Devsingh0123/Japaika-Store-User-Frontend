@@ -45,7 +45,7 @@ export function AuthenticitySection({
     <section
       id="japaika-standard"
       aria-labelledby="authenticity-heading"
-      className="scroll-mt-20 relative overflow-hidden bg-primary text-primary-foreground"
+      className="relative overflow-hidden bg-primary text-primary-foreground"
     >
       {/* Subtle Emblem Watermark */}
       <div

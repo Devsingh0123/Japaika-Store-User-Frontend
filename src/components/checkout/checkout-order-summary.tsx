@@ -248,7 +248,7 @@ export function CheckoutOrderSummary({
       {/* Desktop Sticky Sidebar Order Summary */}
       <aside
         aria-labelledby="checkout-summary-heading"
-        className="hidden rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-24 lg:block"
+        className="hidden rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-[calc(var(--site-header-height)+1.25rem)] lg:block"
       >
         <h2
           id="checkout-summary-heading"

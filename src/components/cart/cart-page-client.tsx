@@ -318,7 +318,7 @@ export function CartPageClient({ country }: CartPageClientProps) {
             {/* Sticky Order Summary */}
             <aside
               aria-labelledby="order-summary-heading"
-              className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-24 lg:col-span-4"
+              className="rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-[calc(var(--site-header-height)+1.25rem)] lg:col-span-4"
             >
               <h2
                 id="order-summary-heading"

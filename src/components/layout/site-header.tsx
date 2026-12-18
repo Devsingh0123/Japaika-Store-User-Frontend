@@ -20,7 +20,7 @@ export function HeaderSkeleton() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95">
       <Container>
-        <div className="flex h-16 items-center justify-between gap-4 lg:h-[72px]">
+        <div className="flex min-h-16 items-center justify-between gap-4 py-2 lg:min-h-[74px] lg:py-2.5">
           <div className="flex items-center gap-2.5">
             <Skeleton className="size-9 rounded-lg lg:hidden" />
             <Skeleton className="size-9 rounded-full" />

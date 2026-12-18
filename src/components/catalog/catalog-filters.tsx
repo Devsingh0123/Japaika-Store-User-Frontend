@@ -489,7 +489,7 @@ export function CatalogFiltersSidebar({
     >
       <div
         className={cn(
-          "sticky top-24 rounded-2xl border border-border/90 bg-card p-5 transition-opacity duration-150",
+          "sticky top-[calc(var(--site-header-height)+1.25rem)] rounded-2xl border border-border/90 bg-card p-5 transition-opacity duration-150",
           isPending && "opacity-75"
         )}
       >
